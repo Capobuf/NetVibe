@@ -201,6 +201,19 @@ class MikrotikSyncTest extends TestCase
         $this->assertSame('192.0.2.4', $this->device->site->subnets()->sole()->firstProposableIp());
     }
 
+    public function test_port_change_on_the_same_host_keeps_password_activation_and_sources(): void
+    {
+        $this->fake($this->tables());
+        $this->post($this->url('activate'), $this->operation())->assertSessionHasNoErrors();
+        $this->put($this->url('update'), [...$this->operation(), 'server_url' => '10.2.0.1', 'port' => 8443, 'username' => 'reader', 'password' => '', 'allow_unverified_certificate' => false])->assertSessionHasNoErrors();
+        $connection = $this->device->mikrotikConnection()->sole();
+        $this->assertSame('https://10.2.0.1:8443', $connection->server_url);
+        $this->assertSame('synthetic-secret', $connection->password);
+        $this->assertNotNull($connection->activated_at);
+        $this->assertDatabaseMissing('mikrotik_sources', ['state' => 'unknown']);
+        $this->put($this->url('update'), [...$this->operation(), 'server_url' => '10.2.0.2', 'port' => 8443, 'username' => 'reader', 'password' => '', 'allow_unverified_certificate' => false])->assertSessionHasErrors('password');
+    }
+
     public function test_two_sources_need_context_confirmation_and_cannot_steal_device_assignment(): void
     {
         $this->fake($this->tables());
@@ -658,6 +671,10 @@ class MikrotikSyncTest extends TestCase
         $this->assertNull($source->fresh()->device_interface_id);
         if ($sourceType !== null) {
             $this->patch($url($interfaces['compatible']), $payload)->assertSessionHasNoErrors();
+            $this->assertSame($interfaces['compatible']->id, $source->fresh()->device_interface_id);
+            // A kept link survives a later retype of its port: editing the interface still saves.
+            $model->update(['panel' => ['faces' => ['front' => ['ports' => [$ports[0], [...$ports[1], 'type' => $portType]]], 'rear' => ['ports' => []]]]]);
+            $this->patch($url($interfaces['compatible']), [...$payload, 'name' => 'Alias'])->assertSessionHasNoErrors();
             $this->assertSame($interfaces['compatible']->id, $source->fresh()->device_interface_id);
         }
         Http::assertNotSent(fn (Request $request) => $request->method() !== 'GET');

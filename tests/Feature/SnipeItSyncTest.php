@@ -628,6 +628,16 @@ class SnipeItSyncTest extends TestCase
         $this->assertNotNull(SnipeItAsset::sole()->problem);
     }
 
+    public function test_untouched_mapping_that_snipe_it_no_longer_offers_stays_saved(): void
+    {
+        $this->server([], fields: [['name' => 'Descrizione', 'db_column_name' => '_snipeit_description_15']]);
+        $global = SnipeItSetting::findOrFail('global');
+        $revisions = ['revision' => $global->revision, 'global_revision' => $global->revision];
+        $this->put(route('administration.integrations.snipe-it.map-fields'), [...$revisions,
+            'field_mapping' => [...SnipeItConnection::DEFAULT_MAPPING, 'description' => 'custom:_snipeit_description_15']])->assertSessionHasNoErrors();
+        $this->assertSame([...SnipeItConnection::DEFAULT_MAPPING, 'description' => 'custom:_snipeit_description_15'], $this->connection->fresh()->field_mapping);
+    }
+
     public function test_legacy_pending_assets_remain_unimported_until_selected(): void
     {
         $this->activate();

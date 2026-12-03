@@ -73,10 +73,13 @@ class MikrotikController extends Controller
         $data = $request->connectionData();
         $this->locked($request, $device, function (Device $device, ?MikrotikConnection $connection) use ($data) {
             $password = $data['password'] ?? null;
-            if ($password === null && (! $connection || $connection->server_url !== $data['server_url'] || $connection->username !== $data['username'])) {
+            // A new port on the same host is the same router: password, activation and sources stay valid
+            // (a different router behind the new port is still caught by the sync identity check).
+            $sameHost = $connection && parse_url($connection->server_url, PHP_URL_HOST) === parse_url($data['server_url'], PHP_URL_HOST);
+            if ($password === null && (! $sameHost || $connection->username !== $data['username'])) {
                 throw ValidationException::withMessages(['password' => 'Inserisci la password per questo indirizzo e username.']);
             }
-            if ($connection && $connection->server_url !== $data['server_url']) {
+            if ($connection && ! $sameHost) {
                 $device->mikrotikSources()->where('state', 'current')->update(['state' => 'unknown']);
                 $connection->fill(['activated_at' => null, 'source_generation' => null, 'sync_identity' => null, 'sync_status' => 'suspended', 'sync_log' => null]);
             }

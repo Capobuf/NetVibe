@@ -17,7 +17,10 @@ class SnipeItRequest extends FormRequest
             'api_key' => ['nullable', 'string', 'max:8192', 'regex:/\A[\x21-\x7E]+\z/'],
             'revision' => ['required', 'integer', 'min:0'],
             'global_revision' => ['required', 'integer', 'min:0'],
-            'confirm_change' => ['sometimes', 'boolean'],
+            // Required when the URL of a saved connection changes: same installation or a new one.
+            'installation' => ['nullable', 'in:same,replace'],
+            // Explicit consent to send the saved key to a changed URL of the same installation.
+            'reuse_key' => ['sometimes', 'boolean'],
         ];
     }
 

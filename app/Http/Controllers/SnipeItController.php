@@ -69,30 +69,23 @@ class SnipeItController extends Controller
         $data = $request->connectionData();
         $this->locked($request, $company, function ($setting, $global) use ($data, $company) {
             $previous = $setting->use_global ? $global->connection : $setting->connection;
+            $draft = $this->draft($data, $company, $setting, $global);
+            if ($draft['changed']) {
+                try {
+                    $this->check($draft);
+                } catch (SnipeItException $exception) {
+                    throw ValidationException::withMessages(['connection' => $exception->getMessage()]);
+                }
+            }
             $useGlobal = $company !== null && $data['use_global'];
             if (! $useGlobal) {
-                $own = $setting->connection;
-                $sameServer = $own && $own->server_url === $data['server_url'];
-                if (! $company && $own && ! $sameServer && ! ($data['confirm_change'] ?? false)) {
-                    throw ValidationException::withMessages(['confirm_change' => 'Conferma il cambio server per le aziende che ereditano la connessione globale.']);
+                // The same installation keeps its connection id, so links, mapping, syncs and imported assets stay attached.
+                $connection = $draft['target'] ?? new SnipeItConnection;
+                if ($draft['changed']) {
+                    $connection->fill(['server_url' => $draft['url'], 'api_key' => $draft['token'], 'checked_at' => now(), 'check_status' => 'ok'])->save();
                 }
-                $token = $this->token($data, $sameServer ? $own : null);
-                if ($sameServer && $token !== $own->api_key) {
-                    try {
-                        $companies = $this->client->verify($data['server_url'], $token);
-                        $linked = SnipeItCompanyLink::where('connection_id', $own->id)->whereNotNull('confirmed_at')->pluck('external_company_id');
-                        if ($linked->diff(array_column($companies, 'id'))->isNotEmpty()) {
-                            throw new SnipeItException('missing_company');
-                        }
-                    } catch (SnipeItException $exception) {
-                        throw ValidationException::withMessages(['api_key' => $exception->getMessage()]);
-                    }
-                    $own->fill(['api_key' => $token, 'checked_at' => now(), 'check_status' => 'ok'])->save();
-                } elseif (! $sameServer) {
-                    $own = SnipeItConnection::create(['server_url' => $data['server_url'], 'api_key' => $token]);
-                }
-                $setting->connection_id = $own->id;
-                $setting->setRelation('connection', $own);
+                $setting->connection_id = $connection->id;
+                $setting->setRelation('connection', $connection);
             }
             $setting->use_global = $useGlobal;
             $current = $useGlobal ? $global->connection : $setting->connection;
@@ -197,28 +190,21 @@ class SnipeItController extends Controller
         $data = $request->connectionData();
 
         return $this->locked($request, $company, function ($setting, $global) use ($data, $company) {
-            $useGlobal = $company !== null && $data['use_global'];
-            $saved = $useGlobal ? $global->connection : $setting->connection;
-            $url = $useGlobal ? $saved?->server_url : $data['server_url'];
-            if (! $url) {
-                throw ValidationException::withMessages(['connection' => 'La connessione globale non è configurata.']);
-            }
-            $token = $useGlobal ? $saved->api_key : $this->token($data, $saved?->server_url === $url ? $saved : null);
-            $draft = $useGlobal !== $setting->use_global || ! $saved || $url !== $saved->server_url || $token !== $saved->api_key;
+            $draft = $this->draft($data, $company, $setting, $global);
             try {
-                $this->client->verify($url, $token);
+                $this->check($draft);
                 $status = 'ok';
             } catch (SnipeItException $exception) {
                 $status = $exception->status;
             }
             $checkedAt = now();
-            if (! $draft) {
-                $saved->fill(['checked_at' => $checkedAt, 'check_status' => $status])->save();
+            if (! $draft['changed']) {
+                $draft['target']->fill(['checked_at' => $checkedAt, 'check_status' => $status])->save();
             }
 
             return response()->json([
                 'status' => $status, 'message' => SnipeItException::messageFor($status),
-                'checked_at' => $checkedAt, 'draft' => $draft,
+                'checked_at' => $checkedAt, 'draft' => $draft['changed'],
             ]);
         });
     }
@@ -261,14 +247,51 @@ class SnipeItController extends Controller
         return $this->saved($company, 'Azienda associata.');
     }
 
-    private function token(#[\SensitiveParameter] array $data, ?SnipeItConnection $connection): string
+    /**
+     * Resolves the configuration to verify or save: URL, key, the saved connection it keeps or updates
+     * in place (null for a new installation) and whether it differs from the active configuration.
+     */
+    private function draft(#[\SensitiveParameter] array $data, ?Company $company, SnipeItSetting $setting, SnipeItSetting $global): array
     {
-        $token = $data['api_key'] ?? $connection?->api_key;
-        if (! $token) {
-            throw ValidationException::withMessages(['api_key' => 'Inserisci una API key per questo server.']);
-        }
+        if ($company && $data['use_global']) {
+            $target = $global->connection ?? throw ValidationException::withMessages(['connection' => 'La connessione globale non è configurata.']);
 
-        return $token;
+            return ['url' => $target->server_url, 'token' => $target->api_key, 'target' => $target, 'changed' => ! $setting->use_global];
+        }
+        $own = $setting->connection;
+        $key = $data['api_key'] ?? null;
+        $target = $own;
+        if ($own && $own->server_url !== $data['server_url']) {
+            // Authentication alone does not prove the identity of an installation: the user states it,
+            // and the saved key reaches a new address only with explicit consent.
+            $installation = $data['installation'] ?? throw ValidationException::withMessages(['installation' => 'Indica se il nuovo URL appartiene alla stessa installazione Snipe-IT.']);
+            if ($installation === 'replace') {
+                $target = null;
+            } elseif ($key === null && ! ($data['reuse_key'] ?? false)) {
+                throw ValidationException::withMessages(['api_key' => 'Inserisci la API key o autorizza l’invio di quella salvata al nuovo URL.']);
+            }
+        }
+        $token = $key ?? $target?->api_key ?? throw ValidationException::withMessages([
+            'api_key' => $own ? 'Inserisci la API key della nuova installazione.' : 'Inserisci la API key.',
+        ]);
+
+        return [
+            'url' => $data['server_url'], 'token' => $token, 'target' => $target,
+            'changed' => $setting->use_global || ! $target || $data['server_url'] !== $target->server_url || $token !== $target->api_key,
+        ];
+    }
+
+    /** Verifies a draft; a saved connection keeps its links only while every linked company stays visible. */
+    private function check(#[\SensitiveParameter] array $draft): void
+    {
+        $companies = $this->client->verify($draft['url'], $draft['token']);
+        $target = $draft['target'];
+        if ($target && ($draft['url'] !== $target->server_url || $draft['token'] !== $target->api_key)) {
+            $linked = SnipeItCompanyLink::where('connection_id', $target->id)->whereNotNull('confirmed_at')->pluck('external_company_id');
+            if ($linked->diff(array_column($companies, 'id'))->isNotEmpty()) {
+                throw new SnipeItException('missing_company');
+            }
+        }
     }
 
     private function activeConnection(SnipeItSetting $setting, SnipeItSetting $global): SnipeItConnection
@@ -310,7 +333,8 @@ class SnipeItController extends Controller
             $global = SnipeItSetting::whereKey('global')->lockForUpdate()->firstOrFail();
             $setting = $company ? SnipeItSetting::forCompany($company) : $global;
             if ($setting->revision !== (int) $data['revision'] || $global->revision !== (int) $data['global_revision']) {
-                throw ValidationException::withMessages(['connection' => 'Le impostazioni sono cambiate. Ricarica la pagina prima di continuare.']);
+                // Its own key lets the page offer a reload only when reloading is what fixes the error.
+                throw ValidationException::withMessages(['revision' => 'Le impostazioni sono state modificate da un’altra sessione. Ricarica la pagina per continuare.']);
             }
 
             return $action($setting, $global);

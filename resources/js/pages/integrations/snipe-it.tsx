@@ -4,6 +4,7 @@ import { Head, Link, router, useForm, useHttp } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import {
     Building2,
+    ChevronDown,
     CircleAlert,
     CircleCheck,
     Clock,
@@ -43,6 +44,11 @@ import { SnipeItFields } from '@/components/devices/snipe-it-fields';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     Card,
     CardHeader,
@@ -84,7 +90,9 @@ import type { Company } from '@/types/company';
 type Connection = {
     id: number;
     server_url: string;
+    access_client_id: string | null;
     has_key: boolean;
+    has_access_secret: boolean;
     checked_at: string | null;
     check_status: string | null;
 };
@@ -137,8 +145,11 @@ type CompanyList = {
 };
 
 type Installation = 'same' | 'replace';
-/** The user's answer for one changed URL; reuseKey authorizes sending the saved key there. */
+/** The user's answer for one changed URL; reuseKey authorizes sending the saved credentials there. */
 type UrlChoice = { url: string; installation: Installation; reuseKey: boolean };
+
+const SERVICE_TOKEN_DOCS =
+    'https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/';
 
 // Mirrors SnipeItSetting::SYNC_INTERVALS (minutes).
 const SYNC_INTERVALS = [15, 30, 60, 120, 360, 720, 1440];
@@ -148,6 +159,8 @@ function defaults(settings: Settings) {
         use_global: settings.use_global,
         server_url: settings.own_connection?.server_url ?? '',
         api_key: '',
+        access_client_id: settings.own_connection?.access_client_id ?? '',
+        access_client_secret: '',
         revision: settings.revision,
         global_revision: settings.global_revision,
         installation: '' as Installation | '',
@@ -291,6 +304,7 @@ function SnipeItForm({
     const [picked, setPicked] = useState<Installation | null>(null);
     const [editConnection, setEditConnection] = useState(false);
     const [editCompany, setEditCompany] = useState(false);
+    const [advanced, setAdvanced] = useState(false);
     const busy =
         form.processing ||
         test.processing ||
@@ -302,12 +316,23 @@ function SnipeItForm({
         : settings.own_connection;
     const draftUrl = form.data.server_url.trim().replace(/\/+$/, '');
     const savedUrl = settings.own_connection?.server_url ?? '';
+    const accessId = form.data.access_client_id.trim();
+    const savedAccessId = settings.own_connection?.access_client_id ?? '';
+    // A saved secret is kept only together with its own client id.
+    const keepsSecret = (data: ReturnType<typeof defaults>) =>
+        !!settings.own_connection?.has_access_secret &&
+        data.access_client_id.trim() === savedAccessId &&
+        data.access_client_secret === '';
     // A saved connection reached at another address: same installation or a new one?
     const urlChanged =
         !usesGlobal && !!settings.own_connection && draftUrl !== savedUrl;
     const changed =
         form.data.use_global !== settings.use_global ||
-        (!usesGlobal && (draftUrl !== savedUrl || form.data.api_key !== ''));
+        (!usesGlobal &&
+            (draftUrl !== savedUrl ||
+                form.data.api_key !== '' ||
+                accessId !== savedAccessId ||
+                form.data.access_client_secret !== ''));
     const reloadError =
         form.errors.revision ||
         test.errors.revision ||
@@ -328,6 +353,15 @@ function SnipeItForm({
         (listFailure?.reload ? undefined : listFailure?.message);
     const urlError = form.errors.server_url || test.errors.server_url;
     const keyError = form.errors.api_key || test.errors.api_key;
+    const accessIdError =
+        form.errors.access_client_id || test.errors.access_client_id;
+    const accessSecretError =
+        form.errors.access_client_secret || test.errors.access_client_secret;
+    // A new installation never receives the secret saved for the old one.
+    const replacing =
+        urlChanged &&
+        choice?.url === draftUrl &&
+        choice.installation === 'replace';
     const lastCheck = savedCheck;
     const confirmed = settings.association?.confirmed ?? false;
     const connectionStep: StepState =
@@ -345,6 +379,8 @@ function SnipeItForm({
             'use_global',
             'server_url',
             'api_key',
+            'access_client_id',
+            'access_client_secret',
             'installation',
             'reuse_key',
             'connection',
@@ -368,7 +404,7 @@ function SnipeItForm({
             reuse_key:
                 current?.installation === 'same' &&
                 current.reuseKey &&
-                data.api_key === '',
+                (data.api_key === '' || keepsSecret(data)),
         };
     }
 
@@ -378,7 +414,7 @@ function SnipeItForm({
             company ? companyRoutes.update(company.id) : globalRoutes.update(),
             {
                 preserveScroll: true,
-                onSuccess: () => form.reset('api_key'),
+                onSuccess: () => form.reset('api_key', 'access_client_secret'),
             },
         );
     }
@@ -398,7 +434,9 @@ function SnipeItForm({
         const answer = {
             url: draftUrl,
             installation: picked,
-            reuseKey: picked === 'same' && form.data.api_key === '',
+            reuseKey:
+                picked === 'same' &&
+                (form.data.api_key === '' || keepsSecret(form.data)),
         };
         setChoice(answer);
         setConfirm(null);
@@ -612,6 +650,143 @@ function SnipeItForm({
                                     {keyError}
                                 </FieldError>
                             </Field>
+                            <Collapsible
+                                open={
+                                    advanced ||
+                                    !!accessIdError ||
+                                    !!accessSecretError
+                                }
+                                onOpenChange={setAdvanced}
+                                className="rounded-lg border"
+                            >
+                                <CollapsibleTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="group h-auto min-h-10 w-full justify-between gap-3 rounded-lg px-3 py-2"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            Avanzate
+                                            {savedAccessId ? (
+                                                <Badge variant="secondary">
+                                                    Service token
+                                                </Badge>
+                                            ) : null}
+                                        </span>
+                                        <ChevronDown className="transition-transform group-data-[state=open]:rotate-180" />
+                                    </Button>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent
+                                    role="group"
+                                    aria-labelledby="access-title"
+                                    className="flex flex-col gap-4 px-3 pt-2 pb-4"
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                                        <h3
+                                            id="access-title"
+                                            className="text-sm font-medium"
+                                        >
+                                            Cloudflare Zero Trust
+                                        </h3>
+                                        <a
+                                            href={SERVICE_TOKEN_DOCS}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary no-underline transition-colors hover:text-primary/80 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                                        >
+                                            Come creare un service token
+                                            <ExternalLink
+                                                aria-hidden="true"
+                                                className="size-3.5 shrink-0"
+                                            />
+                                        </a>
+                                    </div>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <Field data-invalid={!!accessIdError}>
+                                            <FieldLabel htmlFor="access_client_id">
+                                                Client ID
+                                            </FieldLabel>
+                                            <Input
+                                                id="access_client_id"
+                                                name="access_client_id"
+                                                value={
+                                                    form.data.access_client_id
+                                                }
+                                                onChange={(event) => {
+                                                    clearFeedback();
+                                                    form.setData(
+                                                        'access_client_id',
+                                                        event.target.value,
+                                                    );
+                                                }}
+                                                maxLength={255}
+                                                autoComplete="off"
+                                                spellCheck={false}
+                                                aria-invalid={!!accessIdError}
+                                                aria-describedby="access-id-error"
+                                            />
+                                            <FieldError id="access-id-error">
+                                                {accessIdError}
+                                            </FieldError>
+                                        </Field>
+                                        <Field
+                                            data-invalid={!!accessSecretError}
+                                        >
+                                            <FieldLabel htmlFor="access_client_secret">
+                                                Client Secret
+                                            </FieldLabel>
+                                            <PasswordInput
+                                                id="access_client_secret"
+                                                name="access_client_secret"
+                                                hasSavedValue={
+                                                    keepsSecret(form.data) &&
+                                                    !replacing
+                                                }
+                                                value={
+                                                    form.data
+                                                        .access_client_secret
+                                                }
+                                                onChange={(event) => {
+                                                    clearFeedback();
+                                                    form.setData(
+                                                        'access_client_secret',
+                                                        event.target.value,
+                                                    );
+                                                }}
+                                                autoComplete="new-password"
+                                                maxLength={1024}
+                                                disabled={busy}
+                                                aria-invalid={
+                                                    !!accessSecretError
+                                                }
+                                                aria-describedby="access-secret-error"
+                                            />
+                                            <FieldError id="access-secret-error">
+                                                {accessSecretError}
+                                            </FieldError>
+                                        </Field>
+                                    </div>
+                                    {savedAccessId && accessId !== '' ? (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="self-start"
+                                            onClick={() => {
+                                                clearFeedback();
+                                                form.setData({
+                                                    ...form.data,
+                                                    access_client_id: '',
+                                                    access_client_secret: '',
+                                                });
+                                            }}
+                                        >
+                                            <Trash2 />
+                                            Rimuovi service token
+                                        </Button>
+                                    ) : null}
+                                </CollapsibleContent>
+                            </Collapsible>
                         </>
                     )}
                 </FieldGroup>
@@ -836,9 +1011,14 @@ function SnipeItForm({
                                 </FieldDescription>
                             ) : null}
                         </Field>
-                        {picked === 'same' && form.data.api_key === '' ? (
+                        {picked === 'same' &&
+                        (form.data.api_key === '' || keepsSecret(form.data)) ? (
                             <p className="text-sm">
-                                La API key salvata sarà inviata a{' '}
+                                {form.data.api_key !== ''
+                                    ? 'Il service token salvato sarà inviato a'
+                                    : keepsSecret(form.data)
+                                      ? 'La API key e il service token salvati saranno inviati a'
+                                      : 'La API key salvata sarà inviata a'}{' '}
                                 <span className="font-medium break-all">
                                     {host(draftUrl)}
                                 </span>

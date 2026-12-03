@@ -82,7 +82,10 @@ class SnipeItController extends Controller
                 // The same installation keeps its connection id, so links, mapping, syncs and imported assets stay attached.
                 $connection = $draft['target'] ?? new SnipeItConnection;
                 if ($draft['changed']) {
-                    $connection->fill(['server_url' => $draft['url'], 'api_key' => $draft['token'], 'checked_at' => now(), 'check_status' => 'ok'])->save();
+                    $connection->fill([
+                        ...$draft['candidate']->only('server_url', 'api_key', 'access_client_id', 'access_client_secret'),
+                        'checked_at' => now(), 'check_status' => 'ok',
+                    ])->save();
                 }
                 $setting->connection_id = $connection->id;
                 $setting->setRelation('connection', $connection);
@@ -179,7 +182,7 @@ class SnipeItController extends Controller
     private function availableFields(SnipeItConnection $connection): array
     {
         try {
-            return $this->client->fields($connection->server_url, $connection->api_key);
+            return $this->client->fields($connection);
         } catch (SnipeItException $exception) {
             throw ValidationException::withMessages(['connection' => $exception->getMessage()]);
         }
@@ -248,22 +251,28 @@ class SnipeItController extends Controller
     }
 
     /**
-     * Resolves the configuration to verify or save: URL, key, the saved connection it keeps or updates
-     * in place (null for a new installation) and whether it differs from the active configuration.
+     * Resolves the configuration to verify or save: an unsaved candidate connection, the saved one it keeps or
+     * updates in place (null for a new installation) and whether it differs from the active configuration.
      */
     private function draft(#[\SensitiveParameter] array $data, ?Company $company, SnipeItSetting $setting, SnipeItSetting $global): array
     {
         if ($company && $data['use_global']) {
             $target = $global->connection ?? throw ValidationException::withMessages(['connection' => 'La connessione globale non è configurata.']);
 
-            return ['url' => $target->server_url, 'token' => $target->api_key, 'target' => $target, 'changed' => ! $setting->use_global];
+            return ['candidate' => $target, 'target' => $target, 'changed' => ! $setting->use_global];
         }
         $own = $setting->connection;
         $key = $data['api_key'] ?? null;
+        $accessId = $data['access_client_id'] ?? null;
+        $accessSecret = $data['access_client_secret'] ?? null;
+        if ($accessId === null && $accessSecret !== null) {
+            throw ValidationException::withMessages(['access_client_id' => 'Inserisci il Client ID del service token.']);
+        }
         $target = $own;
-        if ($own && $own->server_url !== $data['server_url']) {
+        $moved = $own && $own->server_url !== $data['server_url'];
+        if ($moved) {
             // Authentication alone does not prove the identity of an installation: the user states it,
-            // and the saved key reaches a new address only with explicit consent.
+            // and saved credentials reach a new address only with explicit consent.
             $installation = $data['installation'] ?? throw ValidationException::withMessages(['installation' => 'Indica se il nuovo URL appartiene alla stessa installazione Snipe-IT.']);
             if ($installation === 'replace') {
                 $target = null;
@@ -274,19 +283,35 @@ class SnipeItController extends Controller
         $token = $key ?? $target?->api_key ?? throw ValidationException::withMessages([
             'api_key' => $own ? 'Inserisci la API key della nuova installazione.' : 'Inserisci la API key.',
         ]);
+        // A saved secret belongs to its client id and follows the same consent as the key.
+        if ($accessId !== null && $accessSecret === null && $target?->access_client_id === $accessId && (! $moved || ($data['reuse_key'] ?? false))) {
+            $accessSecret = $target->access_client_secret;
+        }
+        if ($accessId !== null && $accessSecret === null) {
+            throw ValidationException::withMessages(['access_client_secret' => 'Inserisci il Client Secret del service token.']);
+        }
+        $candidate = new SnipeItConnection([
+            'server_url' => $data['server_url'], 'api_key' => $token,
+            'access_client_id' => $accessId, 'access_client_secret' => $accessSecret,
+        ]);
 
         return [
-            'url' => $data['server_url'], 'token' => $token, 'target' => $target,
-            'changed' => $setting->use_global || ! $target || $data['server_url'] !== $target->server_url || $token !== $target->api_key,
+            'candidate' => $candidate, 'target' => $target,
+            'changed' => $setting->use_global || ! $target || $this->differs($candidate, $target, ['server_url', 'api_key', 'access_client_id', 'access_client_secret']),
         ];
     }
 
-    /** Verifies a draft; a saved connection keeps its links only while every linked company stays visible. */
-    private function check(#[\SensitiveParameter] array $draft): void
+    private function differs(SnipeItConnection $candidate, SnipeItConnection $target, array $attributes): bool
     {
-        $companies = $this->client->verify($draft['url'], $draft['token']);
+        return array_any($attributes, fn ($attribute) => $candidate->{$attribute} !== $target->{$attribute});
+    }
+
+    /** Verifies a draft; a saved connection keeps its links only while every linked company stays visible. */
+    private function check(array $draft): void
+    {
+        $companies = $this->client->verify($draft['candidate']);
         $target = $draft['target'];
-        if ($target && ($draft['url'] !== $target->server_url || $draft['token'] !== $target->api_key)) {
+        if ($target && $this->differs($draft['candidate'], $target, ['server_url', 'api_key'])) {
             $linked = SnipeItCompanyLink::where('connection_id', $target->id)->whereNotNull('confirmed_at')->pluck('external_company_id');
             if ($linked->diff(array_column($companies, 'id'))->isNotEmpty()) {
                 throw new SnipeItException('missing_company');
@@ -307,7 +332,7 @@ class SnipeItController extends Controller
     private function visibleCompanies(SnipeItConnection $connection): array
     {
         try {
-            return $this->client->companies($connection->server_url, $connection->api_key);
+            return $this->client->companies($connection);
         } catch (SnipeItException $exception) {
             throw ValidationException::withMessages(['connection' => $exception->getMessage()]);
         }

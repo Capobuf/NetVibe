@@ -50,7 +50,7 @@ class SnipeItSync
         }
         try {
             $connection = $sync->connection;
-            $inventory = $this->client->inventory($connection->server_url, $connection->api_key, $sync->external_company_id, $connection->mapping());
+            $inventory = $this->client->inventory($connection, $sync->external_company_id);
             DB::transaction(function () use ($sync, $inventory, $connection) {
                 SnipeItSetting::whereKey('global')->lockForUpdate()->firstOrFail();
                 $sync->refresh();

@@ -496,6 +496,38 @@ class SnipeItTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_cloudflare_service_token_is_sent_kept_with_its_id_and_follows_url_consent(): void
+    {
+        $this->admin();
+        $this->fakeServer();
+        $this->put($this->url('update'), $this->data(['access_client_id' => 'client.access', 'access_client_secret' => 'access-secret']))->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer secret-key')
+            && $request->hasHeader('CF-Access-Client-Id', 'client.access') && $request->hasHeader('CF-Access-Client-Secret', 'access-secret'));
+        $connection = SnipeItSetting::findOrFail('global')->connection;
+        $this->assertSame('access-secret', Crypt::decryptString(DB::table('snipe_it_connections')->value('access_client_secret')));
+        $this->get($this->url('edit'))->assertOk()->assertDontSee('access-secret')->assertInertia(fn (Assert $page) => $page
+            ->where('settings.connection.access_client_id', 'client.access')->where('settings.connection.has_access_secret', true)
+            ->missing('settings.connection.access_client_secret'));
+
+        // The saved secret belongs to its client id and reaches a new URL only with explicit consent.
+        $this->fakeServer('https://192.168.10.21');
+        $moved = $this->data(['server_url' => 'https://192.168.10.21', 'installation' => 'same', 'access_client_id' => 'client.access']);
+        $this->postJson($this->url('test'), $moved)->assertUnprocessable()->assertJsonValidationErrors('access_client_secret');
+        $this->postJson($this->url('test'), [...$moved, 'reuse_key' => true, 'access_client_id' => 'client.other'])->assertUnprocessable()->assertJsonValidationErrors('access_client_secret');
+        $this->postJson($this->url('test'), [...$moved, 'access_client_id' => '', 'access_client_secret' => 'other-secret'])->assertUnprocessable()->assertJsonValidationErrors('access_client_id');
+        Http::assertNothingSent();
+        $this->postJson($this->url('test'), [...$moved, 'reuse_key' => true])->assertOk()->assertJson(['status' => 'ok', 'draft' => true]);
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://192.168.10.21/')
+            && $request->hasHeader('CF-Access-Client-Secret', 'access-secret'));
+
+        // An empty client id removes the token from the same connection.
+        $this->fakeServer();
+        $this->put($this->url('update'), $this->data(['access_client_id' => '']))->assertSessionHasNoErrors();
+        Http::assertNotSent(fn (Request $request) => $request->hasHeader('CF-Access-Client-Id'));
+        $this->assertSame([null, null], [$connection->fresh()->access_client_id, $connection->fresh()->access_client_secret]);
+        $this->assertSame($connection->id, SnipeItSetting::findOrFail('global')->connection_id);
+    }
+
     public function test_failed_checks_leave_the_active_configuration_untouched(): void
     {
         $this->admin();

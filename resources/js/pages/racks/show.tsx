@@ -675,7 +675,20 @@ function RackEditor({
         }
         allowLeave.current = true;
         let succeeded = false;
-        form.transform((draft) => ({ ...draft, cables: savingCables }));
+        const cablingChanged =
+            cableDraft !== null ||
+            JSON.stringify(data.cables) !== JSON.stringify(cables);
+        form.transform((draft) => {
+            if (cablingChanged) return { ...draft, cables: savingCables };
+            // Unchanged cabling stays out of the request: a cable changed elsewhere in the site must not block this rack.
+            const {
+                cables: _cables,
+                cabling_revision: _revision,
+                removed_cable_ids: _removed,
+                ...rackDraft
+            } = draft;
+            return rackDraft;
+        });
         form.put(update.url(route), {
             preserveScroll: true,
             onSuccess: (page) => {

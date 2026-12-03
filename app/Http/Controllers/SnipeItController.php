@@ -156,8 +156,10 @@ class SnipeItController extends Controller
         $this->locked($request, $company, function ($setting, $global) use ($data) {
             $connection = $this->activeConnection($setting, $global);
             $available = array_column($this->availableFields($connection), 'value');
+            $saved = $connection->mapping();
             foreach ($data['field_mapping'] as $key => $value) {
-                if ($value !== null && ! in_array($value, $available, true)) {
+                // An unchanged choice stays saved even if Snipe-IT no longer offers it: the sync then reads it as empty.
+                if ($value !== null && $value !== ($saved[$key] ?? null) && ! in_array($value, $available, true)) {
                     throw ValidationException::withMessages(['field_mapping.'.$key => 'Il campo non è disponibile in Snipe-IT. Ricarica l’elenco e scegli un campo.']);
                 }
             }

@@ -67,7 +67,8 @@ class DeviceInterfaceController extends Controller
                     throw ValidationException::withMessages(['mikrotik_source_id' => 'Scegli una porta MikroTik aggiornata e non già associata di questo dispositivo.']);
                 }
             }
-            if ($source && $interface?->connector_id) {
+            // A link kept as it is stays valid even if the port was retyped afterwards.
+            if ($source && ! $unchanged && $interface?->connector_id) {
                 $port = collect($device->model?->connectors() ?? [])->firstWhere('id', $interface->connector_id);
                 if (! $port || MikrotikPortMap::type($source->data['default_name'] ?? '') !== $port['type']) {
                     throw ValidationException::withMessages(['mikrotik_source_id' => 'L’interfaccia MikroTik non è compatibile con il tipo di porta. Scegli un’interfaccia compatibile o rimuovi l’associazione.']);

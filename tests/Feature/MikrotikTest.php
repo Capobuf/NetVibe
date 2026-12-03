@@ -85,6 +85,10 @@ class MikrotikTest extends TestCase
         $this->assertStringContainsString('chain=input action=accept protocol=tcp dst-port=8443 src-address=8.8.4.4/32', $data['command']);
         $this->assertStringContainsString('place-before=$firstRule', $data['command']);
         $this->assertStringContainsString('disabled=no port=8443', $data['command']);
+        // A missing www-ssl certificate is replaced by a generic self-signed one, not tied to NetVibe.
+        $this->assertStringContainsString('/certificate add name="www-ssl-self-signed" common-name=[/system identity get name]', $data['command']);
+        $this->assertStringContainsString('/ip service set [find where name="www-ssl"] certificate="www-ssl-self-signed";', $data['command']);
+        $this->assertStringNotContainsString('/certificate remove', $data['command']);
         $this->assertStringContainsString(':error "Utente netvibe-rest-api gia esistente', $data['command']);
         $this->assertStringNotContainsString('action=drop', $data['command']);
         $this->assertDatabaseCount('mikrotik_connections', 0);

@@ -17,21 +17,21 @@ class SnipeItClient
         return SafeHttp::normalizeUrl($url, allowPath: true) ?? throw new SnipeItException('unsafe_url');
     }
 
-    public function verify(string $url, #[\SensitiveParameter] string $token): array
+    public function verify(SnipeItConnection $connection): array
     {
         $deadline = microtime(true) + 20;
-        $companies = $this->companies($url, $token, $deadline);
-        $this->read($url, $token, 'hardware', ['limit' => 1], $deadline);
+        $companies = $this->companies($connection, $deadline);
+        $this->read($connection, 'hardware', ['limit' => 1], $deadline);
 
         return $companies;
     }
 
-    public function companies(string $url, #[\SensitiveParameter] string $token, ?float $deadline = null): array
+    public function companies(SnipeItConnection $connection, ?float $deadline = null): array
     {
         $deadline ??= microtime(true) + 20;
         $companies = [];
         for ($page = 0; $page < 20; $page++) {
-            $data = $this->read($url, $token, 'companies', ['limit' => 500, 'offset' => count($companies), 'sort' => 'id', 'order' => 'asc'], $deadline);
+            $data = $this->read($connection, 'companies', ['limit' => 500, 'offset' => count($companies), 'sort' => 'id', 'order' => 'asc'], $deadline);
             foreach ($data['rows'] as $row) {
                 if (! is_array($row) || ! is_int($row['id'] ?? null) || $row['id'] < 1
                     || ! is_string($row['name'] ?? null)
@@ -55,7 +55,7 @@ class SnipeItClient
         throw new SnipeItException('limit');
     }
 
-    public function fields(string $url, #[\SensitiveParameter] string $token): array
+    public function fields(SnipeItConnection $connection): array
     {
         $fields = [
             ['value' => 'name', 'label' => 'Nome asset'],
@@ -65,7 +65,7 @@ class SnipeItClient
         ];
         $deadline = microtime(true) + 20;
         for ($offset = 0; $offset < 10_000;) {
-            $data = $this->read($url, $token, 'fields', ['limit' => 500, 'offset' => $offset], $deadline);
+            $data = $this->read($connection, 'fields', ['limit' => 500, 'offset' => $offset], $deadline);
             foreach ($data['rows'] as $row) {
                 $column = $row['db_column_name'] ?? null;
                 $name = self::text($row['name'] ?? null);
@@ -85,13 +85,14 @@ class SnipeItClient
         throw new SnipeItException('limit');
     }
 
-    public function inventory(string $url, #[\SensitiveParameter] string $token, int $company, array $mapping = SnipeItConnection::DEFAULT_MAPPING): array
+    public function inventory(SnipeItConnection $connection, int $company): array
     {
+        $mapping = $connection->mapping();
         $deadline = microtime(true) + 55;
         $seen = $assets = $models = [];
         $total = null;
         do {
-            $data = $this->read($url, $token, 'hardware', [
+            $data = $this->read($connection, 'hardware', [
                 'company_id' => $company, 'limit' => 100, 'offset' => count($seen), 'sort' => 'id', 'order' => 'asc',
             ], $deadline);
             $total ??= $data['total'];
@@ -128,7 +129,7 @@ class SnipeItClient
                     ];
                     // Hardware already includes model metadata on supported instances; fetch only missing essentials.
                     if ($models[$modelId]['name'] === null || $models[$modelId]['manufacturer'] === null) {
-                        $model = $this->request($url, $token, 'models/'.$modelId, [], $deadline);
+                        $model = $this->request($connection, 'models/'.$modelId, [], $deadline);
                         if (($model['id'] ?? null) !== $modelId) {
                             throw new SnipeItException('format');
                         }
@@ -191,9 +192,9 @@ class SnipeItClient
         return $text === '' ? null : $text;
     }
 
-    private function read(string $url, #[\SensitiveParameter] string $token, string $endpoint, array $query, float $deadline): array
+    private function read(SnipeItConnection $connection, string $endpoint, array $query, float $deadline): array
     {
-        $data = $this->request($url, $token, $endpoint, $query, $deadline);
+        $data = $this->request($connection, $endpoint, $query, $deadline);
         if (! is_int($data['total'] ?? null) || $data['total'] < 0
             || ! is_array($data['rows'] ?? null) || ! array_is_list($data['rows'])) {
             throw new SnipeItException('format');
@@ -202,9 +203,9 @@ class SnipeItClient
         return $data;
     }
 
-    private function request(string $url, #[\SensitiveParameter] string $token, string $endpoint, array $query, float $deadline): array
+    private function request(SnipeItConnection $connection, string $endpoint, array $query, float $deadline): array
     {
-        $url = self::normalizeUrl($url);
+        $url = self::normalizeUrl($connection->server_url);
         $host = parse_url($url, PHP_URL_HOST);
         $addresses = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? [$host] : gethostbynamel($host);
         if (! $addresses) {
@@ -226,7 +227,12 @@ class SnipeItClient
         $handlerError = null;
         try {
             $response = SafeHttp::request($url, $addresses[0], 2_000_000, SnipeItException::class)
-                ->withToken($token)->asJson()
+                ->withToken($connection->api_key)->asJson()
+                // Cloudflare Access lets a service token through before the request reaches Snipe-IT.
+                ->withHeaders($connection->access_client_id === null ? [] : [
+                    'CF-Access-Client-Id' => $connection->access_client_id,
+                    'CF-Access-Client-Secret' => $connection->access_client_secret,
+                ])
                 ->connectTimeout(min(3, $remaining))->timeout(min(10, $remaining))
                 ->withOptions([
                     'verify' => true,
@@ -240,15 +246,26 @@ class SnipeItClient
             SafeHttp::rethrowOwn($exception, $handlerError, SnipeItException::class);
             throw new SnipeItException(SafeHttp::transportStatus($handlerError));
         }
-        // Snipe-IT has no dedicated 404 status: it is reported as a generic HTTP error.
-        if ($status = SafeHttp::failure($response, [401 => 'unauthorized', 403 => 'forbidden', 408 => 'timeout', 429 => 'rate_limit', 504 => 'timeout'])) {
-            throw new SnipeItException($status);
-        }
         $body = $response->body();
         if (strlen($body) > 2_000_000) {
             throw new SnipeItException('limit');
         }
-        if (str_contains(strtolower($response->header('Content-Type')), 'text/html') || str_starts_with(ltrim($body), '<')) {
+        $html = str_contains(strtolower($response->header('Content-Type')), 'text/html') || str_starts_with(ltrim($body), '<');
+        // A proxy in front of Snipe-IT can answer before the API: Cloudflare Access with its login challenge,
+        // others with an HTML page where the Snipe-IT API answers 401/403 in JSON.
+        if (str_starts_with(strtolower($response->header('WWW-Authenticate')), 'cloudflare-access')
+            || str_ends_with(strtolower((string) parse_url($response->header('Location'), PHP_URL_HOST)), '.cloudflareaccess.com')) {
+            // With a token sent, the block means Cloudflare rejected it, not that one is missing.
+            throw new SnipeItException($connection->access_client_id === null ? 'access' : 'access_token');
+        }
+        if ($html && in_array($response->status(), [401, 403], true)) {
+            throw new SnipeItException('blocked');
+        }
+        // Snipe-IT has no dedicated 404 status: it is reported as a generic HTTP error.
+        if ($status = SafeHttp::failure($response, [401 => 'unauthorized', 403 => 'forbidden', 408 => 'timeout', 429 => 'rate_limit', 504 => 'timeout'])) {
+            throw new SnipeItException($status);
+        }
+        if ($html) {
             throw new SnipeItException('html');
         }
         $data = json_decode($body, true);

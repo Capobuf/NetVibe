@@ -145,7 +145,7 @@ class SnipeItTest extends TestCase
             },
             'https://192.168.10.21/api/v1/hardware*' => Http::response(['total' => 0, 'rows' => []]),
         ]);
-        $response = $this->postJson($this->url('test'), $this->data(['server_url' => 'https://192.168.10.21/', 'api_key' => 'draft-key', 'installation' => 'replace']));
+        $response = $this->postJson($this->url('test'), $this->data(['server_url' => 'https://192.168.10.21/', 'api_key' => 'draft-key']));
         $response->assertOk()->assertJsonPath('status', 'ok')->assertJsonPath('draft', true)->assertDontSee('draft-key');
         $this->assertNull($connection->fresh()->checked_at);
         $this->assertSame('secret-key', $connection->fresh()->api_key);
@@ -181,6 +181,19 @@ class SnipeItTest extends TestCase
         Http::assertSentCount(1);
         Log::shouldNotHaveReceived('error');
         Log::shouldNotHaveReceived('warning');
+    }
+
+    #[TestWith([302, ['Location' => 'https://team.cloudflareaccess.com/cdn-cgi/access/login/192.168.10.20', 'WWW-Authenticate' => 'Cloudflare-Access resource_metadata="x"'], 'access'])]
+    #[TestWith([302, ['Location' => 'https://team.cloudflareaccess.com/cdn-cgi/access/login/192.168.10.20', 'WWW-Authenticate' => 'Cloudflare-Access resource_metadata="x"'], 'access_token', 'client.access'])]
+    #[TestWith([403, ['Content-Type' => 'text/html'], 'blocked'])]
+    public function test_proxies_in_front_of_snipe_it_are_not_reported_as_snipe_it_errors(int $httpStatus, array $headers, string $status, ?string $accessId = null): void
+    {
+        $this->admin();
+        $this->globalConnection()->update(['access_client_id' => $accessId, 'access_client_secret' => $accessId ? 'access-secret' : null]);
+        Http::fake(['https://192.168.10.20/api/v1/companies*' => Http::response('<html>secret-key</html>', $httpStatus, $headers)]);
+        $this->postJson($this->url('test'), $this->data(['api_key' => '', 'access_client_id' => $accessId]))
+            ->assertOk()->assertJsonPath('status', $status)->assertDontSee('secret-key');
+        Http::assertSentCount(1);
     }
 
     public function test_network_failures_and_missing_hardware_permission_are_not_successful_checks(): void
@@ -407,36 +420,9 @@ class SnipeItTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_replacing_the_installation_needs_new_credentials_preserves_history_and_rejects_stale_forms(): void
-    {
-        $this->admin();
-        $old = $this->globalConnection();
-        $company = Company::create(['name' => 'Alfa']);
-        $link = $this->link($company, $old);
-        $stale = $this->data([], $company);
-        $change = $this->data(['server_url' => 'https://192.168.10.21']);
-        $this->put($this->url('update'), $change)->assertSessionHasErrors('installation');
-        $this->put($this->url('update'), [...$change, 'installation' => 'replace', 'api_key' => '', 'reuse_key' => true])->assertSessionHasErrors('api_key');
-        $this->assertNotNull($link->fresh()->confirmed_at);
-        Http::assertNothingSent();
-        $this->fakeServer('https://192.168.10.21');
-        $this->put($this->url('update'), [...$change, 'installation' => 'replace', 'api_key' => 'other-key'])->assertSessionHasNoErrors();
-        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer other-key'));
-        $replacement = SnipeItSetting::findOrFail('global')->connection;
-        $this->assertNotSame($old->id, $replacement->id);
-        $this->assertSame(['https://192.168.10.21', 'other-key'], [$replacement->server_url, $replacement->api_key]);
-        $this->assertNull($link->fresh()->confirmed_at);
-        $this->assertSame($old->id, $link->fresh()->connection_id);
-        $this->assertDatabaseHas('snipe_it_connections', ['id' => $old->id, 'server_url' => $old->server_url]);
-        $this->assertDatabaseCount('snipe_it_connections', 2);
-        $this->post($this->url('associate', $company), [...$stale, 'connection_id' => $old->id, 'external_company_id' => 7])->assertSessionHasErrors('revision');
-        $this->post($this->url('associate', $company), [...$this->data([], $company), 'connection_id' => $old->id, 'external_company_id' => 7])->assertSessionHasErrors('connection');
-        Http::assertSentCount(2);
-    }
-
     #[TestWith([''])]
     #[TestWith(['new-key'])]
-    public function test_same_installation_at_a_new_url_keeps_links_mapping_history_and_sync_settings(string $key): void
+    public function test_a_new_url_updates_the_same_connection_keeping_links_mapping_history_and_sync_settings(string $key): void
     {
         $this->admin();
         $connection = $this->globalConnection();
@@ -446,7 +432,8 @@ class SnipeItTest extends TestCase
         $link = $this->link($company, $connection);
         $sync = SnipeItSync::create(['company_id' => $company->id, 'connection_id' => $connection->id, 'external_company_id' => 7, 'activated_at' => now()]);
         $asset = $sync->assets()->create(['external_id' => 15, 'snapshot' => ['name' => 'SW-01'], 'state' => 'linked']);
-        $change = $this->data(['server_url' => 'https://192.168.10.21', 'api_key' => $key, 'installation' => 'same', 'reuse_key' => $key === '']);
+        $stale = $this->data([], $company);
+        $change = $this->data(['server_url' => 'https://192.168.10.21', 'api_key' => $key, 'reuse_key' => $key === '']);
         $this->fakeServer('https://192.168.10.21');
 
         $this->postJson($this->url('test'), $change)->assertOk()->assertJsonPath('status', 'ok')->assertJsonPath('draft', true)
@@ -465,6 +452,7 @@ class SnipeItTest extends TestCase
         $this->assertDatabaseCount('snipe_it_connections', 1);
         $this->get($this->url('edit', $company))->assertDontSee($key ?: 'secret-key')->assertInertia(fn (Assert $page) => $page
             ->where('settings.connection.server_url', 'https://192.168.10.21')->where('settings.association.confirmed', true));
+        $this->post($this->url('associate', $company), [...$stale, 'connection_id' => $connection->id, 'external_company_id' => 7])->assertSessionHasErrors('revision');
         Http::assertSentCount(4);
         Http::assertNotSent(fn (Request $request) => ! str_starts_with($request->url(), 'https://192.168.10.21/api/v1/')
             || ! $request->hasHeader('Authorization', 'Bearer '.($key ?: 'secret-key')));
@@ -476,12 +464,42 @@ class SnipeItTest extends TestCase
         $connection = $this->globalConnection();
         $change = $this->data(['server_url' => 'https://192.168.10.21', 'api_key' => '']);
 
-        $this->postJson($this->url('test'), $change)->assertUnprocessable()->assertJsonValidationErrors('installation');
-        $this->postJson($this->url('test'), [...$change, 'installation' => 'same'])->assertUnprocessable()->assertJsonValidationErrors('api_key');
-        $this->postJson($this->url('test'), [...$change, 'installation' => 'replace', 'reuse_key' => true])->assertUnprocessable()->assertJsonValidationErrors('api_key');
-        $this->put($this->url('update'), [...$change, 'installation' => 'same'])->assertSessionHasErrors('api_key');
+        $this->postJson($this->url('test'), $change)->assertUnprocessable()->assertJsonValidationErrors('api_key');
+        $this->put($this->url('update'), $change)->assertSessionHasErrors('api_key');
         $this->assertSame(['https://192.168.10.20', 'secret-key'], [$connection->fresh()->server_url, $connection->fresh()->api_key]);
         Http::assertNothingSent();
+    }
+
+    public function test_cloudflare_service_token_is_sent_kept_with_its_id_and_follows_url_consent(): void
+    {
+        $this->admin();
+        $this->fakeServer();
+        $this->put($this->url('update'), $this->data(['access_client_id' => 'client.access', 'access_client_secret' => 'access-secret']))->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer secret-key')
+            && $request->hasHeader('CF-Access-Client-Id', 'client.access') && $request->hasHeader('CF-Access-Client-Secret', 'access-secret'));
+        $connection = SnipeItSetting::findOrFail('global')->connection;
+        $this->assertSame('access-secret', Crypt::decryptString(DB::table('snipe_it_connections')->value('access_client_secret')));
+        $this->get($this->url('edit'))->assertOk()->assertDontSee('access-secret')->assertInertia(fn (Assert $page) => $page
+            ->where('settings.connection.access_client_id', 'client.access')->where('settings.connection.has_access_secret', true)
+            ->missing('settings.connection.access_client_secret'));
+
+        // The saved secret belongs to its client id and reaches a new URL only with explicit consent.
+        $this->fakeServer('https://192.168.10.21');
+        $moved = $this->data(['server_url' => 'https://192.168.10.21', 'access_client_id' => 'client.access']);
+        $this->postJson($this->url('test'), $moved)->assertUnprocessable()->assertJsonValidationErrors('access_client_secret');
+        $this->postJson($this->url('test'), [...$moved, 'reuse_key' => true, 'access_client_id' => 'client.other'])->assertUnprocessable()->assertJsonValidationErrors('access_client_secret');
+        $this->postJson($this->url('test'), [...$moved, 'access_client_id' => '', 'access_client_secret' => 'other-secret'])->assertUnprocessable()->assertJsonValidationErrors('access_client_id');
+        Http::assertNothingSent();
+        $this->postJson($this->url('test'), [...$moved, 'reuse_key' => true])->assertOk()->assertJson(['status' => 'ok', 'draft' => true]);
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://192.168.10.21/')
+            && $request->hasHeader('CF-Access-Client-Secret', 'access-secret'));
+
+        // An empty client id removes the token from the same connection.
+        $this->fakeServer();
+        $this->put($this->url('update'), $this->data(['access_client_id' => '']))->assertSessionHasNoErrors();
+        Http::assertNotSent(fn (Request $request) => $request->hasHeader('CF-Access-Client-Id'));
+        $this->assertSame([null, null], [$connection->fresh()->access_client_id, $connection->fresh()->access_client_secret]);
+        $this->assertSame($connection->id, SnipeItSetting::findOrFail('global')->connection_id);
     }
 
     public function test_failed_checks_leave_the_active_configuration_untouched(): void
@@ -494,7 +512,7 @@ class SnipeItTest extends TestCase
         $connection = $this->globalConnection();
         $company = Company::create(['name' => 'Alfa']);
         $link = $this->link($company, $connection);
-        $change = $this->data(['server_url' => 'https://192.168.10.21', 'api_key' => '', 'installation' => 'same', 'reuse_key' => true]);
+        $change = $this->data(['server_url' => 'https://192.168.10.21', 'api_key' => '', 'reuse_key' => true]);
         $this->postJson($this->url('test'), $change)->assertOk()->assertJsonPath('status', 'unauthorized')->assertJsonPath('draft', true)->assertDontSee('secret-key');
         $this->put($this->url('update'), $change)->assertSessionHasErrors('connection');
         // Authentication succeeds, but the companies already linked are not there.

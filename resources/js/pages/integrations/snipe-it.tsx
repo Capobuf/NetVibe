@@ -4,6 +4,7 @@ import { Head, Link, router, useForm, useHttp } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import {
     Building2,
+    ChevronDown,
     CircleAlert,
     CircleCheck,
     Clock,
@@ -43,6 +44,11 @@ import { SnipeItFields } from '@/components/devices/snipe-it-fields';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     Card,
     CardHeader,
@@ -84,7 +90,9 @@ import type { Company } from '@/types/company';
 type Connection = {
     id: number;
     server_url: string;
+    access_client_id: string | null;
     has_key: boolean;
+    has_access_secret: boolean;
     checked_at: string | null;
     check_status: string | null;
 };
@@ -136,9 +144,8 @@ type CompanyList = {
     suggested_id: number | null;
 };
 
-type Installation = 'same' | 'replace';
-/** The user's answer for one changed URL; reuseKey authorizes sending the saved key there. */
-type UrlChoice = { url: string; installation: Installation; reuseKey: boolean };
+const SERVICE_TOKEN_DOCS =
+    'https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/';
 
 // Mirrors SnipeItSetting::SYNC_INTERVALS (minutes).
 const SYNC_INTERVALS = [15, 30, 60, 120, 360, 720, 1440];
@@ -148,9 +155,10 @@ function defaults(settings: Settings) {
         use_global: settings.use_global,
         server_url: settings.own_connection?.server_url ?? '',
         api_key: '',
+        access_client_id: settings.own_connection?.access_client_id ?? '',
+        access_client_secret: '',
         revision: settings.revision,
         global_revision: settings.global_revision,
-        installation: '' as Installation | '',
         reuse_key: false,
         connection: '',
     };
@@ -287,10 +295,11 @@ function SnipeItForm({
     const [testFailure, setTestFailure] = useState<RequestFailure | null>(null);
     const [listFailure, setListFailure] = useState<RequestFailure | null>(null);
     const [confirm, setConfirm] = useState<'url' | 'remove' | null>(null);
-    const [choice, setChoice] = useState<UrlChoice | null>(null);
-    const [picked, setPicked] = useState<Installation | null>(null);
+    // The changed URL the user allowed to receive the saved credentials.
+    const [consent, setConsent] = useState<string | null>(null);
     const [editConnection, setEditConnection] = useState(false);
     const [editCompany, setEditCompany] = useState(false);
+    const [advanced, setAdvanced] = useState(false);
     const busy =
         form.processing ||
         test.processing ||
@@ -302,25 +311,34 @@ function SnipeItForm({
         : settings.own_connection;
     const draftUrl = form.data.server_url.trim().replace(/\/+$/, '');
     const savedUrl = settings.own_connection?.server_url ?? '';
-    // A saved connection reached at another address: same installation or a new one?
+    const accessId = form.data.access_client_id.trim();
+    const savedAccessId = settings.own_connection?.access_client_id ?? '';
+    // A saved secret is kept only together with its own client id.
+    const keepsSecret = (data: ReturnType<typeof defaults>) =>
+        !!settings.own_connection?.has_access_secret &&
+        data.access_client_id.trim() === savedAccessId &&
+        data.access_client_secret === '';
+    // The same installation reached at another address: saved credentials go there only with consent.
     const urlChanged =
         !usesGlobal && !!settings.own_connection && draftUrl !== savedUrl;
+    const reusesSaved = (data: ReturnType<typeof defaults>) =>
+        data.api_key === '' || keepsSecret(data);
     const changed =
         form.data.use_global !== settings.use_global ||
-        (!usesGlobal && (draftUrl !== savedUrl || form.data.api_key !== ''));
+        (!usesGlobal &&
+            (draftUrl !== savedUrl ||
+                form.data.api_key !== '' ||
+                accessId !== savedAccessId ||
+                form.data.access_client_secret !== ''));
     const reloadError =
         form.errors.revision ||
         test.errors.revision ||
         list.errors.revision ||
         association.errors.revision ||
         [testFailure, listFailure].find((failure) => failure?.reload)?.message;
-    const saveError =
-        form.errors.connection ||
-        form.errors.installation ||
-        form.errors.reuse_key;
+    const saveError = form.errors.connection || form.errors.reuse_key;
     const verifyError =
         test.errors.connection ||
-        test.errors.installation ||
         test.errors.reuse_key ||
         (testFailure?.reload ? undefined : testFailure?.message);
     const listError =
@@ -328,6 +346,10 @@ function SnipeItForm({
         (listFailure?.reload ? undefined : listFailure?.message);
     const urlError = form.errors.server_url || test.errors.server_url;
     const keyError = form.errors.api_key || test.errors.api_key;
+    const accessIdError =
+        form.errors.access_client_id || test.errors.access_client_id;
+    const accessSecretError =
+        form.errors.access_client_secret || test.errors.access_client_secret;
     const lastCheck = savedCheck;
     const confirmed = settings.association?.confirmed ?? false;
     const connectionStep: StepState =
@@ -345,7 +367,8 @@ function SnipeItForm({
             'use_global',
             'server_url',
             'api_key',
-            'installation',
+            'access_client_id',
+            'access_client_secret',
             'reuse_key',
             'connection',
         ] as const;
@@ -355,59 +378,43 @@ function SnipeItForm({
         test.clearErrors(...fields);
     }
 
-    // The URL-change answer travels with the request; the server enforces it too.
+    // The consent travels with the request; the server enforces it too.
     function payload(
         data: ReturnType<typeof defaults>,
-        answer: UrlChoice | null,
+        allowed: string | null,
     ) {
-        const current = urlChanged && answer?.url === draftUrl ? answer : null;
-
         return {
             ...data,
-            installation: current?.installation ?? '',
-            reuse_key:
-                current?.installation === 'same' &&
-                current.reuseKey &&
-                data.api_key === '',
+            reuse_key: urlChanged && allowed === draftUrl && reusesSaved(data),
         };
     }
 
     function save() {
-        form.transform((data) => payload(data, choice));
+        form.transform((data) => payload(data, consent));
         form.submit(
             company ? companyRoutes.update(company.id) : globalRoutes.update(),
             {
                 preserveScroll: true,
-                onSuccess: () => form.reset('api_key'),
+                onSuccess: () => form.reset('api_key', 'access_client_secret'),
             },
         );
     }
 
     function requestVerification() {
-        if (!urlChanged) {
-            void verify(null);
-            return;
-        }
-        // Asked before every check of a changed URL: credentials go there only with an explicit answer.
-        setPicked(choice?.url === draftUrl ? choice.installation : null);
-        setConfirm('url');
+        // Asked before every check that would send saved credentials to a changed URL.
+        if (urlChanged && reusesSaved(form.data)) setConfirm('url');
+        else void verify(null);
     }
 
     function confirmUrl() {
-        if (!picked) return;
-        const answer = {
-            url: draftUrl,
-            installation: picked,
-            reuseKey: picked === 'same' && form.data.api_key === '',
-        };
-        setChoice(answer);
+        setConsent(draftUrl);
         setConfirm(null);
-        void verify(answer);
+        void verify(draftUrl);
     }
 
-    async function verify(answer: UrlChoice | null) {
+    async function verify(allowed: string | null) {
         clearFeedback();
-        test.transform(() => payload(form.data, answer));
+        test.transform(() => payload(form.data, allowed));
         try {
             const checked = await test.submit(
                 company ? companyRoutes.test(company.id) : globalRoutes.test(),
@@ -612,6 +619,142 @@ function SnipeItForm({
                                     {keyError}
                                 </FieldError>
                             </Field>
+                            <Collapsible
+                                open={
+                                    advanced ||
+                                    !!accessIdError ||
+                                    !!accessSecretError
+                                }
+                                onOpenChange={setAdvanced}
+                                className="rounded-lg border"
+                            >
+                                <CollapsibleTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="group h-auto min-h-10 w-full justify-between gap-3 rounded-lg px-3 py-2"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            Avanzate
+                                            {savedAccessId ? (
+                                                <Badge variant="secondary">
+                                                    Service token
+                                                </Badge>
+                                            ) : null}
+                                        </span>
+                                        <ChevronDown className="transition-transform group-data-[state=open]:rotate-180" />
+                                    </Button>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent
+                                    role="group"
+                                    aria-labelledby="access-title"
+                                    className="flex flex-col gap-4 px-3 pt-2 pb-4"
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                                        <h3
+                                            id="access-title"
+                                            className="text-sm font-medium"
+                                        >
+                                            Cloudflare Zero Trust
+                                        </h3>
+                                        <a
+                                            href={SERVICE_TOKEN_DOCS}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary no-underline transition-colors hover:text-primary/80 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                                        >
+                                            Come creare un service token
+                                            <ExternalLink
+                                                aria-hidden="true"
+                                                className="size-3.5 shrink-0"
+                                            />
+                                        </a>
+                                    </div>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <Field data-invalid={!!accessIdError}>
+                                            <FieldLabel htmlFor="access_client_id">
+                                                Client ID
+                                            </FieldLabel>
+                                            <Input
+                                                id="access_client_id"
+                                                name="access_client_id"
+                                                value={
+                                                    form.data.access_client_id
+                                                }
+                                                onChange={(event) => {
+                                                    clearFeedback();
+                                                    form.setData(
+                                                        'access_client_id',
+                                                        event.target.value,
+                                                    );
+                                                }}
+                                                maxLength={255}
+                                                autoComplete="off"
+                                                spellCheck={false}
+                                                aria-invalid={!!accessIdError}
+                                                aria-describedby="access-id-error"
+                                            />
+                                            <FieldError id="access-id-error">
+                                                {accessIdError}
+                                            </FieldError>
+                                        </Field>
+                                        <Field
+                                            data-invalid={!!accessSecretError}
+                                        >
+                                            <FieldLabel htmlFor="access_client_secret">
+                                                Client Secret
+                                            </FieldLabel>
+                                            <PasswordInput
+                                                id="access_client_secret"
+                                                name="access_client_secret"
+                                                hasSavedValue={keepsSecret(
+                                                    form.data,
+                                                )}
+                                                value={
+                                                    form.data
+                                                        .access_client_secret
+                                                }
+                                                onChange={(event) => {
+                                                    clearFeedback();
+                                                    form.setData(
+                                                        'access_client_secret',
+                                                        event.target.value,
+                                                    );
+                                                }}
+                                                autoComplete="new-password"
+                                                maxLength={1024}
+                                                disabled={busy}
+                                                aria-invalid={
+                                                    !!accessSecretError
+                                                }
+                                                aria-describedby="access-secret-error"
+                                            />
+                                            <FieldError id="access-secret-error">
+                                                {accessSecretError}
+                                            </FieldError>
+                                        </Field>
+                                    </div>
+                                    {savedAccessId && accessId !== '' ? (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="self-start"
+                                            onClick={() => {
+                                                clearFeedback();
+                                                form.setData({
+                                                    ...form.data,
+                                                    access_client_id: '',
+                                                    access_client_secret: '',
+                                                });
+                                            }}
+                                        >
+                                            <Trash2 />
+                                            Rimuovi service token
+                                        </Button>
+                                    ) : null}
+                                </CollapsibleContent>
+                            </Collapsible>
                         </>
                     )}
                 </FieldGroup>
@@ -802,72 +945,17 @@ function SnipeItForm({
                                 {host(savedUrl)} → {host(draftUrl)}
                             </DialogDescription>
                         </DialogHeader>
-                        <Field>
-                            <ToggleGroup
-                                type="single"
-                                variant="outline"
-                                value={picked ?? ''}
-                                aria-label="Installazione Snipe-IT"
-                                className="w-full"
-                                onValueChange={(value) =>
-                                    setPicked((value as Installation) || null)
-                                }
-                            >
-                                <ToggleGroupItem
-                                    value="same"
-                                    className="flex-1"
-                                >
-                                    Stessa installazione
-                                </ToggleGroupItem>
-                                <ToggleGroupItem
-                                    value="replace"
-                                    className="flex-1"
-                                >
-                                    Nuova installazione
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                            {picked ? (
-                                <FieldDescription>
-                                    {picked === 'same'
-                                        ? 'Associazioni, mappatura dei campi, storico e sincronizzazione restano invariati.'
-                                        : company
-                                          ? 'L’associazione con l’azienda Snipe-IT dovrà essere riconfermata. Lo storico resta consultabile.'
-                                          : 'Le aziende che usano la connessione globale dovranno riconfermare l’associazione. Lo storico resta consultabile.'}
-                                </FieldDescription>
-                            ) : null}
-                        </Field>
-                        {picked === 'same' && form.data.api_key === '' ? (
-                            <p className="text-sm">
-                                La API key salvata sarà inviata a{' '}
-                                <span className="font-medium break-all">
-                                    {host(draftUrl)}
-                                </span>
-                                .
-                            </p>
-                        ) : null}
-                        {picked === 'replace' ? (
-                            <>
-                                {affectedList}
-                                <Field>
-                                    <FieldLabel htmlFor="replacement-key">
-                                        API key della nuova installazione
-                                    </FieldLabel>
-                                    <PasswordInput
-                                        id="replacement-key"
-                                        value={form.data.api_key}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'api_key',
-                                                event.target.value,
-                                            )
-                                        }
-                                        autoComplete="new-password"
-                                        maxLength={8192}
-                                        required
-                                    />
-                                </Field>
-                            </>
-                        ) : null}
+                        <p className="text-sm">
+                            {form.data.api_key !== ''
+                                ? 'Il service token salvato sarà inviato a'
+                                : keepsSecret(form.data)
+                                  ? 'La API key e il service token salvati saranno inviati a'
+                                  : 'La API key salvata sarà inviata a'}{' '}
+                            <span className="font-medium break-all">
+                                {host(draftUrl)}
+                            </span>
+                            .
+                        </p>
                         <DialogFooter>
                             <Button
                                 type="button"
@@ -876,14 +964,7 @@ function SnipeItForm({
                             >
                                 Annulla
                             </Button>
-                            <Button
-                                type="submit"
-                                disabled={
-                                    !picked ||
-                                    (picked === 'replace' &&
-                                        form.data.api_key === '')
-                                }
-                            >
+                            <Button type="submit">
                                 <ShieldCheck />
                                 Verifica connessione
                             </Button>
@@ -1099,7 +1180,7 @@ function SnipeItForm({
                                                             onClick={() => {
                                                                 form.reset();
                                                                 clearFeedback();
-                                                                setChoice(null);
+                                                                setConsent(null);
                                                                 setEditConnection(
                                                                     false,
                                                                 );

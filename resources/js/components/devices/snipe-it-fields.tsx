@@ -1,8 +1,8 @@
 import { useForm, useHttp } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
+import AlertError from '@/components/alert-error';
 import { SaveButton } from '@/components/save-button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +33,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { requestFailure, type RequestFailure } from '@/lib/http';
 import * as globalRoutes from '@/routes/administration/integrations/snipe-it';
 import * as companyRoutes from '@/routes/companies/settings/integrations/snipe-it';
 
@@ -86,7 +87,7 @@ export function SnipeItFields({
     });
     const [options, setOptions] = useState<Option[] | null>(null);
     const [saved, setSaved] = useState<Mapping | null>(null);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<RequestFailure | null>(null);
     const requested = useRef(false);
     const busy = disabled || request.processing || form.processing;
     const standard = options?.filter((o) => !o.value.startsWith('custom:'));
@@ -96,19 +97,21 @@ export function SnipeItFields({
         JSON.stringify(saved) !== JSON.stringify(form.data.field_mapping);
 
     async function load() {
-        setError('');
+        setError(null);
         form.clearErrors();
         try {
             const result = await request.submit(
                 company ? companyRoutes.fields(company) : globalRoutes.fields(),
             );
+            // Validation errors resolve without a result and are shown below.
+            if (!result) return;
             setOptions(result.fields);
             if (!saved) {
                 setSaved(result.mapping);
                 form.setData('field_mapping', result.mapping);
             }
-        } catch {
-            setError('Campi non caricati. Verifica la connessione e riprova.');
+        } catch (failure) {
+            setError(requestFailure(failure));
         }
     }
 
@@ -128,8 +131,14 @@ export function SnipeItFields({
         form.clearErrors(`field_mapping.${key}`);
     }
 
+    const stale =
+        form.errors.revision ||
+        request.errors.revision ||
+        (error?.reload ? error.message : undefined);
     const failure =
-        form.errors.connection || request.errors.connection || error;
+        form.errors.connection ||
+        request.errors.connection ||
+        (error?.reload ? undefined : error?.message);
 
     return (
         <form
@@ -162,16 +171,23 @@ export function SnipeItFields({
                         onClick={() => void load()}
                     >
                         {request.processing ? <Spinner /> : <RefreshCw />}
-                        {error ? 'Riprova' : 'Aggiorna campi'}
+                        {failure ? 'Riprova' : 'Aggiorna campi'}
                     </Button>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
-                    {failure ? (
-                        <Alert variant="destructive">
-                            <AlertDescription>{failure}</AlertDescription>
-                        </Alert>
+                    {stale ? (
+                        <AlertError
+                            title="Pagina non aggiornata"
+                            errors={[stale]}
+                            reload
+                        />
+                    ) : failure ? (
+                        <AlertError
+                            title="Campi Snipe-IT non caricati"
+                            errors={[failure]}
+                        />
                     ) : null}
-                    {!options && !error ? (
+                    {!options && request.processing ? (
                         <div
                             role="status"
                             className="flex items-center gap-2 py-6 text-sm text-muted-foreground"

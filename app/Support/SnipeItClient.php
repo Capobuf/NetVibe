@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Exceptions\SnipeItException;
 use App\Models\SnipeItConnection;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -216,25 +217,31 @@ class SnipeItClient
         }
         $remaining = $deadline - microtime(true);
         if ($remaining <= 0) {
-            throw new SnipeItException('network');
+            throw new SnipeItException('timeout');
         }
         if (RateLimiter::tooManyAttempts('snipe-it:'.$url, 100)) {
             throw new SnipeItException('rate_limit');
         }
         RateLimiter::hit('snipe-it:'.$url, 60);
+        $handlerError = null;
         try {
             $response = SafeHttp::request($url, $addresses[0], 2_000_000, SnipeItException::class)
                 ->withToken($token)->asJson()
                 ->connectTimeout(min(3, $remaining))->timeout(min(10, $remaining))
-                ->withOptions(['verify' => true])
+                ->withOptions([
+                    'verify' => true,
+                    'on_stats' => function (TransferStats $stats) use (&$handlerError): void {
+                        $handlerError = $stats->getHandlerErrorData();
+                    },
+                ])
                 ->get($url.'/api/v1/'.$endpoint, $query);
         } catch (ConnectionException|GuzzleException $exception) {
             // Upstream exceptions and bodies can contain credentials; return only controlled messages.
-            SafeHttp::rethrowOwn($exception, null, SnipeItException::class);
-            throw new SnipeItException('network');
+            SafeHttp::rethrowOwn($exception, $handlerError, SnipeItException::class);
+            throw new SnipeItException(SafeHttp::transportStatus($handlerError));
         }
         // Snipe-IT has no dedicated 404 status: it is reported as a generic HTTP error.
-        if ($status = SafeHttp::failure($response, [401 => 'unauthorized', 403 => 'forbidden', 429 => 'rate_limit'])) {
+        if ($status = SafeHttp::failure($response, [401 => 'unauthorized', 403 => 'forbidden', 408 => 'timeout', 429 => 'rate_limit', 504 => 'timeout'])) {
             throw new SnipeItException($status);
         }
         $body = $response->body();

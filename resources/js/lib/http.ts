@@ -1,7 +1,36 @@
-import { HttpResponseError } from '@inertiajs/core';
+import {
+    HttpCancelledError,
+    HttpNetworkError,
+    HttpResponseError,
+} from '@inertiajs/core';
 import { http } from '@inertiajs/react';
 
 type ErrorBody = { errors?: Record<string, string[]> };
+
+export type RequestFailure = { message: string; reload: boolean };
+
+/**
+ * Explains a `useHttp` request that failed without validation errors (those resolve
+ * with no result and land on their fields); null when the request was cancelled.
+ */
+export function requestFailure(error: unknown): RequestFailure | null {
+    if (error instanceof HttpCancelledError) return null;
+    if (error instanceof HttpResponseError && error.response.status === 419) {
+        return {
+            message:
+                'La sessione è scaduta. Ricarica la pagina per continuare.',
+            reload: true,
+        };
+    }
+
+    return {
+        message:
+            error instanceof HttpNetworkError
+                ? 'NetVibe non è raggiungibile. Controlla la connessione di rete e riprova.'
+                : 'NetVibe non ha completato la richiesta. Riprova tra qualche istante.',
+        reload: false,
+    };
+}
 
 // Inertia's HTTP client adds Laravel's XSRF header to same-origin requests.
 export async function postJson<T>(

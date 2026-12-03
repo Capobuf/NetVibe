@@ -4,6 +4,8 @@ import { Head, Link, router, useForm, useHttp } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import {
     Building2,
+    CircleAlert,
+    CircleCheck,
     Clock,
     ExternalLink,
     Link2,
@@ -14,6 +16,8 @@ import {
     Trash2,
     type LucideIcon,
 } from 'lucide-react';
+import AlertError from '@/components/alert-error';
+import { requestFailure, type RequestFailure } from '@/lib/http';
 import { IntegrationTabs } from '@/components/integration-tabs';
 import {
     IntegrationHeader,
@@ -132,6 +136,10 @@ type CompanyList = {
     suggested_id: number | null;
 };
 
+type Installation = 'same' | 'replace';
+/** The user's answer for one changed URL; reuseKey authorizes sending the saved key there. */
+type UrlChoice = { url: string; installation: Installation; reuseKey: boolean };
+
 // Mirrors SnipeItSetting::SYNC_INTERVALS (minutes).
 const SYNC_INTERVALS = [15, 30, 60, 120, 360, 720, 1440];
 
@@ -142,10 +150,13 @@ function defaults(settings: Settings) {
         api_key: '',
         revision: settings.revision,
         global_revision: settings.global_revision,
-        confirm_change: false,
+        installation: '' as Installation | '',
+        reuse_key: false,
         connection: '',
     };
 }
+
+const host = (url: string) => url.replace(/^https?:\/\//, '');
 
 export default function SnipeIt(props: Props) {
     const [tab, setTab] = useState('connection');
@@ -273,8 +284,11 @@ function SnipeItForm({
     const [result, setResult] = useState<TestResult | null>(null);
     const [options, setOptions] = useState<CompanyList | null>(null);
     const [selected, setSelected] = useState<Company | null>(null);
-    const [error, setError] = useState('');
-    const [confirm, setConfirm] = useState<'save' | 'remove' | null>(null);
+    const [testFailure, setTestFailure] = useState<RequestFailure | null>(null);
+    const [listFailure, setListFailure] = useState<RequestFailure | null>(null);
+    const [confirm, setConfirm] = useState<'url' | 'remove' | null>(null);
+    const [choice, setChoice] = useState<UrlChoice | null>(null);
+    const [picked, setPicked] = useState<Installation | null>(null);
     const [editConnection, setEditConnection] = useState(false);
     const [editCompany, setEditCompany] = useState(false);
     const busy =
@@ -286,23 +300,32 @@ function SnipeItForm({
     const selectedConnection = usesGlobal
         ? settings.global_connection
         : settings.own_connection;
+    const draftUrl = form.data.server_url.trim().replace(/\/+$/, '');
+    const savedUrl = settings.own_connection?.server_url ?? '';
+    // A saved connection reached at another address: same installation or a new one?
+    const urlChanged =
+        !usesGlobal && !!settings.own_connection && draftUrl !== savedUrl;
     const changed =
         form.data.use_global !== settings.use_global ||
-        (!usesGlobal &&
-            (form.data.server_url.replace(/\/+$/, '') !==
-                (settings.own_connection?.server_url ?? '') ||
-                form.data.api_key !== ''));
-    const globalServerChange =
-        !company &&
-        !!settings.own_connection &&
-        form.data.server_url.replace(/\/+$/, '') !==
-            settings.own_connection.server_url;
-    const connectionError =
+        (!usesGlobal && (draftUrl !== savedUrl || form.data.api_key !== ''));
+    const reloadError =
+        form.errors.revision ||
+        test.errors.revision ||
+        list.errors.revision ||
+        association.errors.revision ||
+        [testFailure, listFailure].find((failure) => failure?.reload)?.message;
+    const saveError =
         form.errors.connection ||
+        form.errors.installation ||
+        form.errors.reuse_key;
+    const verifyError =
         test.errors.connection ||
+        test.errors.installation ||
+        test.errors.reuse_key ||
+        (testFailure?.reload ? undefined : testFailure?.message);
+    const listError =
         list.errors.connection ||
-        association.errors.connection ||
-        error;
+        (listFailure?.reload ? undefined : listFailure?.message);
     const urlError = form.errors.server_url || test.errors.server_url;
     const keyError = form.errors.api_key || test.errors.api_key;
     const lastCheck = savedCheck;
@@ -316,58 +339,99 @@ function SnipeItForm({
               ? 'done'
               : 'current';
 
+    // Any edit of the connection invalidates its verification and the errors about it.
     function clearFeedback() {
+        const fields = [
+            'use_global',
+            'server_url',
+            'api_key',
+            'installation',
+            'reuse_key',
+            'connection',
+        ] as const;
         setResult(null);
-        setError('');
-        form.clearErrors();
-        test.clearErrors();
-        list.clearErrors();
-        association.clearErrors();
+        setTestFailure(null);
+        form.clearErrors(...fields);
+        test.clearErrors(...fields);
     }
 
-    function save(confirmed = false) {
-        if (globalServerChange && !confirmed) {
-            setConfirm('save');
-            return;
-        }
-        form.transform((data) => ({ ...data, confirm_change: confirmed }));
+    // The URL-change answer travels with the request; the server enforces it too.
+    function payload(
+        data: ReturnType<typeof defaults>,
+        answer: UrlChoice | null,
+    ) {
+        const current = urlChanged && answer?.url === draftUrl ? answer : null;
+
+        return {
+            ...data,
+            installation: current?.installation ?? '',
+            reuse_key:
+                current?.installation === 'same' &&
+                current.reuseKey &&
+                data.api_key === '',
+        };
+    }
+
+    function save() {
+        form.transform((data) => payload(data, choice));
         form.submit(
             company ? companyRoutes.update(company.id) : globalRoutes.update(),
             {
                 preserveScroll: true,
-                onSuccess: () => {
-                    form.reset('api_key');
-                    setConfirm(null);
-                },
-                onError: () => setConfirm(null),
+                onSuccess: () => form.reset('api_key'),
             },
         );
     }
 
-    async function verify() {
+    function requestVerification() {
+        if (!urlChanged) {
+            void verify(null);
+            return;
+        }
+        // Asked before every check of a changed URL: credentials go there only with an explicit answer.
+        setPicked(choice?.url === draftUrl ? choice.installation : null);
+        setConfirm('url');
+    }
+
+    function confirmUrl() {
+        if (!picked) return;
+        const answer = {
+            url: draftUrl,
+            installation: picked,
+            reuseKey: picked === 'same' && form.data.api_key === '',
+        };
+        setChoice(answer);
+        setConfirm(null);
+        void verify(answer);
+    }
+
+    async function verify(answer: UrlChoice | null) {
         clearFeedback();
-        test.transform(() => form.data);
+        test.transform(() => payload(form.data, answer));
         try {
             const checked = await test.submit(
                 company ? companyRoutes.test(company.id) : globalRoutes.test(),
             );
+            // Validation errors resolve without a result and are shown on their fields.
+            if (!checked) return;
             setResult(checked);
             if (!checked.draft) setSavedCheck(checked);
-        } catch {
-            setError(
-                'Verifica non completata. Controlla i campi o attendi e riprova.',
-            );
+        } catch (failure) {
+            setTestFailure(requestFailure(failure));
         }
     }
 
     async function loadCompanies() {
-        setError('');
+        setListFailure(null);
+        list.clearErrors();
+        association.clearErrors();
         setOptions(null);
         setSelected(null);
         try {
             const data = await list.submit(
                 companyRoutes.companies(company!.id),
             );
+            if (!data) return;
             setOptions(data);
             const current = settings.association?.confirmed
                 ? settings.association.external_company_id
@@ -376,8 +440,8 @@ function SnipeItForm({
             setSelected(
                 data.companies.find((item) => item.id === current) ?? null,
             );
-        } catch {
-            setError('Elenco non caricato. Verifica la connessione e riprova.');
+        } catch (failure) {
+            setListFailure(requestFailure(failure));
         }
     }
 
@@ -402,17 +466,35 @@ function SnipeItForm({
         ('status' in lastCheck ? lastCheck.status : lastCheck.check_status) ===
             'ok';
 
-    const errorAlert = connectionError ? (
-        <Alert variant="destructive">
-            <AlertDescription>{connectionError}</AlertDescription>
-            <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => router.reload()}
-            >
-                Ricarica pagina
-            </Button>
+    const reloadAlert = reloadError ? (
+        <AlertError
+            title="Pagina non aggiornata"
+            errors={[reloadError]}
+            reload
+        />
+    ) : null;
+
+    const resultOk = result?.status === 'ok';
+    const connectionFeedback = saveError ? (
+        <AlertError title="Connessione non salvata" errors={[saveError]} />
+    ) : verifyError ? (
+        <AlertError title="Verifica non eseguita" errors={[verifyError]} />
+    ) : result ? (
+        <Alert
+            variant={resultOk ? 'default' : 'destructive'}
+            aria-live="polite"
+        >
+            {resultOk ? <CircleCheck /> : <CircleAlert />}
+            <AlertTitle className="line-clamp-none">
+                {result.draft
+                    ? resultOk
+                        ? 'Modifiche verificate, non ancora salvate'
+                        : 'Verifica delle modifiche non riuscita'
+                    : resultOk
+                      ? 'Connessione salvata verificata'
+                      : 'Verifica della connessione salvata non riuscita'}
+            </AlertTitle>
+            <AlertDescription>{result.message}</AlertDescription>
         </Alert>
     ) : null;
 
@@ -500,9 +582,7 @@ function SnipeItForm({
                             </Field>
                             <Field data-invalid={!!keyError}>
                                 <FieldLabel htmlFor="api_key">
-                                    {selectedConnection?.has_key
-                                        ? 'Nuova API key'
-                                        : 'API key'}
+                                    API key
                                 </FieldLabel>
                                 <PasswordInput
                                     id="api_key"
@@ -524,8 +604,8 @@ function SnipeItForm({
                                 />
                                 {selectedConnection?.has_key ? (
                                     <FieldDescription id="key-hint">
-                                        Chiave salvata. Lascia vuoto per
-                                        conservarla sullo stesso server.
+                                        Lascia vuoto per conservare la chiave
+                                        salvata.
                                     </FieldDescription>
                                 ) : null}
                                 <FieldError id="key-error">
@@ -536,21 +616,7 @@ function SnipeItForm({
                     )}
                 </FieldGroup>
             </FieldSet>
-            {result ? (
-                <Alert
-                    variant={result.status === 'ok' ? 'default' : 'destructive'}
-                    aria-live="polite"
-                >
-                    <AlertTitle>
-                        {result.draft
-                            ? 'Verifica della bozza · non salvata'
-                            : 'Verifica della connessione salvata'}
-                    </AlertTitle>
-                    <AlertDescription>
-                        {result.message} · {formatDateTime(result.checked_at)}
-                    </AlertDescription>
-                </Alert>
-            ) : null}
+            {connectionFeedback}
         </>
     );
 
@@ -559,7 +625,7 @@ function SnipeItForm({
 
     function submit() {
         if (verified) save();
-        else void verify();
+        else requestVerification();
     }
 
     const connectionButtons = (
@@ -649,56 +715,46 @@ function SnipeItForm({
         });
     }
 
+    const affectedList =
+        !company && affectedCompanies.length ? (
+            <div className="flex flex-col gap-2">
+                <p className="text-sm font-medium">
+                    Aziende interessate ({affectedCompanies.length})
+                </p>
+                <ul className="max-h-48 overflow-y-auto text-sm">
+                    {affectedCompanies.map((item) => (
+                        <li key={item.id}>{item.name}</li>
+                    ))}
+                </ul>
+            </div>
+        ) : null;
+
     const dialog = (
-        <Dialog
-            open={confirm !== null}
-            onOpenChange={(open) => {
-                if (!open && !busy) setConfirm(null);
-            }}
-        >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>
-                        {confirm === 'remove'
-                            ? 'Rimuovere la connessione?'
-                            : 'Cambiare il server globale?'}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {company
-                            ? 'Il server dedicato verrà rimosso. L’associazione con l’azienda Snipe-IT dovrà essere riconfermata.'
-                            : 'Le aziende che usano la connessione globale dovranno riconfermare l’associazione.'}
-                    </DialogDescription>
-                </DialogHeader>
-                {!company ? (
-                    <div className="flex flex-col gap-2">
-                        <p className="text-sm font-medium">
-                            Aziende interessate ({affectedCompanies.length})
-                        </p>
-                        <ul className="max-h-48 overflow-y-auto text-sm">
-                            {affectedCompanies.map((item) => (
-                                <li key={item.id}>{item.name}</li>
-                            ))}
-                        </ul>
-                    </div>
-                ) : null}
-                <DialogFooter>
-                    <Button
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => setConfirm(null)}
-                    >
-                        Annulla
-                    </Button>
-                    {confirm === 'save' ? (
-                        <SaveButton
-                            type="button"
-                            processing={form.processing}
+        <>
+            <Dialog
+                open={confirm === 'remove'}
+                onOpenChange={(open) => {
+                    if (!open && !busy) setConfirm(null);
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Rimuovere la connessione?</DialogTitle>
+                        <DialogDescription>
+                            {company
+                                ? 'Il server dedicato verrà rimosso. L’associazione con l’azienda Snipe-IT dovrà essere riconfermata.'
+                                : 'Le aziende che usano la connessione globale dovranno riconfermare l’associazione.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {affectedList}
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
                             disabled={busy}
-                            onClick={() => save(true)}
+                            onClick={() => setConfirm(null)}
                         >
-                            Cambia server
-                        </SaveButton>
-                    ) : (
+                            Annulla
+                        </Button>
                         <Button
                             variant="destructive"
                             disabled={busy}
@@ -723,10 +779,119 @@ function SnipeItForm({
                             {busy ? <Spinner /> : null}
                             Rimuovi connessione
                         </Button>
-                    )}
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={confirm === 'url'}
+                onOpenChange={(open) => {
+                    if (!open) setConfirm(null);
+                }}
+            >
+                <DialogContent>
+                    <form
+                        className="grid gap-5"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            confirmUrl();
+                        }}
+                    >
+                        <DialogHeader>
+                            <DialogTitle>Nuovo URL di Snipe-IT</DialogTitle>
+                            <DialogDescription className="break-all">
+                                {host(savedUrl)} → {host(draftUrl)}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <Field>
+                            <ToggleGroup
+                                type="single"
+                                variant="outline"
+                                value={picked ?? ''}
+                                aria-label="Installazione Snipe-IT"
+                                className="w-full"
+                                onValueChange={(value) =>
+                                    setPicked((value as Installation) || null)
+                                }
+                            >
+                                <ToggleGroupItem
+                                    value="same"
+                                    className="flex-1"
+                                >
+                                    Stessa installazione
+                                </ToggleGroupItem>
+                                <ToggleGroupItem
+                                    value="replace"
+                                    className="flex-1"
+                                >
+                                    Nuova installazione
+                                </ToggleGroupItem>
+                            </ToggleGroup>
+                            {picked ? (
+                                <FieldDescription>
+                                    {picked === 'same'
+                                        ? 'Associazioni, mappatura dei campi, storico e sincronizzazione restano invariati.'
+                                        : company
+                                          ? 'L’associazione con l’azienda Snipe-IT dovrà essere riconfermata. Lo storico resta consultabile.'
+                                          : 'Le aziende che usano la connessione globale dovranno riconfermare l’associazione. Lo storico resta consultabile.'}
+                                </FieldDescription>
+                            ) : null}
+                        </Field>
+                        {picked === 'same' && form.data.api_key === '' ? (
+                            <p className="text-sm">
+                                La API key salvata sarà inviata a{' '}
+                                <span className="font-medium break-all">
+                                    {host(draftUrl)}
+                                </span>
+                                .
+                            </p>
+                        ) : null}
+                        {picked === 'replace' ? (
+                            <>
+                                {affectedList}
+                                <Field>
+                                    <FieldLabel htmlFor="replacement-key">
+                                        API key della nuova installazione
+                                    </FieldLabel>
+                                    <PasswordInput
+                                        id="replacement-key"
+                                        value={form.data.api_key}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'api_key',
+                                                event.target.value,
+                                            )
+                                        }
+                                        autoComplete="new-password"
+                                        maxLength={8192}
+                                        required
+                                    />
+                                </Field>
+                            </>
+                        ) : null}
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setConfirm(null)}
+                            >
+                                Annulla
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    !picked ||
+                                    (picked === 'replace' &&
+                                        form.data.api_key === '')
+                                }
+                            >
+                                <ShieldCheck />
+                                Verifica connessione
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 
     if (!company) {
@@ -818,7 +983,7 @@ function SnipeItForm({
                                 },
                             ]}
                         />
-                        {errorAlert}
+                        {reloadAlert}
                         {tab === 'fields' && settings.connection ? (
                             <SnipeItFields
                                 revision={settings.revision}
@@ -895,7 +1060,7 @@ function SnipeItForm({
                         </div>
                     ) : (
                         <div className="flex max-w-3xl flex-col gap-4">
-                            {errorAlert}
+                            {reloadAlert}
                             <Card className="gap-0 divide-y overflow-hidden py-0">
                                 <SettingRow
                                     icon={Server}
@@ -934,6 +1099,7 @@ function SnipeItForm({
                                                             onClick={() => {
                                                                 form.reset();
                                                                 clearFeedback();
+                                                                setChoice(null);
                                                                 setEditConnection(
                                                                     false,
                                                                 );
@@ -1020,6 +1186,21 @@ function SnipeItForm({
                                         companyStep === 'current' ? (
                                             <div className="flex flex-col gap-4">
                                                 {companyPicker}
+                                                {listError ? (
+                                                    <AlertError
+                                                        title="Aziende Snipe-IT non caricate"
+                                                        errors={[listError]}
+                                                    />
+                                                ) : association.errors
+                                                      .connection ? (
+                                                    <AlertError
+                                                        title="Associazione non salvata"
+                                                        errors={[
+                                                            association.errors
+                                                                .connection,
+                                                        ]}
+                                                    />
+                                                ) : null}
                                                 <div className="flex flex-wrap gap-3">
                                                     <Button
                                                         type="button"

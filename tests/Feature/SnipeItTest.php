@@ -183,6 +183,18 @@ class SnipeItTest extends TestCase
         Log::shouldNotHaveReceived('warning');
     }
 
+    #[TestWith([302, ['Location' => 'https://team.cloudflareaccess.com/cdn-cgi/access/login/192.168.10.20', 'WWW-Authenticate' => 'Cloudflare-Access resource_metadata="x"'], 'access'])]
+    #[TestWith([403, ['Content-Type' => 'text/html'], 'blocked'])]
+    public function test_proxies_in_front_of_snipe_it_are_not_reported_as_snipe_it_errors(int $httpStatus, array $headers, string $status): void
+    {
+        $this->admin();
+        $this->globalConnection();
+        Http::fake(['https://192.168.10.20/api/v1/companies*' => Http::response('<html>secret-key</html>', $httpStatus, $headers)]);
+        $this->postJson($this->url('test'), $this->data(['api_key' => '']))
+            ->assertOk()->assertJsonPath('status', $status)->assertDontSee('secret-key');
+        Http::assertSentCount(1);
+    }
+
     public function test_network_failures_and_missing_hardware_permission_are_not_successful_checks(): void
     {
         $this->admin();

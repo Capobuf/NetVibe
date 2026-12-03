@@ -240,15 +240,25 @@ class SnipeItClient
             SafeHttp::rethrowOwn($exception, $handlerError, SnipeItException::class);
             throw new SnipeItException(SafeHttp::transportStatus($handlerError));
         }
-        // Snipe-IT has no dedicated 404 status: it is reported as a generic HTTP error.
-        if ($status = SafeHttp::failure($response, [401 => 'unauthorized', 403 => 'forbidden', 408 => 'timeout', 429 => 'rate_limit', 504 => 'timeout'])) {
-            throw new SnipeItException($status);
-        }
         $body = $response->body();
         if (strlen($body) > 2_000_000) {
             throw new SnipeItException('limit');
         }
-        if (str_contains(strtolower($response->header('Content-Type')), 'text/html') || str_starts_with(ltrim($body), '<')) {
+        $html = str_contains(strtolower($response->header('Content-Type')), 'text/html') || str_starts_with(ltrim($body), '<');
+        // A proxy in front of Snipe-IT can answer before the API: Cloudflare Access with its login challenge,
+        // others with an HTML page where the Snipe-IT API answers 401/403 in JSON.
+        if (str_starts_with(strtolower($response->header('WWW-Authenticate')), 'cloudflare-access')
+            || str_ends_with(strtolower((string) parse_url($response->header('Location'), PHP_URL_HOST)), '.cloudflareaccess.com')) {
+            throw new SnipeItException('access');
+        }
+        if ($html && in_array($response->status(), [401, 403], true)) {
+            throw new SnipeItException('blocked');
+        }
+        // Snipe-IT has no dedicated 404 status: it is reported as a generic HTTP error.
+        if ($status = SafeHttp::failure($response, [401 => 'unauthorized', 403 => 'forbidden', 408 => 'timeout', 429 => 'rate_limit', 504 => 'timeout'])) {
+            throw new SnipeItException($status);
+        }
+        if ($html) {
             throw new SnipeItException('html');
         }
         $data = json_decode($body, true);

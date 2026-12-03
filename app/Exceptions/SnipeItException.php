@@ -24,6 +24,8 @@ class SnipeItException extends RuntimeException implements ShouldntReport
             'tls' => 'Certificato HTTPS non verificabile. Controlla nome, scadenza e catena del certificato.',
             'html' => 'Il server ha restituito una pagina web anziché le API Snipe-IT. Verifica l’URL dell’installazione.',
             'api_error' => 'Snipe-IT ha restituito un errore applicativo. Verifica credenziali e permessi.',
+            'access' => 'L’URL è protetto da Cloudflare Access, che blocca NetVibe prima di Snipe-IT. Consenti al server NetVibe l’accesso alle API.',
+            'blocked' => 'Richiesta bloccata da un firewall o proxy (ad es. Cloudflare) prima di Snipe-IT. Consenti al server NetVibe l’accesso alle API.',
             'redirect' => 'Il server richiede un reindirizzamento. Inserisci l’URL HTTPS finale dell’installazione.',
             'unsafe_url' => 'Destinazione non consentita. Usa un server HTTPS, senza credenziali, parametri o frammenti nell’URL.',
             'limit' => 'Risposta troppo grande o elenco incompleto. Riduci le aziende visibili al token e riprova.',

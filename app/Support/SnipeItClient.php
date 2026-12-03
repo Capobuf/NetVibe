@@ -255,7 +255,8 @@ class SnipeItClient
         // others with an HTML page where the Snipe-IT API answers 401/403 in JSON.
         if (str_starts_with(strtolower($response->header('WWW-Authenticate')), 'cloudflare-access')
             || str_ends_with(strtolower((string) parse_url($response->header('Location'), PHP_URL_HOST)), '.cloudflareaccess.com')) {
-            throw new SnipeItException('access');
+            // With a token sent, the block means Cloudflare rejected it, not that one is missing.
+            throw new SnipeItException($connection->access_client_id === null ? 'access' : 'access_token');
         }
         if ($html && in_array($response->status(), [401, 403], true)) {
             throw new SnipeItException('blocked');

@@ -79,7 +79,8 @@ class SnipeItController extends Controller
             }
             $useGlobal = $company !== null && $data['use_global'];
             if (! $useGlobal) {
-                // The same installation keeps its connection id, so links, mapping, syncs and imported assets stay attached.
+                // An update always concerns the same installation (another one means removing and recreating the
+                // integration): the connection keeps its id, so links, mapping, syncs and imported assets stay attached.
                 $connection = $draft['target'] ?? new SnipeItConnection;
                 if ($draft['changed']) {
                     $connection->fill([
@@ -251,8 +252,8 @@ class SnipeItController extends Controller
     }
 
     /**
-     * Resolves the configuration to verify or save: an unsaved candidate connection, the saved one it keeps or
-     * updates in place (null for a new installation) and whether it differs from the active configuration.
+     * Resolves the configuration to verify or save: an unsaved candidate connection, the saved one it updates
+     * in place (null when none is saved) and whether it differs from the active configuration.
      */
     private function draft(#[\SensitiveParameter] array $data, ?Company $company, SnipeItSetting $setting, SnipeItSetting $global): array
     {
@@ -268,24 +269,15 @@ class SnipeItController extends Controller
         if ($accessId === null && $accessSecret !== null) {
             throw ValidationException::withMessages(['access_client_id' => 'Inserisci il Client ID del service token.']);
         }
-        $target = $own;
-        $moved = $own && $own->server_url !== $data['server_url'];
-        if ($moved) {
-            // Authentication alone does not prove the identity of an installation: the user states it,
-            // and saved credentials reach a new address only with explicit consent.
-            $installation = $data['installation'] ?? throw ValidationException::withMessages(['installation' => 'Indica se il nuovo URL appartiene alla stessa installazione Snipe-IT.']);
-            if ($installation === 'replace') {
-                $target = null;
-            } elseif ($key === null && ! ($data['reuse_key'] ?? false)) {
-                throw ValidationException::withMessages(['api_key' => 'Inserisci la API key o autorizza l’invio di quella salvata al nuovo URL.']);
-            }
+        // Saved credentials reach a changed address only with explicit consent.
+        $consent = ! $own || $own->server_url === $data['server_url'] || ($data['reuse_key'] ?? false);
+        if ($key === null && $own && ! $consent) {
+            throw ValidationException::withMessages(['api_key' => 'Inserisci la API key o autorizza l’invio di quella salvata al nuovo URL.']);
         }
-        $token = $key ?? $target?->api_key ?? throw ValidationException::withMessages([
-            'api_key' => $own ? 'Inserisci la API key della nuova installazione.' : 'Inserisci la API key.',
-        ]);
-        // A saved secret belongs to its client id and follows the same consent as the key.
-        if ($accessId !== null && $accessSecret === null && $target?->access_client_id === $accessId && (! $moved || ($data['reuse_key'] ?? false))) {
-            $accessSecret = $target->access_client_secret;
+        $token = $key ?? $own?->api_key ?? throw ValidationException::withMessages(['api_key' => 'Inserisci la API key.']);
+        // A saved secret belongs to its client id.
+        if ($accessId !== null && $accessSecret === null && $consent && $own?->access_client_id === $accessId) {
+            $accessSecret = $own->access_client_secret;
         }
         if ($accessId !== null && $accessSecret === null) {
             throw ValidationException::withMessages(['access_client_secret' => 'Inserisci il Client Secret del service token.']);
@@ -296,8 +288,8 @@ class SnipeItController extends Controller
         ]);
 
         return [
-            'candidate' => $candidate, 'target' => $target,
-            'changed' => $setting->use_global || ! $target || $this->differs($candidate, $target, ['server_url', 'api_key', 'access_client_id', 'access_client_secret']),
+            'candidate' => $candidate, 'target' => $own,
+            'changed' => $setting->use_global || ! $own || $this->differs($candidate, $own, ['server_url', 'api_key', 'access_client_id', 'access_client_secret']),
         ];
     }
 

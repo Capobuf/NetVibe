@@ -20,9 +20,7 @@ class SnipeItRequest extends FormRequest
             'access_client_secret' => ['nullable', 'string', 'max:1024', 'regex:/\A[\x21-\x7E]+\z/'],
             'revision' => ['required', 'integer', 'min:0'],
             'global_revision' => ['required', 'integer', 'min:0'],
-            // Required when the URL of a saved connection changes: same installation or a new one.
-            'installation' => ['nullable', 'in:same,replace'],
-            // Explicit consent to send the saved credentials (API key, service token secret) to a changed URL of the same installation.
+            // Explicit consent to send the saved credentials (API key, service token secret) to a changed URL.
             'reuse_key' => ['sometimes', 'boolean'],
         ];
     }

@@ -182,8 +182,9 @@ class GoogleDrive
 
     /**
      * The conversion leaves every sheet at least 1000 rows × 26 columns: cut each grid back to what NetVibe wrote.
-     * Sheets are matched by title, since Google assigns their ids, and only cut when the footer read back is the one
-     * just written; otherwise the content is not ours (a concurrent run, an unexpected conversion) and nothing changes.
+     * Sheets are matched by title, since Google assigns their ids, and only cut when the footer is read back in the very
+     * cell it was written to, the last one of the grid: otherwise the content is not ours (a concurrent run, an
+     * unexpected conversion) and nothing changes.
      *
      * @param  list<IpamDriveSheet>  $sheets
      */
@@ -194,14 +195,14 @@ class GoogleDrive
         try {
             $read = $this->request($token)->post($url.':getByDataFilter?fields='.rawurlencode($fields), [
                 'dataFilters' => array_map(fn (IpamDriveSheet $sheet) => ['a1Range' => "'".str_replace("'", "''", $sheet->title())."'!"
-                    .'A'.$sheet->rows.':'.Coordinate::stringFromColumnIndex($sheet->columns).$sheet->rows], $sheets),
+                    .Coordinate::stringFromColumnIndex($sheet->columns).$sheet->rows], $sheets),
             ]);
             $this->checkSheets($read);
             $converted = collect($read->json('sheets'))->keyBy('properties.title');
             $requests = [];
             foreach ($sheets as $sheet) {
                 $properties = $converted->get($sheet->title())['properties'] ?? [];
-                $footer = collect($converted->get($sheet->title())['data'][0]['rowData'][0]['values'] ?? [])->pluck('formattedValue')->filter()->values()->all();
+                $footer = data_get($converted->get($sheet->title()), 'data.0.rowData.0.values.0.formattedValue');
                 if (! is_int($properties['sheetId'] ?? null) || $footer !== $sheet->footer) {
                     throw new GoogleDriveException('Foglio scritto su Drive, ma Google Sheets non restituisce il contenuto appena inviato: righe e colonne vuote non rimosse.');
                 }

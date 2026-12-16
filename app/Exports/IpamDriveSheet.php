@@ -45,6 +45,9 @@ abstract class IpamDriveSheet extends IpamSheet
 
     private const LINE_PX = 18;
 
+    /** Height of a body row with a single line of text. */
+    protected const ROW_PX = 34;
+
     /** Excel truncates longer cells; Google accepts more, so this is the real limit of the intermediate file. */
     protected const CELL_CHARS = 32767;
 
@@ -52,8 +55,8 @@ abstract class IpamDriveSheet extends IpamSheet
 
     public private(set) int $columns = 0;
 
-    /** @var array{0: string, 1: string} First and last footer cell, read back to recognise the converted sheet. */
-    public private(set) array $footer = ['', ''];
+    /** Text of the footer, alone in the last column: read back to recognise the converted sheet. */
+    public private(set) string $footer = '';
 
     /** @var list<int> */
     private array $widths = [];
@@ -71,7 +74,7 @@ abstract class IpamDriveSheet extends IpamSheet
             $sheet->getColumnDimensionByColumn($index + 1)->setWidth($width / self::CHAR_PX);
         }
         // Rows left at this default grow to fit wrapped text in Google; an explicit height would clip it.
-        $sheet->getDefaultRowDimension()->setRowHeight(30, 'px');
+        $sheet->getDefaultRowDimension()->setRowHeight(self::ROW_PX, 'px');
         $sheet->getStyle([1, 1, $this->columns, 1])->applyFromArray([
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => self::NAVY]],
             'font' => ['color' => ['rgb' => 'FFFFFF']],
@@ -109,7 +112,7 @@ abstract class IpamDriveSheet extends IpamSheet
             'font' => ['bold' => true, 'color' => ['rgb' => self::TEAL]],
             'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
         ]);
-        $sheet->getRowDimension($row)->setRowHeight(34, 'px');
+        $sheet->getRowDimension($row)->setRowHeight(38, 'px');
 
         return $row + 1;
     }
@@ -174,7 +177,7 @@ abstract class IpamDriveSheet extends IpamSheet
             $lines = max($lines, collect(explode("\n", (string) $value))->sum(fn ($line) => max(1, (int) ceil(mb_strlen($line) / $chars))));
         }
 
-        return max(30, $lines * self::LINE_PX + 12);
+        return max(self::ROW_PX, $lines * self::LINE_PX + 12);
     }
 
     protected function message(Worksheet $sheet, int $row, string $message): int
@@ -182,25 +185,22 @@ abstract class IpamDriveSheet extends IpamSheet
         $style = $this->text($sheet, 1, $row, $message)->getStyle();
         $style->getFont()->setItalic(true)->getColor()->setRGB(self::MUTED);
         $style->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
-        $sheet->getRowDimension($row)->setRowHeight(34, 'px');
 
         return $row + 1;
     }
 
-    /** Last row of the sheet: what it is on the left, when it was generated on the right. */
-    protected function footer(Worksheet $sheet, int $row, string $label): void
+    /** Last row of the sheet: when it was generated, on the right. */
+    protected function footer(Worksheet $sheet, int $row): void
     {
-        $generated = 'Generato il '.$this->export->generatedAt->copy()->timezone('Europe/Rome')->format('d/m/Y H:i');
-        $this->text($sheet, 1, $row, $label);
-        $this->text($sheet, $this->columns, $row, $generated)->getStyle()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $this->footer = 'Generato il '.$this->export->generatedAt->copy()->timezone('Europe/Rome')->format('d/m/Y H:i');
+        $this->text($sheet, $this->columns, $row, $this->footer)->getStyle()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         $sheet->getStyle([1, $row, $this->columns, $row])->applyFromArray([
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => self::FOOTER]],
             'font' => ['size' => 10, 'color' => ['rgb' => self::MUTED]],
             'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
         ]);
-        $sheet->getRowDimension($row)->setRowHeight(36, 'px');
+        $sheet->getRowDimension($row)->setRowHeight(38, 'px');
         $this->rows = $row;
-        $this->footer = [$label, $generated];
     }
 
     // Excel reads the background of a conditional fill from one colour, other readers from the other.

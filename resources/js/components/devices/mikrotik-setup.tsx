@@ -103,9 +103,10 @@ export function MikrotikSetup({
             <CardContent className="flex flex-col gap-3 px-4">
                 <p className="text-sm text-muted-foreground">
                     RouterOS richiede il servizio HTTPS (www-ssl). Il comando lo
-                    abilita sulla porta indicata, crea netvibe-rest-api in sola
-                    lettura e aggiunge in cima al firewall l’accesso dall’IP
-                    pubblico di NetVibe.
+                    abilita sulla porta indicata, con un certificato autofirmato
+                    se non ne ha uno, crea netvibe-rest-api in sola lettura e
+                    aggiunge in cima al firewall l’accesso dall’IP pubblico di
+                    NetVibe.
                 </p>
                 <Button
                     type="button"

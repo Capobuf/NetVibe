@@ -45,6 +45,9 @@ class MikrotikController extends Controller
         $username = 'netvibe-rest-api';
         $password = Str::password(48, symbols: false);
         $port = (int) $data['port'];
+        // RouterOS serves REST only over www-ssl with a certificate: reuse the assigned one, otherwise a generic
+        // self-signed one that belongs to the router, not to NetVibe.
+        $certificateName = 'www-ssl-self-signed';
         $rule = '/ip firewall filter add chain=input action=accept protocol=tcp dst-port='.$port.' src-address='.$publicIp.'/32 comment="NetVibe REST API"';
         $command = <<<ROS
         {
@@ -57,6 +60,19 @@ class MikrotikController extends Controller
                 $rule place-before=\$firstRule;
             } else={
                 $rule;
+            };
+            :local certificate [/ip service get [find where name="www-ssl"] certificate];
+            :if ([:len [/certificate find where name=\$certificate]] = 0) do={
+                :if ([:len [/certificate find where name="$certificateName"]] = 0) do={
+                    /certificate add name="$certificateName" common-name=[/system identity get name] days-valid=3650;
+                    /certificate sign "$certificateName";
+                };
+                :local waited 0;
+                :while (([:len [/certificate find where name="$certificateName" and private-key]] = 0) && (\$waited < 30)) do={
+                    :delay 1s;
+                    :set waited (\$waited + 1);
+                };
+                /ip service set [find where name="www-ssl"] certificate="$certificateName";
             };
             /ip service set [find where name="www-ssl"] disabled=no port=$port;
         }

@@ -10,19 +10,28 @@ use Maatwebsite\Excel\Concerns\WithProperties;
 /**
  * Consultation workbook: «Riepilogo» followed by one sheet per VLAN. A single subnet reuses its VLAN sheet.
  * Callers pick the destination (download now, Excel::store()/raw() for a later Drive upload).
+ * The Google Drive copy has its own «Riepilogo».
  */
 class IpamWorkbook implements Export, WithMultipleSheets, WithProperties
 {
-    public function __construct(private IpamExport $export) {}
+    /** @var list<IpamSheet>|null */
+    private ?array $sheets = null;
 
+    public function __construct(private IpamExport $export, private bool $drive = false) {}
+
+    /** Built once: after the export the Drive sync reads back the grid each sheet ended with. */
     public function sheets(): array
     {
+        if ($this->sheets !== null) {
+            return $this->sheets;
+        }
         $used = ['riepilogo' => true];
         $groups = $this->export->groups();
         $titles = array_map(fn ($group) => self::title($group, $this->export, $used), $groups);
         $sheets = array_map(fn ($group, $index) => new IpamVlanSheet($this->export, $titles[$index], $index + 1, $group), $groups, array_keys($groups));
+        $summary = $this->drive ? new IpamDriveSummarySheet($this->export) : new IpamSummarySheet($this->export, $titles);
 
-        return $this->export->subnet ? $sheets : [new IpamSummarySheet($this->export, $titles), ...$sheets];
+        return $this->sheets = $this->export->subnet ? $sheets : [$summary, ...$sheets];
     }
 
     public function properties(): array

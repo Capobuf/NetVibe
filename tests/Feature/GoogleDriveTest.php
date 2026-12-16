@@ -11,6 +11,7 @@ use App\Support\GoogleDrive;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class GoogleDriveTest extends TestCase
@@ -30,6 +31,7 @@ class GoogleDriveTest extends TestCase
 
     public function test_sync_creates_a_native_sheet_then_overwrites_the_same_file_and_recreates_it_when_trashed(): void
     {
+        $this->freezeTime();
         $sync = $this->sync();
         $sync->company->sites()->create(['name' => 'Torino']);
         Http::preventStrayRequests();
@@ -40,6 +42,7 @@ class GoogleDriveTest extends TestCase
             'www.googleapis.com/upload/drive/v3/files?*' => Http::sequence()
                 ->push(['id' => 'sheet-1', 'webViewLink' => 'https://docs.google.com/spreadsheets/d/sheet-1'])
                 ->push(['id' => 'sheet-2', 'webViewLink' => 'https://docs.google.com/spreadsheets/d/sheet-2']),
+            'sheets.googleapis.com/*' => $this->convertedSheets(),
         ]);
         $drive = app(GoogleDrive::class);
 
@@ -47,11 +50,49 @@ class GoogleDriveTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), 'uploadType=multipart')
             && str_contains($request->body(), 'google-apps.spreadsheet')
             && str_contains($request->body(), '"parents":["folder"]'));
+        // A company without networks: band, headings, message and footer, cut from the converted 1000 × 26 grid.
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'sheet-1:getByDataFilter')
+            && $request['dataFilters'] === [['a1Range' => "'Riepilogo'!D4"]]);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'sheet-1:batchUpdate') && $request['requests'] === [['updateSheetProperties' => [
+            'properties' => ['sheetId' => 0, 'gridProperties' => ['rowCount' => 4, 'columnCount' => 4]],
+            'fields' => 'gridProperties.rowCount,gridProperties.columnCount',
+        ]]]);
         $this->assertSame('updated', $drive->sync($sync->refresh()));
         Http::assertSent(fn (Request $request) => $request->method() === 'PATCH' && str_contains($request->url(), 'files/sheet-1?uploadType=media'));
         $this->assertSame('recreated', $drive->sync($sync->refresh()));
 
         $this->assertDatabaseHas('google_drive_syncs', ['id' => $sync->id, 'file_id' => 'sheet-2', 'error' => null]);
+    }
+
+    public function test_grid_is_not_cut_blindly_and_a_failed_cut_keeps_the_written_file(): void
+    {
+        $this->freezeTime();
+        $sync = $this->sync();
+        Http::preventStrayRequests();
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'access', 'expires_in' => 3600]),
+            'www.googleapis.com/upload/drive/v3/files?*' => Http::response(['id' => 'sheet-1', 'webViewLink' => 'https://docs.google.com/spreadsheets/d/sheet-1']),
+            'www.googleapis.com/drive/v3/files/sheet-1*' => Http::response(['id' => 'sheet-1', 'trashed' => false]),
+            'www.googleapis.com/upload/drive/v3/files/sheet-1*' => Http::response(['id' => 'sheet-1', 'webViewLink' => 'https://docs.google.com/spreadsheets/d/sheet-1']),
+            'sheets.googleapis.com/*' => Http::sequence()
+                ->pushResponse(Http::response(['sheets' => [[
+                    'properties' => ['sheetId' => 0, 'title' => 'Riepilogo', 'gridProperties' => ['rowCount' => 1000, 'columnCount' => 26]],
+                    'data' => [['rowData' => [['values' => [['formattedValue' => 'Contenuto di un’altra sincronizzazione']]]]]],
+                ]]]))
+                ->pushResponse(Http::response(['error' => ['code' => 403, 'details' => [['reason' => 'SERVICE_DISABLED']]]], 403)),
+        ]);
+        $drive = app(GoogleDrive::class);
+
+        $this->assertNull($drive->sync($sync));
+        $this->assertDatabaseHas('google_drive_syncs', ['id' => $sync->id, 'file_id' => 'sheet-1',
+            'error' => 'Foglio scritto su Drive, ma Google Sheets non restituisce il contenuto appena inviato: righe e colonne vuote non rimosse.']);
+        Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), ':batchUpdate'));
+
+        // The next run updates the same file instead of creating another one.
+        $this->assertNull($drive->sync($sync->refresh()));
+        Http::assertSent(fn (Request $request) => $request->method() === 'PATCH' && str_contains($request->url(), 'files/sheet-1?uploadType=media'));
+        $this->assertDatabaseHas('google_drive_syncs', ['id' => $sync->id, 'file_id' => 'sheet-1',
+            'error' => 'Foglio scritto su Drive, ma Google Sheets API non è abilitata nel progetto Google Cloud: abilitala per rimuovere righe e colonne vuote.']);
     }
 
     public function test_revoked_access_is_recorded_on_the_sync(): void
@@ -63,6 +104,18 @@ class GoogleDriveTest extends TestCase
         $this->assertNull(app(GoogleDrive::class)->sync($sync));
 
         $this->assertSame('Accesso Google revocato o scaduto: collega di nuovo l’account.', $sync->refresh()->error);
+    }
+
+    /** Sheets API as Google answers after a conversion: each sheet at 1000 × 26, with the footer in the cell read. */
+    private function convertedSheets(): \Closure
+    {
+        return fn (Request $request) => str_ends_with($request->url(), ':batchUpdate') ? Http::response(['replies' => []]) : Http::response([
+            'sheets' => array_map(fn (array $filter, int $index) => [
+                'properties' => ['sheetId' => $index, 'title' => str_replace("''", "'", Str::between($filter['a1Range'], "'", "'!")),
+                    'gridProperties' => ['rowCount' => 1000, 'columnCount' => 26]],
+                'data' => [['rowData' => [['values' => [['formattedValue' => 'Generato il '.now('Europe/Rome')->format('d/m/Y H:i')]]]]]],
+            ], $request['dataFilters'], array_keys($request['dataFilters'])),
+        ]);
     }
 
     private function sync(): GoogleDriveSync

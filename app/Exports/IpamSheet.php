@@ -19,7 +19,9 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 /** Shared layout of the workbook: a document-like title block followed by filterable, banded Excel tables. */
 abstract class IpamSheet implements Export, WithEvents, WithTitle
 {
-    private const MAX_ROWS = 1048576;
+    protected const MAX_ROWS = 1048576;
+
+    protected const FONT = 'Calibri';
 
     private int $tables = 0;
 
@@ -37,7 +39,7 @@ abstract class IpamSheet implements Export, WithEvents, WithTitle
         return [AfterSheet::class => function (AfterSheet $event) {
             $sheet = $event->sheet->getDelegate();
             $sheet->setShowGridlines(false);
-            $sheet->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
+            $sheet->getParent()->getDefaultStyle()->getFont()->setName(static::FONT)->setSize(11);
             $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)->setFitToWidth(1)->setFitToHeight(0);
             $this->render($sheet);
         }];

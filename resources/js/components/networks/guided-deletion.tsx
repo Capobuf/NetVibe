@@ -298,8 +298,8 @@ export function GuidedDeletion({
                         : `«${impact.device.name}» e le sue interfacce saranno eliminati`}{' '}
                     insieme ai cavi e ai record IP elencati, con hostname,
                     descrizione, MAC, stato e associazioni ai tag. Gli indirizzi
-                    torneranno liberi; quelli esclusi resteranno esclusi dai
-                    suggerimenti.
+                    resteranno esclusi dai suggerimenti se presenti in un
+                    intervallo escluso o nelle ultime osservazioni valide.
                 </p>
             </DeletionConfirmation>
         );

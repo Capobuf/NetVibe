@@ -186,6 +186,42 @@ class MikrotikSyncTest extends TestCase
         $this->assertTrue($subnet->ipAddresses()->where('address', ip2long('192.0.2.3'))->exists());
     }
 
+    public function test_removing_a_device_or_its_ip_keeps_an_observed_address_occupied_until_the_source_documents_it_again(): void
+    {
+        $tables = $this->tables();
+        $this->fake($tables);
+        $this->post($this->url('activate'), $this->operation())->assertSessionHasNoErrors();
+        $site = $this->device->site;
+        $company = $site->company;
+        $subnet = $site->subnets()->sole();
+        $client = $site->devices()->create(['name' => 'Synthetic client', 'manufacturer_id' => $this->device->manufacturer_id]);
+        $lease = fn () => $subnet->ipAddresses()->where('address', ip2long('192.0.2.3'));
+        $document = fn () => $this->patch(route('companies.sites.subnets.ip-addresses.update', [$company, $site, $subnet, $lease()->sole()]),
+            ['ip' => '192.0.2.3', 'mac_address' => '02:00:00:00:00:03', 'device_id' => $client->id, 'description' => 'Manual client'])
+            ->assertSessionHasNoErrors();
+        // The static lease is still served: the address is never proposed and comes back without the deleted association.
+        $documentedAgain = function () use ($lease, $subnet, $tables) {
+            $this->assertFalse($lease()->exists());
+            $this->assertSame('192.0.2.4', $subnet->firstProposableIp());
+            $this->travel(61)->seconds();
+            $this->fake($tables);
+            $this->post($this->url('sync'), $this->operation())->assertSessionHasNoErrors();
+            $ip = $lease()->sole();
+            $this->assertSame([true, null, 'Source lease comment'], [$ip->auto_managed, $ip->device_id, $ip->description]);
+        };
+
+        $document();
+        $this->delete(route('companies.sites.devices.ip-addresses.destroy', [$company, $site, $client, $lease()->sole()]), ['confirmed' => true])
+            ->assertSessionHas('inertia.flash_data.toast.message', fn ($message) => str_contains($message, 'prossima sincronizzazione'));
+        $documentedAgain();
+
+        $document();
+        $impact = $this->getJson(route('companies.sites.devices.deletion-impact', [$company, $site, $client]))->assertOk()->json();
+        $this->delete(route('companies.sites.devices.destroy', [$company, $site, $client]), ['confirmed' => true, 'impact_token' => $impact['impact_token']])
+            ->assertSessionHasNoErrors();
+        $documentedAgain();
+    }
+
     public function test_endpoint_change_suspends_sync_and_keeps_historical_source_and_ipam(): void
     {
         $this->fake($this->tables());

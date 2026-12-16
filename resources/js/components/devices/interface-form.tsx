@@ -138,7 +138,11 @@ export function InterfaceForm({
                         action={destroy.form({ ...route, interface: item.id })}
                         onCancel={() => setRemoving(false)}
                         onSuccess={() => setOpen(false)}
-                        submitLabel="Elimina interfaccia e libera IP"
+                        submitLabel={
+                            linkedIps.length
+                                ? 'Elimina interfaccia e libera IP'
+                                : 'Elimina interfaccia'
+                        }
                         confirmationKey={JSON.stringify(linkedIps)}
                         fields={() =>
                             linkedIps.map((ip) => (
@@ -152,15 +156,11 @@ export function InterfaceForm({
                         }
                     >
                         <p>
-                            L’interfaccia verrà eliminata insieme ai{' '}
-                            {linkedIps.length} record IP collegati
-                            {linkedIps.length > 0 &&
-                                ` (${linkedIps.map((ip) => ip.ip).join(', ')})`}
-                            . Verranno rimossi hostname, descrizione, MAC, stato
-                            e associazioni ai tag di questi IP. Gli indirizzi
-                            resteranno esclusi dai suggerimenti se presenti in
-                            un intervallo escluso o nelle ultime osservazioni
-                            valide.
+                            {linkedIps.length === 0
+                                ? 'L’interfaccia verrà eliminata.'
+                                : linkedIps.length === 1
+                                  ? `L’interfaccia verrà eliminata insieme al record IP collegato (${linkedIps[0].ip}). Verranno rimossi hostname, descrizione, MAC, stato e associazioni ai tag di questo IP. L’indirizzo resterà escluso dai suggerimenti se presente in un intervallo escluso o nelle ultime osservazioni valide.`
+                                  : `L’interfaccia verrà eliminata insieme ai ${linkedIps.length} record IP collegati (${linkedIps.map((ip) => ip.ip).join(', ')}). Verranno rimossi hostname, descrizione, MAC, stato e associazioni ai tag di questi IP. Gli indirizzi resteranno esclusi dai suggerimenti se presenti in un intervallo escluso o nelle ultime osservazioni valide.`}
                         </p>
                     </DeletionConfirmation>
                 ) : (

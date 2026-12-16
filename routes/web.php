@@ -65,6 +65,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('companies/{company}/sites/{site}/floors/{floor}/image', [FloorController::class, 'image'])->name('companies.sites.floors.image');
         Route::post('companies/{company}/sites/{site}/floors/plans', [FloorController::class, 'plans'])->name('companies.sites.floors.plans');
         Route::put('companies/{company}/sites/{site}/floors/{floor}/layout', [FloorController::class, 'layout'])->name('companies.sites.floors.layout');
+        Route::delete('companies/{company}/sites/{site}/floors/created-devices', [FloorController::class, 'discardDevices'])->name('companies.sites.floors.discard-devices');
         Route::resource('companies.sites.floors', FloorController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         Route::get('companies/{company}/sites/{site}/racks/documentation/{rack?}', [RackDocumentController::class, 'show'])->name('companies.sites.racks.documentation');
         Route::get('companies/{company}/sites/{site}/racks/{rack}/cables/{cableId}/labels', [CableLabelController::class, 'show'])->whereNumber('cableId')->name('companies.sites.racks.cables.labels');

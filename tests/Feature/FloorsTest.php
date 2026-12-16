@@ -74,4 +74,39 @@ class FloorsTest extends TestCase
         $this->assertModelExists($rack);
         Storage::disk('local')->assertMissing($ground->image_path);
     }
+
+    public function test_floor_editor_draws_footprints_only_with_a_scale_and_discards_only_untouched_created_devices(): void
+    {
+        Storage::fake('local');
+        $this->actingAs(User::factory()->create(['is_superadmin' => true]));
+        $company = Company::create(['name' => 'Alfa']);
+        $site = $company->sites()->create(['name' => null]);
+        $other = Company::create(['name' => 'Beta'])->sites()->create(['name' => null]);
+        $vendor = Manufacturer::create(['name' => 'Vendor']);
+        $device = fn ($site, $name) => $site->devices()->create(['name' => $name, 'manufacturer_id' => $vendor->id]);
+        [$placed, $created, $foreign] = [$device($site, 'SW-01'), $device($site, 'SW-02'), $device($other, 'SW-99')];
+        $this->post(route('companies.sites.floors.plans', [$company, $site]), ['pages' => [
+            ['floor' => 'PT', 'image' => UploadedFile::fake()->image('1.png', 1600, 1000)],
+        ]])->assertSessionHasNoErrors();
+        $floor = $site->floors()->sole();
+        $layout = route('companies.sites.floors.layout', [$company, $site, $floor]);
+        $item = ['device_id' => $placed->id, 'rack_id' => null, 'x' => 0.5, 'y' => 0.5, 'hidden' => true, 'locked' => true, 'width' => 0.8, 'height' => 1.2];
+
+        // A footprint is a real size: it needs the floor's scale, and the crop stays inside the plan.
+        $this->put($layout, ['revision' => $floor->revision, 'items' => [$item]])->assertSessionHasErrors('scale');
+        $this->put($layout, ['revision' => $floor->revision, 'items' => [$item], 'scale' => 40, 'crop' => ['x' => 0.5, 'y' => 0, 'width' => 0.6, 'height' => 1]])->assertSessionHasErrors('crop');
+        $this->put($layout, ['revision' => $floor->revision, 'items' => [$item], 'scale' => 40, 'crop' => ['x' => 0.1, 'y' => 0, 'width' => 0.5, 'height' => 1]])->assertSessionHasNoErrors();
+        $floor->refresh();
+        $this->assertEquals([40, 0.1, 0.5], [$floor->scale, $floor->crop_x, $floor->crop_width]);
+        $this->assertEquals([true, true, 0.8, 1.2], array_values($floor->items()->sole()->only('hidden', 'locked', 'width', 'height')));
+
+        // Discarding an edit deletes only this site's devices with nothing documented since: a placed one stays.
+        $discard = route('companies.sites.floors.discard-devices', [$company, $site]);
+        $this->delete($discard, ['devices' => [$created->id, $placed->id]])->assertSessionHasErrors('devices');
+        $this->assertModelExists($created);
+        $this->delete($discard, ['devices' => [$created->id, $foreign->id]])->assertSessionHasNoErrors();
+        $this->assertModelMissing($created);
+        $this->assertModelExists($foreign);
+        $this->assertModelExists($placed);
+    }
 }

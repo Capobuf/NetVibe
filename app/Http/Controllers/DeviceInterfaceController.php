@@ -106,7 +106,7 @@ class DeviceInterfaceController extends Controller
     public function destroy(Request $request, Company $company, Site $site, Device $device, DeviceInterface $interface): RedirectResponse
     {
         $data = $request->validate(['confirmed' => ['accepted'], 'ip_ids' => ['sometimes', 'array'], 'ip_ids.*' => ['integer', 'distinct']]);
-        DB::transaction(function () use ($company, $device, $interface, $data) {
+        $ips = DB::transaction(function () use ($company, $device, $interface, $data) {
             Company::query()->lockForUpdate()->findOrFail($company->id);
             $interface = $device->interfaces()->findOrFail($interface->id);
             if ($interface->connector_id) {
@@ -120,8 +120,12 @@ class DeviceInterfaceController extends Controller
             }
             $interface->ipAddresses()->delete();
             $interface->delete();
+
+            return count($ipIds);
         }, 3);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Interfaccia e documentazione degli IP collegati eliminate. Le esclusioni delle subnet restano valide.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $ips
+            ? 'Interfaccia e documentazione degli IP collegati eliminate. Le esclusioni delle subnet restano valide.'
+            : 'Interfaccia eliminata.']);
 
         return back();
     }

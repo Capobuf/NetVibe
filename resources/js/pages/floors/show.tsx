@@ -95,6 +95,7 @@ import {
     InputGroupInput,
 } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -109,7 +110,12 @@ import {
     show as deviceShow,
     store as storeDevice,
 } from '@/routes/companies/sites/devices';
-import { index, layout, show } from '@/routes/companies/sites/floors';
+import {
+    discardDevices,
+    index,
+    layout,
+    show,
+} from '@/routes/companies/sites/floors';
 import { show as rackShow } from '@/routes/companies/sites/racks';
 import type { Company, Site } from '@/types/company';
 import type { Manufacturer, ModelType } from '@/types/device';
@@ -497,9 +503,13 @@ function FloorEditor({
     // The footprint asked for before the floor had a scale, drawn once the scale is set.
     const pendingFootprint = useRef<string | null>(null);
     const [pasteable, setPasteable] = useState(clipboard);
+    // Devices are stored as soon as they are created: discarding the edit asks whether to keep them.
+    const [created, setCreated] = useState<{ id: number; name: string }[]>([]);
+    const [removing, setRemoving] = useState(false);
     const canvas = useRef<FloorPlanCanvasApi>(null);
+    const unsaved = isDirty || created.length > 0;
     // Creating devices, importing them and loading deferred data do not leave the floor.
-    const { leave, setLeave, allowLeave } = useLeaveGuard(isDirty, {
+    const { leave, setLeave, allowLeave } = useLeaveGuard(unsaved, {
         ignore: (visit) => visit.method !== 'get' || visit.only.length > 0,
     });
 
@@ -835,13 +845,14 @@ function FloorEditor({
                 preserveScroll: true,
                 errorBag: 'floorDevice',
                 onSuccess: (page) => {
-                    const created = page.flash.createdDevice as
-                        | { id: number }
+                    const device = page.flash.createdDevice as
+                        | { id: number; name: string }
                         | undefined;
-                    if (!created) return;
+                    if (!device) return;
+                    setCreated((list) => [...list, device]);
                     setCreating(null);
                     setEditing(true);
-                    place(`d-${created.id}`, point.x, point.y, footprint);
+                    place(`d-${device.id}`, point.x, point.y, footprint);
                 },
                 onError: (errors) =>
                     callbacks
@@ -930,7 +941,7 @@ function FloorEditor({
         if (!value || processing) return;
         setMode('normal');
         if (value === 'edit') setEditing(true);
-        else if (isDirty) setDiscard(true);
+        else if (unsaved) setDiscard(true);
         else setEditing(false);
     }
     function reset() {
@@ -945,6 +956,24 @@ function FloorEditor({
         setMode('normal');
         setEditing(false);
         setDiscard(false);
+        setCreated([]);
+    }
+    // Discarding together with the devices created meanwhile deletes them first, then resets or leaves as usual.
+    function discardWithDevices() {
+        if (removing) return;
+        setRemoving(true);
+        router.delete(discardDevices.url(route), {
+            data: { devices: created.map((device) => device.id) },
+            preserveState: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                setCreated([]);
+                if (leave) leave();
+                else reset();
+            },
+            onError: (errors) => setError(Object.values(errors).join(' ')),
+            onFinish: () => setRemoving(false),
+        });
     }
     function save(afterSave?: () => void) {
         if (processing) return;
@@ -962,6 +991,7 @@ function FloorEditor({
                 };
                 form.setDefaults(data);
                 form.setData(data);
+                setCreated([]);
                 setMode('normal');
                 setEditing(false);
                 succeeded = true;
@@ -2121,13 +2151,19 @@ function FloorEditor({
             <Dialog
                 open={!!leave || discard}
                 onOpenChange={(open) => {
-                    if (!processing && !open) {
+                    if (!processing && !removing && !open) {
                         setLeave(null);
                         setDiscard(false);
                     }
                 }}
             >
-                <DialogContent aria-describedby={undefined}>
+                <DialogContent
+                    aria-describedby={undefined}
+                    // Three choices when leaving with created devices: room for them on one row.
+                    className={cn(
+                        leave && created.length > 0 && 'sm:max-w-2xl',
+                    )}
+                >
                     <DialogHeader>
                         <DialogTitle>
                             {leave
@@ -2135,23 +2171,65 @@ function FloorEditor({
                                 : 'Scartare le modifiche non salvate?'}
                         </DialogTitle>
                     </DialogHeader>
+                    {created.length > 0 && (
+                        <div className="grid gap-2 text-sm">
+                            <p className="text-muted-foreground">
+                                {created.length === 1
+                                    ? 'Dispositivo creato durante la modifica:'
+                                    : 'Dispositivi creati durante la modifica:'}
+                            </p>
+                            <ul className="flex flex-wrap gap-1.5">
+                                {created.map((device) => (
+                                    <li key={device.id}>
+                                        <Badge variant="secondary">
+                                            <Monitor />
+                                            {device.name}
+                                        </Badge>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     {feedback && (
                         <Alert variant="destructive">
                             <AlertDescription>{feedback}</AlertDescription>
                         </Alert>
                     )}
                     <DialogFooter>
-                        <Button
-                            variant="destructive"
-                            disabled={processing}
-                            onClick={() => (leave ? leave() : reset())}
-                        >
-                            Scarta modifiche
-                        </Button>
+                        {created.length > 0 ? (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    disabled={processing || removing}
+                                    onClick={() => (leave ? leave() : reset())}
+                                >
+                                    Scarta solo le posizioni
+                                </Button>
+                                <Button
+                                    variant="destructive"
+                                    disabled={processing || removing}
+                                    onClick={discardWithDevices}
+                                >
+                                    {removing ? <Spinner /> : <Trash2 />}
+                                    {created.length === 1
+                                        ? 'Elimina anche il dispositivo'
+                                        : 'Elimina anche i dispositivi'}
+                                </Button>
+                            </>
+                        ) : (
+                            <Button
+                                variant="destructive"
+                                disabled={processing}
+                                onClick={() => (leave ? leave() : reset())}
+                            >
+                                Scarta modifiche
+                            </Button>
+                        )}
                         {leave && (
                             <SaveButton
                                 type="button"
                                 processing={processing}
+                                disabled={removing}
                                 onClick={() => save(leave)}
                             >
                                 Salva ed esci

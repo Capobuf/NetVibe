@@ -11,6 +11,7 @@ use App\Models\Manufacturer;
 use App\Models\ModelType;
 use App\Models\Site;
 use App\Models\SnipeItSync;
+use App\Support\DeletionImpact;
 use App\Support\SnipeItSync as SnipeItSynchronizer;
 use App\Support\Topology;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -216,6 +217,28 @@ class FloorController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Posizioni salvate.']);
 
         return to_route('companies.sites.floors.show', [$company, $site, $floor]);
+    }
+
+    /** Deletes the devices created while editing a floor, when the technician discards that edit with them. */
+    public function discardDevices(Request $request, Company $company, Site $site): RedirectResponse
+    {
+        $ids = $request->validate(['devices' => ['required', 'array', 'max:100'], 'devices.*' => ['integer', 'distinct']])['devices'];
+        $count = DB::transaction(function () use ($company, $site, $ids) {
+            $devices = $site->devices()->whereKey($ids)->orderBy('id')->get();
+            foreach ($devices as $device) {
+                $impact = DeletionImpact::device($company, $site, $device);
+                // Anything documented on it since its creation is deleted only from its own page, after reading the impact.
+                if ($impact['cables'] || $impact['rack_item'] || $impact['ips'] || FloorItem::where('device_id', $device->id)->exists()) {
+                    throw ValidationException::withMessages(['devices' => "«{$device->name}» ha già cavi, IP o una posizione salvata: eliminalo dalla sua scheda."]);
+                }
+            }
+            DeletionImpact::deleteDevices($devices->modelKeys());
+
+            return $devices->count();
+        }, 3);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $count === 1 ? 'Dispositivo creato eliminato.' : "{$count} dispositivi creati eliminati."]);
+
+        return back();
     }
 
     public function destroy(Request $request, Company $company, Site $site, Floor $floor): RedirectResponse

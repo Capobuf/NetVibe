@@ -107,6 +107,7 @@ class IpamExport
         $this->groups = [];
         foreach ($this->sites as $site) {
             $subnets = $site->subnets()->when(! $this->includeExcluded, fn ($query) => $query->visible())
+                ->with(['summaryEntries' => fn ($query) => $query->orderBy('id')])
                 ->orderBy('network_address')->get()->groupBy(fn (Subnet $subnet) => $subnet->vlan_id ?? 0);
             $vlans = $site->vlans()->when(! $this->includeExcluded, fn ($query) => $query->visible())->orderBy('tag')->get();
             foreach ($vlans as $vlan) {
@@ -134,12 +135,26 @@ class IpamExport
     }
 
     /**
-     * Documented records keep only documented values; addresses seen solely by integrations are marked
-     * «Rilevato» and show what the sources report, never a status or an assignment.
+     * records() in COLUMNS order, for the manual XLSX and CSV.
      *
      * @return list<list<string>>
      */
     public function rows(Subnet $subnet): array
+    {
+        return array_map(fn (array $record) => array_map(fn ($value) => (string) $value, [
+            $record['ip'], $record['type'], $record['hostname'], $record['mac'],
+            $record['device'] === null ? null : $record['device'].($record['interface'] === null ? '' : '@'.$record['interface']),
+            $record['description'], $record['status'], $record['tags'], $record['sources'],
+        ]), $this->records($subnet));
+    }
+
+    /**
+     * Documented records keep only documented values; addresses seen solely by integrations are marked
+     * «Rilevato» and show what the sources report, never a status or an assignment.
+     *
+     * @return list<array{ip: string, type: string, hostname: ?string, mac: ?string, device: ?string, interface: ?string, description: ?string, status: ?string, tags: ?string, sources: string}>
+     */
+    public function records(Subnet $subnet): array
     {
         [$first, $last] = Ipv4Ranges::usableBounds($subnet->network_address, $subnet->broadcast_address);
         $evidence = MikrotikSource::blocking($subnet->site_id)->whereBetween('address', [$first, $last])->get(['address', 'data'])
@@ -153,7 +168,8 @@ class IpamExport
                     'hostname' => $observation->data['hostname_observed'] ?? null,
                 ]))
             ->groupBy('address');
-        $records = $subnet->ipAddresses()->select('ip_addresses.*')->selectRaw(DeviceAssignment::labelSql().' as assignment_label')
+        $records = $subnet->ipAddresses()->select('ip_addresses.*')
+            ->selectRaw(DeviceAssignment::deviceSql().' as device_name, '.DeviceAssignment::interfaceSql().' as interface_name')
             ->with(['status:id,name', 'tags:id,name', 'snipeItAsset:id,ip_address_id'])->orderBy('address')->get();
 
         $rows = [];
@@ -161,8 +177,9 @@ class IpamExport
             $sources = collect($record->snipeItAsset ? ['Snipe-IT'] : [])
                 ->concat($evidence->get($record->address, collect())->pluck('source'));
             $rows[$record->address] = [
-                long2ip($record->address), 'Documentato', $record->hostname, $record->mac_address, $record->assignment_label,
-                $record->description, $record->status?->name, $record->tags->pluck('name')->implode(', '), $sources->unique()->implode(', '),
+                'ip' => long2ip($record->address), 'type' => 'Documentato', 'hostname' => $record->hostname, 'mac' => $record->mac_address,
+                'device' => $record->device_name, 'interface' => $record->interface_name, 'description' => $record->description,
+                'status' => $record->status?->name, 'tags' => $record->tags->pluck('name')->implode(', '), 'sources' => $sources->unique()->implode(', '),
             ];
         }
         foreach ($evidence as $address => $items) {
@@ -174,11 +191,14 @@ class IpamExport
                 // UniFi names an unnamed client after its MAC: that is not a hostname.
                 ->reject(fn ($value) => $field === 'hostname' && MikrotikSnapshot::mac(strtoupper($value)) !== null)
                 ->unique()->implode(', ');
-            $rows[$address] = [long2ip($address), 'Rilevato', $values('hostname'), $values('mac'), null, null, null, null, $items->pluck('source')->unique()->implode(', ')];
+            $rows[$address] = [
+                'ip' => long2ip($address), 'type' => 'Rilevato', 'hostname' => $values('hostname'), 'mac' => $values('mac'), 'device' => null,
+                'interface' => null, 'description' => null, 'status' => null, 'tags' => null, 'sources' => $items->pluck('source')->unique()->implode(', '),
+            ];
         }
         ksort($rows, SORT_NUMERIC);
 
-        return array_map(fn ($row) => array_map(fn ($value) => (string) $value, $row), array_values($rows));
+        return array_values($rows);
     }
 
     /**

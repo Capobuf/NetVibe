@@ -141,7 +141,7 @@ class GoogleDrive
             [$file, $result] = $this->write($token, $sync, 'NetVibe - IPAM - '.$company->name, $content);
             // Kept even if the grid cannot be trimmed: the next run updates this file instead of creating another.
             $sync->fill(['file_id' => $file['id'], 'file_url' => $file['webViewLink'] ?? null, 'error' => null]);
-            $this->trim($token, $file['id'], array_values(array_filter($workbook->sheets(), fn ($sheet) => $sheet instanceof IpamDriveSheet)));
+            $this->trim($token, $file['id'], $workbook->sheets());
         } catch (GoogleDriveException|\OverflowException $exception) {
             $sync->error = $exception->getMessage();
         } catch (ConnectionException) {

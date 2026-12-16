@@ -24,6 +24,13 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { scaleBarLength } from '@/lib/floor-plan';
 import type { FloorCrop, FloorMarker } from '@/types/floor';
 
+// Handles big enough to grab, with a wider invisible hit area around them.
+const ANCHORS = {
+    anchorSize: 12,
+    anchorCornerRadius: 3,
+    anchorStyleFunc: (anchor: Konva.Rect) => anchor.hitStrokeWidth(12),
+};
+
 export const FLOOR_PLAN_DRAG_TYPE = 'application/x-netvibe-floor-plan';
 
 /** A relation drawn between two markers: solid when documented, dashed when only reported by integrations. */
@@ -892,8 +899,7 @@ export function FloorPlanCanvas({
                                 flipEnabled={false}
                                 keepRatio={false}
                                 ignoreStroke
-                                anchorSize={9}
-                                anchorCornerRadius={2}
+                                {...ANCHORS}
                                 borderStroke={colors.accent}
                                 anchorStroke={colors.accent}
                                 boundBoxFunc={(previous, next) =>
@@ -938,8 +944,7 @@ export function FloorPlanCanvas({
                         flipEnabled={false}
                         keepRatio={false}
                         ignoreStroke
-                        anchorSize={9}
-                        anchorCornerRadius={2}
+                        {...ANCHORS}
                         borderStroke={colors.accent}
                         anchorStroke={colors.accent}
                         boundBoxFunc={(previous, next) =>

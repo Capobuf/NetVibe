@@ -10,7 +10,7 @@ use Maatwebsite\Excel\Concerns\WithProperties;
 /**
  * Consultation workbook: «Riepilogo» followed by one sheet per VLAN. A single subnet reuses its VLAN sheet.
  * Callers pick the destination (download now, Excel::store()/raw() for a later Drive upload).
- * The Google Drive copy has its own «Riepilogo».
+ * The Google Drive copy uses its own presentation of the same groups and rows.
  */
 class IpamWorkbook implements Export, WithMultipleSheets, WithProperties
 {
@@ -27,8 +27,10 @@ class IpamWorkbook implements Export, WithMultipleSheets, WithProperties
         }
         $used = ['riepilogo' => true];
         $groups = $this->export->groups();
-        $titles = array_map(fn ($group) => self::title($group, $this->export, $used), $groups);
-        $sheets = array_map(fn ($group, $index) => new IpamVlanSheet($this->export, $titles[$index], $index + 1, $group), $groups, array_keys($groups));
+        $titles = array_map(fn ($group) => self::title($group, $this->export, $used, $this->drive ? ' – ' : ' · '), $groups);
+        $sheets = array_map(fn ($group, $index) => $this->drive
+            ? new IpamDriveVlanSheet($this->export, $titles[$index], $index + 1, $group)
+            : new IpamVlanSheet($this->export, $titles[$index], $index + 1, $group), $groups, array_keys($groups));
         $summary = $this->drive ? new IpamDriveSummarySheet($this->export) : new IpamSummarySheet($this->export, $titles);
 
         return $this->sheets = $this->export->subnet ? $sheets : [$summary, ...$sheets];
@@ -45,12 +47,12 @@ class IpamWorkbook implements Export, WithMultipleSheets, WithProperties
      *
      * @param  array<string, true>  $used
      */
-    private static function title(array $group, IpamExport $export, array &$used): string
+    private static function title(array $group, IpamExport $export, array &$used, string $separator): string
     {
         $base = $group['vlan'] ? 'VLAN '.$group['vlan']->tag : 'Senza VLAN';
         if ($export->multiSite()) {
             $site = str_replace([':', '\\', '/', '?', '*', '[', ']'], '', $export->siteName($group['site']));
-            $base = trim(mb_substr($site, 0, 31 - mb_strlen(' · '.$base)), " '").' · '.$base;
+            $base = trim(mb_substr($site, 0, 31 - mb_strlen($separator.$base)), " '").$separator.$base;
         }
         $title = $base;
         for ($copy = 2; isset($used[mb_strtolower($title)]); $copy++) {

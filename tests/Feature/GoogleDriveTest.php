@@ -8,6 +8,7 @@ use App\Models\GoogleDriveSetting;
 use App\Models\GoogleDriveSync;
 use App\Models\User;
 use App\Support\GoogleDrive;
+use App\Support\Ipv4Cidr;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -33,7 +34,9 @@ class GoogleDriveTest extends TestCase
     {
         $this->freezeTime();
         $sync = $this->sync();
-        $sync->company->sites()->create(['name' => 'Torino']);
+        $site = $sync->company->sites()->create(['name' => 'Torino']);
+        $site->subnets()->create([...Ipv4Cidr::parse('10.0.0.0/24'), 'vlan_id' => $site->vlans()->create(['tag' => 10])->id])
+            ->ipAddresses()->create(['address' => ip2long('10.0.0.5')]);
         Http::preventStrayRequests();
         Http::fake([
             'oauth2.googleapis.com/token' => Http::response(['access_token' => 'access', 'expires_in' => 3600]),
@@ -50,13 +53,20 @@ class GoogleDriveTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), 'uploadType=multipart')
             && str_contains($request->body(), 'google-apps.spreadsheet')
             && str_contains($request->body(), '"parents":["folder"]'));
-        // A company without networks: band, headings, message and footer, cut from the converted 1000 × 26 grid.
+        // Every sheet is cut from the converted 1000 × 26 grid to band, content and footer: the Riepilogo with one
+        // network, the VLAN sheet with its subnet block (2 rows), the headings and one address.
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'sheet-1:getByDataFilter')
-            && $request['dataFilters'] === [['a1Range' => "'Riepilogo'!D4"]]);
-        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'sheet-1:batchUpdate') && $request['requests'] === [['updateSheetProperties' => [
-            'properties' => ['sheetId' => 0, 'gridProperties' => ['rowCount' => 4, 'columnCount' => 4]],
-            'fields' => 'gridProperties.rowCount,gridProperties.columnCount',
-        ]]]);
+            && $request['dataFilters'] === [['a1Range' => "'Riepilogo'!D4"], ['a1Range' => "'VLAN 10'!J6"]]);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'sheet-1:batchUpdate') && $request['requests'] === [
+            ['updateSheetProperties' => [
+                'properties' => ['sheetId' => 0, 'gridProperties' => ['rowCount' => 4, 'columnCount' => 4]],
+                'fields' => 'gridProperties.rowCount,gridProperties.columnCount',
+            ]],
+            ['updateSheetProperties' => [
+                'properties' => ['sheetId' => 1, 'gridProperties' => ['rowCount' => 6, 'columnCount' => 10]],
+                'fields' => 'gridProperties.rowCount,gridProperties.columnCount',
+            ]],
+        ]);
         $this->assertSame('updated', $drive->sync($sync->refresh()));
         Http::assertSent(fn (Request $request) => $request->method() === 'PATCH' && str_contains($request->url(), 'files/sheet-1?uploadType=media'));
         $this->assertSame('recreated', $drive->sync($sync->refresh()));

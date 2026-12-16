@@ -2,14 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Exports\IpamWorkbook;
 use App\Models\Company;
 use App\Models\Manufacturer;
 use App\Models\MikrotikSource;
 use App\Models\Site;
 use App\Models\User;
+use App\Support\IpamExport;
 use App\Support\Ipv4Cidr;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Excel as ExcelWriter;
+use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -110,6 +114,31 @@ class IpamExportTest extends TestCase
         $lines = $this->csv(route('companies.sites.subnets.download', [$this->company, $this->torino, $subnet, 'format' => 'csv']));
         $this->assertSame(['IP', 'Tipo', 'Hostname', 'MAC Address', 'Dispositivo / Interfaccia', 'Descrizione', 'Stato', 'Tag', 'Fonti'], $lines[0]);
         $this->assertSame(['192.168.1.10', '192.168.1.50'], array_column(array_slice($lines, 1), 0));
+    }
+
+    public function test_drive_copy_shows_subnet_details_and_keeps_device_and_interface_apart(): void
+    {
+        $lan = $this->torino->subnets()->where('cidr', '192.168.1.0/24')->sole();
+        $lan->summaryEntries()->create(['name' => 'DNS', 'values' => ['192.168.1.2', '192.168.1.3']]);
+        // A device name may contain «@»: the Drive copy never splits the combined label.
+        $device = $this->torino->devices()->create(['name' => 'sw@core', 'manufacturer_id' => Manufacturer::create(['name' => 'Cisco'])->id]);
+        $lan->ipAddresses()->where('address', ip2long('192.168.1.10'))
+            ->update(['device_id' => $device->id, 'device_interface_id' => $device->interfaces()->create(['name' => 'Gi1/0/24'])->id]);
+        $export = IpamExport::sites($this->company, $this->company->sites()->orderBy('id')->get(), false);
+
+        $file = tempnam(sys_get_temp_dir(), 'ipam');
+        file_put_contents($file, Excel::raw(new IpamWorkbook($export, drive: true), ExcelWriter::XLSX));
+        $vlan = IOFactory::load($file)->getSheetByName('Torino – VLAN 10');
+        unlink($file);
+
+        $rows = collect($vlan->toArray(null, false, false))->keyBy(0);
+        $this->assertSame(['LAN', '192.168.1.0/24', '192.168.1.2 | 192.168.1.3'], array_slice($rows['LAN'], 0, 3));
+        // Two subnets share one table: IP, Hostname, Dispositivo, Interfaccia, Subnet, … Tipo.
+        $this->assertSame(['192.168.1.10', '=HYPERLINK("x")', 'sw@core', 'Gi1/0/24', '192.168.1.0/24'], array_slice($rows['192.168.1.10'], 0, 5));
+        $this->assertSame(DataType::TYPE_STRING, $vlan->getCell('B'.($rows->keys()->search('192.168.1.10') + 1))->getDataType());
+        $this->assertSame([null, null, '192.168.1.0/24'], array_slice($rows['192.168.1.50'], 2, 3));
+        $this->assertSame('Rilevato', $rows['192.168.1.50'][7]);
+        $this->assertSame('sw@core@Gi1/0/24', $export->rows($lan)[0][4]);
     }
 
     private function workbook(array $query): Spreadsheet

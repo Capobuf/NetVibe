@@ -435,6 +435,8 @@ class TopologyTest extends TestCase
         $this->assertEquals([['local', 'PDU-1', 'remote', 'Undrawn-1'], 1], $graph());
         $type->update(['show_in_topology' => false]);
         $this->assertEquals([['local', 'remote'], 0], $graph());
+        // Floor plans have their own visibility: they still get the hidden devices and their cables.
+        $this->assertCount(1, (new Topology)->forSite($this->site, true)['edges']);
         $pdu->update(['show_in_topology' => true]);
         $this->assertEquals([['local', 'PDU-1', 'remote'], 1], $graph());
         $this->assertDatabaseCount('cables', 1);

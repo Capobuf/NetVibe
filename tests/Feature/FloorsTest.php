@@ -42,6 +42,9 @@ class FloorsTest extends TestCase
         $this->assertSame(['P1', 'PT'], $site->floors()->orderBy('code')->pluck('code')->all());
         $this->assertSame([1600, 1000], [$ground->image_width, $ground->image_height]);
         Storage::disk('local')->assertExists($ground->image_path);
+        // The links of a floor with a plan are loaded after the page, from the site's topology.
+        $this->get(route('companies.sites.floors.show', [$company, $site, $ground]))
+            ->assertInertia(fn ($page) => $page->missing('links')->loadDeferredProps(fn ($reload) => $reload->has('links.edges', 0)));
 
         // Positions reference only this site's inventory and follow the revision.
         $layout = route('companies.sites.floors.layout', [$company, $site, $ground]);

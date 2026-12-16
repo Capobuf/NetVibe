@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Exceptions\GoogleDriveException;
+use App\Exports\IpamDriveSheet;
 use App\Exports\IpamWorkbook;
 use App\Models\GoogleDriveAccount;
 use App\Models\GoogleDriveSetting;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Excel as ExcelWriter;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 /**
  * One-way NetVibe → Drive copy of a company IPAM. The workbook of the manual export is uploaded
@@ -29,6 +31,8 @@ class GoogleDrive
     private const FILES = 'https://www.googleapis.com/drive/v3/files';
 
     private const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+
+    private const SPREADSHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 
     private const SHEET = 'application/vnd.google-apps.spreadsheet';
 
@@ -131,10 +135,13 @@ class GoogleDrive
             $token = $this->accessToken($sync->account);
             $company = $sync->company;
             $export = IpamExport::sites($company, $company->sites()->orderBy('id')->get(), false);
-            // One read snapshot keeps counts and rows of every sheet consistent, as in the manual export.
-            $content = DB::transaction(fn () => Excel::raw(new IpamWorkbook($export), ExcelWriter::XLSX));
+            $workbook = new IpamWorkbook($export, drive: true);
+            // One read snapshot keeps the summary and the rows of every sheet consistent, as in the manual export.
+            $content = DB::transaction(fn () => Excel::raw($workbook, ExcelWriter::XLSX));
             [$file, $result] = $this->write($token, $sync, 'NetVibe - IPAM - '.$company->name, $content);
+            // Kept even if the grid cannot be trimmed: the next run updates this file instead of creating another.
             $sync->fill(['file_id' => $file['id'], 'file_url' => $file['webViewLink'] ?? null, 'error' => null]);
+            $this->trim($token, $file['id'], array_values(array_filter($workbook->sheets(), fn ($sheet) => $sheet instanceof IpamDriveSheet)));
         } catch (GoogleDriveException|\OverflowException $exception) {
             $sync->error = $exception->getMessage();
         } catch (ConnectionException) {
@@ -171,6 +178,61 @@ class GoogleDrive
             ->post(self::UPLOAD.'?uploadType=multipart&fields=id,webViewLink');
 
         return [$this->json($created), $sync->file_id ? 'recreated' : 'created'];
+    }
+
+    /**
+     * The conversion leaves every sheet at least 1000 rows × 26 columns: cut each grid back to what NetVibe wrote.
+     * Sheets are matched by title, since Google assigns their ids, and only cut when the footer read back is the one
+     * just written; otherwise the content is not ours (a concurrent run, an unexpected conversion) and nothing changes.
+     *
+     * @param  list<IpamDriveSheet>  $sheets
+     */
+    private function trim(string $token, string $fileId, array $sheets): void
+    {
+        $url = self::SPREADSHEETS.'/'.$fileId;
+        $fields = 'sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)),data(rowData(values(formattedValue))))';
+        try {
+            $read = $this->request($token)->post($url.':getByDataFilter?fields='.rawurlencode($fields), [
+                'dataFilters' => array_map(fn (IpamDriveSheet $sheet) => ['a1Range' => "'".str_replace("'", "''", $sheet->title())."'!"
+                    .'A'.$sheet->rows.':'.Coordinate::stringFromColumnIndex($sheet->columns).$sheet->rows], $sheets),
+            ]);
+            $this->checkSheets($read);
+            $converted = collect($read->json('sheets'))->keyBy('properties.title');
+            $requests = [];
+            foreach ($sheets as $sheet) {
+                $properties = $converted->get($sheet->title())['properties'] ?? [];
+                $footer = collect($converted->get($sheet->title())['data'][0]['rowData'][0]['values'] ?? [])->pluck('formattedValue')->filter()->values()->all();
+                if (! is_int($properties['sheetId'] ?? null) || $footer !== $sheet->footer) {
+                    throw new GoogleDriveException('Foglio scritto su Drive, ma Google Sheets non restituisce il contenuto appena inviato: righe e colonne vuote non rimosse.');
+                }
+                $grid = ['rowCount' => $sheet->rows, 'columnCount' => $sheet->columns];
+                if (array_intersect_key($properties['gridProperties'] ?? [], $grid) != $grid) {
+                    $requests[] = ['updateSheetProperties' => [
+                        'properties' => ['sheetId' => $properties['sheetId'], 'gridProperties' => $grid],
+                        'fields' => 'gridProperties.rowCount,gridProperties.columnCount',
+                    ]];
+                }
+            }
+            if ($requests) {
+                $this->checkSheets($this->request($token)->post($url.':batchUpdate', ['requests' => $requests]));
+            }
+        } catch (ConnectionException) {
+            throw new GoogleDriveException('Foglio scritto su Drive, ma Google Sheets non è raggiungibile: righe e colonne vuote non rimosse.');
+        }
+    }
+
+    private function checkSheets(Response $response): void
+    {
+        if ($response->successful()) {
+            return;
+        }
+        $disabled = collect($response->json('error.details') ?? [])->contains('reason', 'SERVICE_DISABLED')
+            || $response->json('error.errors.0.reason') === 'accessNotConfigured';
+        throw new GoogleDriveException(match (true) {
+            $disabled => 'Foglio scritto su Drive, ma Google Sheets API non è abilitata nel progetto Google Cloud: abilitala per rimuovere righe e colonne vuote.',
+            $response->status() === 429 => 'Foglio scritto su Drive, ma Google Sheets ha limitato le richieste: righe e colonne vuote non rimosse.',
+            default => 'Foglio scritto su Drive, ma Google Sheets ha risposto con un errore (HTTP '.$response->status().'): righe e colonne vuote non rimosse.',
+        });
     }
 
     private function request(string $token): PendingRequest

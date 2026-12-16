@@ -52,9 +52,9 @@ export function ReleaseIp({
                     <p>
                         Verrà eliminato il record di <strong>{ip.ip}</strong>{' '}
                         con hostname, descrizione, MAC, stato, associazioni ai
-                        tag e al dispositivo/interfaccia. L’indirizzo torna
-                        libero; se appartiene a un intervallo escluso, resta
-                        escluso dai suggerimenti.
+                        tag e al dispositivo/interfaccia. L’indirizzo resterà
+                        escluso dai suggerimenti se presente in un intervallo
+                        escluso o nelle ultime osservazioni valide.
                     </p>
                 </DeletionConfirmation>
             </DialogContent>

@@ -158,8 +158,9 @@ export function InterfaceForm({
                                 ` (${linkedIps.map((ip) => ip.ip).join(', ')})`}
                             . Verranno rimossi hostname, descrizione, MAC, stato
                             e associazioni ai tag di questi IP. Gli indirizzi
-                            torneranno liberi; quelli esclusi resteranno esclusi
-                            dai suggerimenti.
+                            resteranno esclusi dai suggerimenti se presenti in
+                            un intervallo escluso o nelle ultime osservazioni
+                            valide.
                         </p>
                     </DeletionConfirmation>
                 ) : (

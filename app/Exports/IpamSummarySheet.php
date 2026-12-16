@@ -20,7 +20,7 @@ class IpamSummarySheet extends IpamSheet
         $excluded = $this->export->includeExcluded;
         $headings = [
             ...($site ? ['Sede'] : []), 'VLAN', 'Nome VLAN', 'Nome subnet', 'CIDR',
-            'IP utilizzabili', 'Documentati', 'Fonti esterne', 'Riservati', 'Proponibili', ...($excluded ? ['Esclusa'] : []),
+            'IP utilizzabili', 'Documentati', 'Fonti esterne', 'Esclusi', 'Proponibili', ...($excluded ? ['Esclusa'] : []),
         ];
         $rows = [];
         foreach ($this->export->groups() as $index => ['site' => $group, 'vlan' => $vlan, 'subnets' => $subnets]) {

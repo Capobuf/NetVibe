@@ -27,7 +27,7 @@ class IpamWorkbook implements Export, WithMultipleSheets, WithProperties
         }
         $used = ['riepilogo' => true];
         $groups = $this->export->groups();
-        $titles = array_map(fn ($group) => self::title($group, $this->export, $used), $groups);
+        $titles = array_map(fn ($group) => self::title($group, $this->export, $used, $this->drive ? ' – ' : ' · '), $groups);
         $sheets = array_map(fn ($group, $index) => $this->drive
             ? new IpamDriveVlanSheet($this->export, $titles[$index], $index + 1, $group)
             : new IpamVlanSheet($this->export, $titles[$index], $index + 1, $group), $groups, array_keys($groups));
@@ -47,12 +47,12 @@ class IpamWorkbook implements Export, WithMultipleSheets, WithProperties
      *
      * @param  array<string, true>  $used
      */
-    private static function title(array $group, IpamExport $export, array &$used): string
+    private static function title(array $group, IpamExport $export, array &$used, string $separator): string
     {
         $base = $group['vlan'] ? 'VLAN '.$group['vlan']->tag : 'Senza VLAN';
         if ($export->multiSite()) {
             $site = str_replace([':', '\\', '/', '?', '*', '[', ']'], '', $export->siteName($group['site']));
-            $base = trim(mb_substr($site, 0, 31 - mb_strlen(' · '.$base)), " '").' · '.$base;
+            $base = trim(mb_substr($site, 0, 31 - mb_strlen($separator.$base)), " '").$separator.$base;
         }
         $title = $base;
         for ($copy = 2; isset($used[mb_strtolower($title)]); $copy++) {

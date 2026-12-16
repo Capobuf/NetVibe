@@ -17,8 +17,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  */
 class IpamDriveVlanSheet extends IpamDriveSheet
 {
-    // A taller subnet block would take most of a laptop screen if frozen with the headings: only the band stays.
-    private const FROZEN_INFO_PX = 120;
+    // Two label/value rows: a taller subnet block would take most of a laptop screen if frozen with the headings.
+    private const FROZEN_INFO_PX = 4 * self::ROW_PX;
 
     /** @param array{site: Site, vlan: ?Vlan, subnets: Collection<int, Subnet>} $group */
     public function __construct(IpamExport $export, string $title, int $index, private array $group)
@@ -35,8 +35,8 @@ class IpamDriveVlanSheet extends IpamDriveSheet
             'Descrizione' => 280, 'MAC Address' => 160, 'Tipo' => 125, 'Stato' => 130, 'Tag' => 170, 'Fonti' => 150,
         ];
         $headings = array_keys($columns);
-        $title = $vlan ? collect(["VLAN {$vlan->tag}", $vlan->name])->filter()->implode(' · ') : 'Senza VLAN';
-        $this->band($sheet, array_values($columns), collect([$this->export->company->name, $site->name])->filter()->implode(' · '), $title);
+        $title = $vlan ? collect(["VLAN {$vlan->tag}", $vlan->name])->filter()->implode(' – ') : 'Senza VLAN';
+        $this->band($sheet, array_values($columns), collect([$this->export->company->name, $site->name])->filter()->implode(' – '), $title);
 
         $row = 2;
         $info = 0;
@@ -52,7 +52,7 @@ class IpamDriveVlanSheet extends IpamDriveSheet
         if ($rows === []) {
             $sheet->freezePane('A2');
             $message = $subnets->isEmpty() ? 'Nessuna subnet associata a questa VLAN.' : 'Nessun IP documentato o rilevato.';
-            $this->footer($sheet, $this->message($sheet, $row, $message), $title);
+            $this->footer($sheet, $this->message($sheet, $row, $message));
 
             return;
         }
@@ -65,7 +65,7 @@ class IpamDriveVlanSheet extends IpamDriveSheet
         $sheet->getStyle([$column('Tipo'), $first, $this->columns, $end - 1])->getFont()->setSize(10)->getColor()->setRGB(self::MUTED);
         // IP and hostname stay in view; the headings too, unless the subnet block would fill the screen.
         $sheet->freezePane('C'.($info <= self::FROZEN_INFO_PX ? $first : 2));
-        $this->footer($sheet, $end, $title);
+        $this->footer($sheet, $end);
     }
 
     /**
@@ -83,13 +83,13 @@ class IpamDriveVlanSheet extends IpamDriveSheet
             foreach ($entry->values as $value) {
                 // A list longer than a cell can hold continues in the next cell under the same name.
                 if ($values && $length + 3 + mb_strlen($value) > self::CELL_CHARS) {
-                    $pairs[] = [$entry->name, implode(' · ', $values)];
+                    $pairs[] = [$entry->name, implode(' | ', $values)];
                     [$values, $length] = [[], 0];
                 }
                 $length += ($values ? 3 : 0) + mb_strlen($value);
                 $values[] = $value;
             }
-            $pairs[] = [$entry->name, implode(' · ', $values)];
+            $pairs[] = [$entry->name, implode(' | ', $values)];
         }
 
         $first = $row;

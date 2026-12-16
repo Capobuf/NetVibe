@@ -38,7 +38,7 @@ class IpamVlanSheet extends IpamSheet
             $counts = $this->export->counts($subnet);
             $summary = collect([
                 'IP utilizzabili' => $counts['usable'], 'Documentati' => $counts['documented'], 'Fonti esterne' => $counts['external'],
-                'Riservati' => $counts['excluded'], 'Proponibili' => $counts['proposable'],
+                'Esclusi' => $counts['excluded'], 'Proponibili' => $counts['proposable'],
             ])->map(fn ($count, $label) => $label.': '.number_format($count, 0, ',', '.'))->implode('   ·   ');
             $this->text($sheet, 1, $row + 1, $summary)->getStyle()->getFont()->setSize(10)->getColor()->setRGB('4B5563');
             $row += 2;

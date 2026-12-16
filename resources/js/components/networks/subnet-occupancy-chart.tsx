@@ -9,7 +9,7 @@ import {
 
 const categories = {
     documented: { label: 'Documentati', color: 'var(--chart-2)' },
-    excluded: { label: 'Riservati', color: 'var(--chart-5)' },
+    excluded: { label: 'Esclusi', color: 'var(--chart-5)' },
     external: { label: 'Fonti esterne', color: 'var(--chart-3)' },
     proposable: { label: 'Proponibili', color: 'var(--muted-foreground)' },
 } satisfies ChartConfig;

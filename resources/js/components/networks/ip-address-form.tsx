@@ -196,7 +196,7 @@ export default function IpAddressForm({
                             </IconButton>
                         )}
                     </div>
-                    <dl className="grid gap-5 text-sm sm:grid-cols-2">
+                    <dl className="grid gap-5 text-sm">
                         {(
                             [
                                 ['IPv4', ipAddress.ip],
@@ -207,11 +207,7 @@ export default function IpAddressForm({
                         ).map(([label, value]) => (
                             <div
                                 key={label}
-                                className={
-                                    label === 'Descrizione'
-                                        ? 'min-w-0 sm:col-span-2'
-                                        : 'min-w-0'
-                                }
+                                className="min-w-0"
                             >
                                 <dt className="mb-1 text-muted-foreground">
                                     {label}
@@ -274,7 +270,7 @@ export default function IpAddressForm({
                         </div>
                     </section>
                     <Separator />
-                    <dl className="grid gap-5 text-sm sm:grid-cols-2">
+                    <dl className="grid gap-5 text-sm">
                         <div>
                             <dt className="mb-2 text-muted-foreground">
                                 Stato
@@ -380,7 +376,7 @@ export default function IpAddressForm({
                                         </AlertTitle>
                                     </Alert>
                                 )}
-                                <div className="grid gap-5 sm:grid-cols-2">
+                                <div className="grid gap-5">
                                     {(
                                         [
                                             {
@@ -535,7 +531,7 @@ export default function IpAddressForm({
                                     </Alert>
                                 )}
                                 <Separator />
-                                <div className="grid items-start gap-5 sm:grid-cols-2">
+                                <div className="grid items-start gap-5">
                                     <IpMetadataFields
                                         statuses={statuses}
                                         tags={tags}
@@ -671,7 +667,7 @@ export default function IpAddressForm({
             )}
             <SheetContent
                 overlayClassName="bg-black/30"
-                className="w-full gap-0 overflow-y-auto sm:max-w-xl"
+                className="w-full gap-0 overflow-y-auto sm:max-w-md"
                 onCloseAutoFocus={onCloseAutoFocus}
                 aria-describedby={assignment ? `${id}-assignment` : undefined}
             >

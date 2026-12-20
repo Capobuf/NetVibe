@@ -17,7 +17,7 @@ import {
     EmptyMedia,
     EmptyTitle,
 } from '@/components/ui/empty';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
 import { ListPageHeader } from '@/components/list-page-header';
 import { TableSearch } from '@/components/table-search';
@@ -328,47 +328,63 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                         </TableCell>
                                     </TableRow>
                                     {!vlan.isCollapsed
-                                        ? vlan.subnets.map((subnet) => (
-                                              <TableRow
-                                                  key={subnet.id}
-                                                  className="bg-muted/20"
-                                              >
-                                                  <TableCell
-                                                      colSpan={
-                                                          visibleColumns.length +
-                                                          2
-                                                      }
-                                                      className="py-3 whitespace-normal"
+                                        ? vlan.subnets.map((subnet) => {
+                                              const href = subnetShow({
+                                                  company: company.id,
+                                                  site: site.id,
+                                                  subnet: subnet.id,
+                                              });
+                                              return (
+                                                  <TableRow
+                                                      key={subnet.id}
+                                                      className="cursor-pointer bg-muted/20"
+                                                      onClick={(event) => {
+                                                          // Keep text selection and the link's own navigation working.
+                                                          if (
+                                                              window.getSelection()
+                                                                  ?.isCollapsed !==
+                                                                  false ||
+                                                              (
+                                                                  event.target as HTMLElement
+                                                              ).closest('a')
+                                                          ) {
+                                                              return;
+                                                          }
+                                                          router.visit(href);
+                                                      }}
                                                   >
-                                                      <div className="flex items-center gap-4 pl-10 sm:pl-14">
-                                                          <Network
-                                                              className="size-4 shrink-0 text-muted-foreground"
-                                                              aria-hidden="true"
-                                                          />
-                                                          <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6">
-                                                              <TextLink
-                                                                  href={subnetShow(
-                                                                      {
-                                                                          company:
-                                                                              company.id,
-                                                                          site: site.id,
-                                                                          subnet: subnet.id,
-                                                                      },
-                                                                  )}
-                                                                  className="shrink-0 tabular-nums"
-                                                              >
-                                                                  {subnet.cidr}
-                                                              </TextLink>
-                                                              <div className="flex min-w-0 flex-col gap-1 break-words">
+                                                      <TableCell
+                                                          colSpan={
+                                                              visibleColumns.length +
+                                                              2
+                                                          }
+                                                          className="py-3 whitespace-normal"
+                                                      >
+                                                          <div className="flex items-center gap-4 pl-10 sm:pl-14">
+                                                              <Network
+                                                                  className="size-4 shrink-0 text-muted-foreground"
+                                                                  aria-hidden="true"
+                                                              />
+                                                              <div className="flex min-w-0 flex-col items-start gap-1 break-words">
                                                                   {subnet.name ? (
-                                                                      <span className="font-medium">
+                                                                      <span className="text-xs text-muted-foreground">
                                                                           {
                                                                               subnet.name
                                                                           }
                                                                       </span>
                                                                   ) : null}
+                                                                  <TextLink
+                                                                      href={
+                                                                          href
+                                                                      }
+                                                                      className="tabular-nums"
+                                                                  >
+                                                                      {
+                                                                          subnet.cidr
+                                                                      }
+                                                                  </TextLink>
                                                                   {subnet.description ? (
-                                                                      <span className="text-muted-foreground">
+                                                                      <span className="text-xs text-muted-foreground">
                                                                           {
                                                                               subnet.description
                                                                           }
@@ -376,27 +392,10 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                                                   ) : null}
                                                               </div>
                                                           </div>
-                                                          <IconButton
-                                                              label={`Apri subnet ${subnet.cidr}`}
-                                                              asChild
-                                                          >
-                                                              <Link
-                                                                  href={subnetShow(
-                                                                      {
-                                                                          company:
-                                                                              company.id,
-                                                                          site: site.id,
-                                                                          subnet: subnet.id,
-                                                                      },
-                                                                  )}
-                                                              >
-                                                                  <ArrowRight />
-                                                              </Link>
-                                                          </IconButton>
-                                                      </div>
-                                                  </TableCell>
-                                              </TableRow>
-                                          ))
+                                                      </TableCell>
+                                                  </TableRow>
+                                              );
+                                          })
                                         : null}
                                 </Fragment>
                             ))}

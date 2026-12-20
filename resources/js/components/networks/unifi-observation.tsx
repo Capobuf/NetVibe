@@ -1,11 +1,17 @@
-import { SourceAvatar } from '@/components/networks/source-avatar';
+import {
+    lastRead,
+    SourceAvatar,
+    SourceMark,
+    sourceSummary,
+    type SourceState,
+} from '@/components/networks/source-avatar';
 import {
     Tooltip,
     TooltipTrigger,
     TooltipContent,
 } from '@/components/ui/tooltip';
 import { useForm, usePage } from '@inertiajs/react';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { update } from '@/actions/App/Http/Controllers/UnifiIpamController';
 import { MacConflictAlert } from '@/components/networks/mikrotik-source';
@@ -100,17 +106,36 @@ export function UnifiObservationIndicator({
     const warning =
         Boolean(macConflict?.length) ||
         observations.some((observation) => observation.problem);
+    const current = observations.filter(
+        (observation) => observation.state !== 'missing',
+    );
+    const state: SourceState | null = warning
+        ? 'review'
+        : !current.length
+          ? 'missing'
+          : current.every((observation) => observation.stale)
+            ? 'stale'
+            : null;
     return (
         <Sheet>
             <SheetTrigger asChild>
                 {avatar ? (
                     <SourceAvatar
-                        label={
-                            warning
-                                ? 'UniFi: differenze da verificare'
-                                : 'Apri le osservazioni UniFi'
+                        source="UniFi"
+                        action="Apri le osservazioni UniFi"
+                        state={state}
+                        detail={
+                            state === 'review'
+                                ? (observations.find(
+                                      (observation) => observation.problem,
+                                  )?.problem ??
+                                  `MAC diversi: ${macConflict?.join(', ')}`)
+                                : lastRead(
+                                      observations.map(
+                                          (observation) => observation.seen_at,
+                                      ),
+                                  )
                         }
-                        warning={warning}
                     >
                         <UnifiMark />
                     </SourceAvatar>
@@ -121,16 +146,19 @@ export function UnifiObservationIndicator({
                         className={children ? 'h-auto min-h-8 py-1' : undefined}
                         onClick={(event) => event.stopPropagation()}
                         aria-label={
-                            children ? undefined : 'Apri le osservazioni UniFi'
+                            children
+                                ? undefined
+                                : sourceSummary(
+                                      'Apri le osservazioni UniFi',
+                                      state,
+                                  )
                         }
                     >
-                        {!showIndicator ? null : observations.some(
-                              (observation) => observation.problem,
-                          ) ? (
-                            <CircleAlert />
-                        ) : (
-                            <UnifiMark />
-                        )}
+                        {showIndicator ? (
+                            <SourceMark state={state}>
+                                <UnifiMark />
+                            </SourceMark>
+                        ) : null}
                         {children}
                     </Button>
                 )}
@@ -516,11 +544,6 @@ export function UnifiObservedValue({
             {value ? (
                 <span className="text-xs text-muted-foreground">
                     Differente
-                </span>
-            ) : null}
-            {relevant.every((observation) => observation.stale) ? (
-                <span className="text-xs text-muted-foreground">
-                    Non aggiornato
                 </span>
             ) : null}
         </UnifiObservationIndicator>

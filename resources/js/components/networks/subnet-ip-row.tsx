@@ -65,9 +65,6 @@ export function SubnetIpRow({
     onOpen: (ipAddress: IpRow, opener: HTMLElement) => void;
 }) {
     const current = sources.filter((source) => source.state !== 'missing');
-    const sourceNotice = current.some((source) => source.problem)
-        ? 'Da verificare'
-        : null;
     const canOpen = ipAddress.id !== null || canEdit;
     // Distinct facts from different sources stay visible side by side; only the warning is shared.
     const macs = [
@@ -146,34 +143,25 @@ export function SubnetIpRow({
                     }
                 >
                     {column.id === 'sources' ? (
-                        <div className="flex items-center gap-2">
-                            <AvatarGroup
-                                aria-label={`Fonti per ${ipAddress.ip}`}
-                            >
-                                <SnipeItIp
-                                    source={ipAddress.snipe_it}
-                                    company={company}
-                                    avatar
-                                />
-                                <MikrotikIndicator
-                                    sources={sources}
-                                    avatar
-                                    macConflict={macConflict}
-                                />
-                                <UnifiObservationIndicator
-                                    observations={unifi}
-                                    company={company}
-                                    site={site}
-                                    avatar
-                                    macConflict={macConflict}
-                                />
-                            </AvatarGroup>
-                            {sourceNotice ? (
-                                <span className="text-xs text-muted-foreground">
-                                    {sourceNotice}
-                                </span>
-                            ) : null}
-                        </div>
+                        <AvatarGroup aria-label={`Fonti per ${ipAddress.ip}`}>
+                            <SnipeItIp
+                                source={ipAddress.snipe_it}
+                                company={company}
+                                avatar
+                            />
+                            <MikrotikIndicator
+                                sources={sources}
+                                avatar
+                                macConflict={macConflict}
+                            />
+                            <UnifiObservationIndicator
+                                observations={unifi}
+                                company={company}
+                                site={site}
+                                avatar
+                                macConflict={macConflict}
+                            />
+                        </AvatarGroup>
                     ) : column.id === 'ip' ? (
                         <div className="flex items-center gap-2 whitespace-nowrap">
                             <CopyValue

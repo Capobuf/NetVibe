@@ -1,4 +1,8 @@
-import { SourceAvatar } from '@/components/networks/source-avatar';
+import {
+    lastRead,
+    SourceAvatar,
+    type SourceState,
+} from '@/components/networks/source-avatar';
 import { useForm, usePage } from '@inertiajs/react';
 import { ArrowUpRight, RotateCcw, TriangleAlert } from 'lucide-react';
 import InputError from '@/components/input-error';
@@ -104,7 +108,8 @@ export function SnipeItIp({
             <Popover>
                 <PopoverTrigger asChild>
                     <SourceAvatar
-                        label={`Snipe-IT: documentazione rimossa manualmente · ${source.name ?? 'asset'}`}
+                        source="Snipe-IT"
+                        detail={`Documentazione rimossa manualmente · ${source.name ?? 'Asset'}`}
                         className="opacity-50 hover:opacity-100"
                     >
                         <SnipeItMark />
@@ -152,12 +157,31 @@ export function SnipeItIp({
         : !source.active
           ? 'Sincronizzazione Snipe-IT non aggiornata.'
           : source.problem;
+    const state: SourceState | null = !source.present
+        ? 'missing'
+        : source.problem
+          ? 'review'
+          : !source.active
+            ? 'stale'
+            : null;
     if (avatar)
         return (
             <SourceAvatar
                 href={source.url}
-                label={`Apri ${source.name ?? 'asset'} in Snipe-IT (nuova scheda)${problem ? ` · ${problem}` : ''}`}
-                warning={Boolean(problem)}
+                source="Snipe-IT"
+                action={`Apri ${source.name ?? 'asset'} in Snipe-IT (nuova scheda)`}
+                state={state}
+                detail={[
+                    source.name,
+                    state === 'review'
+                        ? source.problem
+                        : state === 'stale'
+                          ? 'Sincronizzazione non attiva'
+                          : null,
+                    state === 'missing' ? null : lastRead([source.synced_at]),
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
             >
                 <SnipeItMark />
             </SourceAvatar>

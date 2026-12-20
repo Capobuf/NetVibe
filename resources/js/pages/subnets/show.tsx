@@ -453,7 +453,7 @@ export default function SubnetShow({
                                                         {subnet.excluded_at ||
                                                         vlan?.excluded_at
                                                             ? 'Reincludi'
-                                                            : 'Escludi da NetVibe…'}
+                                                            : 'Escludi'}
                                                     </DropdownMenuItem>
                                                 </DropdownMenuGroup>
                                             </>

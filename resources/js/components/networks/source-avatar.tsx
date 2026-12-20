@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { TriangleAlert } from 'lucide-react';
+import { Clock, TriangleAlert } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +14,7 @@ export function SourceAvatar({
     href,
     warning = false,
     attention = false,
+    stale = false,
     interactive = true,
     children,
     onClick,
@@ -25,6 +26,8 @@ export function SourceAvatar({
     warning?: boolean;
     // A source that needs a look (stale data, failed sync) carries a small triangle on its corner.
     attention?: boolean;
+    // Data not refreshed by the last read carries a small clock on the same corner.
+    stale?: boolean;
     // Without an action the avatar only explains itself in its tooltip.
     interactive?: boolean;
     children: ReactNode;
@@ -40,6 +43,14 @@ export function SourceAvatar({
                     className="absolute -top-1 -right-1 z-10 flex size-4 items-center justify-center rounded-full bg-background"
                 >
                     <TriangleAlert className="size-3 fill-amber-300 text-amber-700 dark:fill-amber-500/40 dark:text-amber-300" />
+                </span>
+            )}
+            {stale && !attention && (
+                <span
+                    aria-hidden
+                    className="absolute -top-1 -right-1 z-10 flex size-4 items-center justify-center rounded-full bg-background"
+                >
+                    <Clock className="size-3 text-muted-foreground" />
                 </span>
             )}
         </>

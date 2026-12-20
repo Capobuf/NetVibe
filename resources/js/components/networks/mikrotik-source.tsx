@@ -415,17 +415,19 @@ export function MikrotikIndicator({
                         (value) =>
                             value !== mac.toUpperCase().replaceAll('-', ':'),
                     ))));
+    const stale = current.length > 0 && current.every((source) => source.stale);
     return (
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
                 {avatar ? (
                     <SourceAvatar
-                        label={
+                        label={`${
                             mismatch
                                 ? 'MikroTik: differenze da verificare'
                                 : 'Apri le fonti MikroTik'
-                        }
+                        }${stale ? ' · Non aggiornato' : ''}`}
                         warning={Boolean(mismatch)}
+                        stale={stale}
                     >
                         <MikrotikMark />
                     </SourceAvatar>

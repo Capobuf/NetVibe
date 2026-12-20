@@ -67,9 +67,7 @@ export function SubnetIpRow({
     const current = sources.filter((source) => source.state !== 'missing');
     const sourceNotice = current.some((source) => source.problem)
         ? 'Da verificare'
-        : current.length > 0 && current.every((source) => source.stale)
-          ? 'Non aggiornato'
-          : null;
+        : null;
     const canOpen = ipAddress.id !== null || canEdit;
     // Distinct facts from different sources stay visible side by side; only the warning is shared.
     const macs = [

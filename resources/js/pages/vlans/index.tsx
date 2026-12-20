@@ -329,76 +329,74 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                     </TableRow>
                                     {!vlan.isCollapsed
                                         ? vlan.subnets.map((subnet) => (
-                                            <TableRow
-                                                key={subnet.id}
-                                                className="bg-muted/20"
-                                            >
-                                                <TableCell
-                                                    colSpan={
-                                                        visibleColumns.length +
-                                                        2
-                                                    }
-                                                    className="py-3 whitespace-normal"
-                                                >
-                                                    <div className="flex items-center gap-4 pl-10 sm:pl-14">
-                                                        <Network
-                                                            className="size-4 shrink-0 text-muted-foreground"
-                                                            aria-hidden="true"
-                                                        />
-                                                        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6">
-                                                            <TextLink
-                                                                href={subnetShow(
-                                                                    {
-                                                                        company:
-                                                                            company.id,
-                                                                        site: site.id,
-                                                                        subnet: subnet.id,
-                                                                    },
-                                                                )}
-                                                                className="shrink-0 tabular-nums"
-                                                            >
-                                                                {
-                                                                    subnet.cidr
-                                                                }
-                                                            </TextLink>
-                                                            <div className="flex min-w-0 flex-col gap-1 break-words">
-                                                                {subnet.name ? (
-                                                                    <span className="font-medium">
-                                                                        {
-                                                                            subnet.name
-                                                                        }
-                                                                    </span>
-                                                                ) : null}
-                                                                {subnet.description ? (
-                                                                    <span className="text-muted-foreground">
-                                                                        {
-                                                                            subnet.description
-                                                                        }
-                                                                    </span>
-                                                                ) : null}
-                                                            </div>
-                                                        </div>
-                                                        <IconButton
-                                                            label={`Apri subnet ${subnet.cidr}`}
-                                                            asChild
-                                                        >
-                                                            <Link
-                                                                href={subnetShow(
-                                                                    {
-                                                                        company:
-                                                                            company.id,
-                                                                        site: site.id,
-                                                                        subnet: subnet.id,
-                                                                    },
-                                                                )}
-                                                            >
-                                                                <ArrowRight />
-                                                            </Link>
-                                                        </IconButton>
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
+                                              <TableRow
+                                                  key={subnet.id}
+                                                  className="bg-muted/20"
+                                              >
+                                                  <TableCell
+                                                      colSpan={
+                                                          visibleColumns.length +
+                                                          2
+                                                      }
+                                                      className="py-3 whitespace-normal"
+                                                  >
+                                                      <div className="flex items-center gap-4 pl-10 sm:pl-14">
+                                                          <Network
+                                                              className="size-4 shrink-0 text-muted-foreground"
+                                                              aria-hidden="true"
+                                                          />
+                                                          <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6">
+                                                              <TextLink
+                                                                  href={subnetShow(
+                                                                      {
+                                                                          company:
+                                                                              company.id,
+                                                                          site: site.id,
+                                                                          subnet: subnet.id,
+                                                                      },
+                                                                  )}
+                                                                  className="shrink-0 tabular-nums"
+                                                              >
+                                                                  {subnet.cidr}
+                                                              </TextLink>
+                                                              <div className="flex min-w-0 flex-col gap-1 break-words">
+                                                                  {subnet.name ? (
+                                                                      <span className="font-medium">
+                                                                          {
+                                                                              subnet.name
+                                                                          }
+                                                                      </span>
+                                                                  ) : null}
+                                                                  {subnet.description ? (
+                                                                      <span className="text-muted-foreground">
+                                                                          {
+                                                                              subnet.description
+                                                                          }
+                                                                      </span>
+                                                                  ) : null}
+                                                              </div>
+                                                          </div>
+                                                          <IconButton
+                                                              label={`Apri subnet ${subnet.cidr}`}
+                                                              asChild
+                                                          >
+                                                              <Link
+                                                                  href={subnetShow(
+                                                                      {
+                                                                          company:
+                                                                              company.id,
+                                                                          site: site.id,
+                                                                          subnet: subnet.id,
+                                                                      },
+                                                                  )}
+                                                              >
+                                                                  <ArrowRight />
+                                                              </Link>
+                                                          </IconButton>
+                                                      </div>
+                                                  </TableCell>
+                                              </TableRow>
+                                          ))
                                         : null}
                                 </Fragment>
                             ))}

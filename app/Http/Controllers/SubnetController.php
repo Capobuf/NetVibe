@@ -211,8 +211,8 @@ class SubnetController extends Controller
                     $vlanId = $site->vlans()->create($data['new_vlan'])->id;
                 }
 
-                MikrotikIpam::networkChange($record, ['cidr' => $range['cidr'], 'vlan_id' => $vlanId], $data['mikrotik_edit_mode'] ?? null);
-                UnifiIpam::networkChange($record, ['cidr' => $range['cidr'], 'vlan_id' => $vlanId], $data['mikrotik_edit_mode'] ?? null);
+                MikrotikIpam::networkChange($record, ['cidr' => $range['cidr'], 'vlan_id' => $vlanId]);
+                UnifiIpam::networkChange($record, ['cidr' => $range['cidr'], 'vlan_id' => $vlanId]);
                 $record->fill([
                     ...$range,
                     'name' => $data['name'] ?? null,

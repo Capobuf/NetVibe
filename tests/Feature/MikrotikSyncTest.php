@@ -287,6 +287,23 @@ class MikrotikSyncTest extends TestCase
             ->get(route('companies.sites.subnets.show', [$this->device->site->company, $this->device->site, $subnet]))->assertForbidden();
     }
 
+    public function test_vlan_tag_change_is_saved_without_asking_and_recognized_when_the_router_follows(): void
+    {
+        $tables = $this->tables();
+        $this->fake($tables);
+        $this->post($this->url('activate'), $this->operation())->assertSessionHasNoErrors();
+        $site = $this->device->site;
+        $vlan = $site->vlans()->where('tag', 20)->sole();
+        $this->patch(route('companies.sites.vlans.update', [$site->company, $site, $vlan]), ['tag' => 30])->assertSessionHasNoErrors();
+        $this->assertSame(30, $vlan->fresh()->tag);
+        $tables['interface/vlan'][1]['vlan-id'] = '30';
+        $this->fake($tables);
+        $this->post($this->url('sync'), $this->operation())->assertSessionHasNoErrors();
+        $source = MikrotikSource::where('kind', 'vlan')->where('vlan_id', $vlan->id)->sole();
+        $this->assertNotNull($source->matched_at);
+        $this->assertNull($source->problem);
+    }
+
     public function test_planned_mac_on_a_documented_lease_is_kept_and_recognized(): void
     {
         $tables = $this->tables();

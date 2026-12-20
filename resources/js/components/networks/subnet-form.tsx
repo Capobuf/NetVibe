@@ -1,6 +1,5 @@
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
-import { MikrotikEditMode } from '@/components/networks/mikrotik-edit-mode';
 import { Form } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { type ComponentProps, useId, useState } from 'react';
@@ -310,9 +309,6 @@ export default function SubnetForm({
                                         </Field>
                                     </div>
                                 </fieldset>
-                                <MikrotikEditMode
-                                    error={errors.mikrotik_edit_mode}
-                                />
                                 <DialogFooter>
                                     {subnet ? (
                                         <IconButton

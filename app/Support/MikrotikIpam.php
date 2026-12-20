@@ -20,7 +20,8 @@ class MikrotikIpam
             ->with('device.mikrotikConnection')->orderByDesc('seen_at')->get());
     }
 
-    public static function networkChange(Subnet|Vlan $record, array $next, ?string $mode): void
+    /** A subnet/VLAN change is always an expectation: the integration never overwrites it, so only a later match changes anything. */
+    public static function networkChange(Subnet|Vlan $record, array $next): void
     {
         if (! $record->exists) {
             return;
@@ -36,15 +37,12 @@ class MikrotikIpam
         if ($sources->isEmpty()) {
             return;
         }
-        if (! in_array($mode, ['planned', 'manual'], true)) {
-            throw ValidationException::withMessages(['mikrotik_edit_mode' => 'Il dato è alimentato anche da MikroTik. Scegli Modifica prevista oppure Mantieni valore manuale.']);
-        }
         if (array_key_exists('vlan_id', $changes)) {
             $changes['tag'] = $changes['vlan_id'] === null ? null : Vlan::where('site_id', $record->site_id)->findOrFail($changes['vlan_id'])->tag;
             unset($changes['vlan_id']);
         }
         foreach ($sources as $source) {
-            $source->fill(['edit_mode' => $mode, 'expected' => $mode === 'planned' ? $changes : null, 'matched_at' => null])->save();
+            $source->fill(['edit_mode' => 'planned', 'expected' => $changes, 'matched_at' => null])->save();
         }
     }
 

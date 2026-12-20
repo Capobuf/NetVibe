@@ -45,6 +45,9 @@ export function NetworkVisibilityFilter({
     onChange: (value: string) => void;
     count: number;
 }) {
+    // Stay visible on the excluded view so the user can switch back after reincluding the last one.
+    if (count === 0 && value === 'active') return null;
+
     return (
         <ToggleGroup
             type="single"
@@ -112,7 +115,7 @@ export function NetworkExclusionAction({
                 : 'Ignora questa rete…'
             : excluded
               ? 'Reincludi'
-              : 'Escludi da NetVibe…';
+              : 'Escludi';
 
     return (
         <>

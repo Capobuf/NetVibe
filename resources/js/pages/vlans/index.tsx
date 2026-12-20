@@ -82,8 +82,8 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
     const [sort, setSort] = useState<TableSort<VlanColumn>>(null);
     const { columns, setColumns, separators, setSeparators } =
         useTablePreferences<VlanColumn>('vlans', [
+            { id: 'name', label: 'Nome', visible: true },
             { id: 'tag', label: 'VLAN', visible: true },
-            { id: 'name', label: 'Nome', visible: false },
             { id: 'subnets_count', label: 'Subnet', visible: true },
             { id: 'excluded_at', label: 'Data esclusione', visible: false },
         ]);

@@ -297,7 +297,8 @@ class UnifiIpam
         $source->anchor = [...$source->anchor, 'ip_address_id' => $ip->id];
     }
 
-    public static function networkChange(Subnet|Vlan $record, array $next, ?string $mode): void
+    /** Same as MikrotikIpam::networkChange(): always an expectation, never a question. */
+    public static function networkChange(Subnet|Vlan $record, array $next): void
     {
         if (! $record->exists) {
             return;
@@ -314,7 +315,7 @@ class UnifiIpam
         $sources = UnifiObservation::forSite($record->site_id)->where('kind', 'network')
             ->where($record instanceof Subnet ? 'subnet_id' : 'vlan_id', $record->id)->lockForUpdate()->get();
         foreach ($sources as $source) {
-            self::rememberChange($source, $changes, $mode);
+            self::rememberChange($source, $changes, 'planned');
         }
     }
 

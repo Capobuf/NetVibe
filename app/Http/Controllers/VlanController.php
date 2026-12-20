@@ -89,8 +89,8 @@ class VlanController extends Controller
             DB::transaction(function () use ($request, $site, $vlan) {
                 $site = Site::query()->lockForUpdate()->findOrFail($site->id);
                 $record = $vlan ? $site->vlans()->findOrFail($vlan->id) : $site->vlans()->make();
-                MikrotikIpam::networkChange($record, $request->validated(), $request->validated('mikrotik_edit_mode'));
-                UnifiIpam::networkChange($record, $request->validated(), $request->validated('mikrotik_edit_mode'));
+                MikrotikIpam::networkChange($record, $request->validated());
+                UnifiIpam::networkChange($record, $request->validated());
                 $record->fill($request->safe()->only(['tag', 'name']))->save();
             });
         } catch (UniqueConstraintViolationException) {

@@ -153,26 +153,27 @@ class DeviceController extends Controller
         ]);
     }
 
-    /** Integrations that document or observe the device, each with what needs attention, if anything. */
+    /** Integrations that document or observe the device, each with its badge state and what needs attention, if anything. */
     private function sources(?SnipeItAsset $asset, ?MikrotikConnection $connection, ?UnifiDevice $unifi): array
     {
         return array_values(array_filter([
             $asset ? ['vendor' => 'snipe-it', 'seen_at' => $asset->sync->synced_at?->toIso8601String(),
-                'issue' => $asset->problem ?: match (true) {
-                    ! $asset->present => 'Asset non più presente in Snipe-IT.',
-                    (bool) $asset->sync->error => 'Ultima sincronizzazione non riuscita.',
-                    ! $asset->sync->isActive() => 'Sincronizzazione non attiva.',
-                    default => null,
+                ...match (true) {
+                    (bool) $asset->problem => ['state' => 'review', 'issue' => $asset->problem],
+                    ! $asset->present => ['state' => 'missing', 'issue' => 'Asset non più presente in Snipe-IT.'],
+                    (bool) $asset->sync->error => ['state' => 'review', 'issue' => 'Ultima sincronizzazione non riuscita.'],
+                    ! $asset->sync->isActive() => ['state' => 'stale', 'issue' => 'Sincronizzazione non attiva.'],
+                    default => ['state' => null, 'issue' => null],
                 }] : null,
             $connection ? ['vendor' => 'mikrotik', 'seen_at' => $connection->synced_at?->toIso8601String(),
-                'issue' => match (true) {
-                    ! $connection->activated_at => 'Integrazione non attiva.',
-                    ! $connection->sync_status => 'Mai sincronizzata.',
-                    $connection->sync_status !== 'ok' => MikrotikException::messageFor($connection->sync_status),
-                    default => null,
+                ...match (true) {
+                    ! $connection->activated_at => ['state' => 'stale', 'issue' => 'Integrazione non attiva.'],
+                    ! $connection->sync_status => ['state' => 'stale', 'issue' => 'Mai sincronizzata.'],
+                    $connection->sync_status !== 'ok' => ['state' => 'review', 'issue' => MikrotikException::messageFor($connection->sync_status)],
+                    default => ['state' => null, 'issue' => null],
                 }] : null,
             $unifi ? ['vendor' => 'unifi', 'seen_at' => $unifi->synced_at?->toIso8601String(),
-                'issue' => $unifi->stale() ? 'Dati non aggiornati.' : null] : null,
+                'state' => $unifi->stale() ? 'stale' : null, 'issue' => null] : null,
         ]));
     }
 

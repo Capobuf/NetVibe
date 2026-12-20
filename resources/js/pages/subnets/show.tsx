@@ -308,42 +308,75 @@ export default function SubnetShow({
                     aria-labelledby="subnet-title"
                 >
                     <CardHeader className="gap-3 px-5 pt-5 pb-4 sm:px-7 sm:pt-7">
-                        <div className="flex flex-wrap items-center justify-between gap-4">
-                            {vlan ? (
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="-ml-2 h-auto max-w-full justify-start py-2"
-                                    asChild
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="flex min-w-0 flex-col gap-2">
+                                {subnet.name ? (
+                                    <p className="text-base font-medium break-words">
+                                        {subnet.name}
+                                    </p>
+                                ) : null}
+                                <h1
+                                    id="subnet-title"
+                                    tabIndex={-1}
+                                    className="text-2xl font-medium tracking-tight break-all tabular-nums"
                                 >
-                                    <Link
-                                        href={vlanShow({
-                                            company: company.id,
-                                            site: site.id,
-                                            vlan: vlan.id,
-                                        })}
+                                    {subnet.cidr}
+                                    <MikrotikIndicator
+                                        sources={mikrotikSources.filter(
+                                            (source) =>
+                                                source.kind === 'subnet',
+                                        )}
+                                    />
+                                    <UnifiObservationIndicator
+                                        company={company.id}
+                                        site={site.id}
+                                        observations={unifiObservations.filter(
+                                            (observation) =>
+                                                observation.kind === 'network',
+                                        )}
+                                        documented={
+                                            vlan
+                                                ? `VLAN ${vlan.tag}${vlan.name ? ` · ${vlan.name}` : ''}`
+                                                : 'Senza VLAN'
+                                        }
+                                    />
+                                </h1>
+                                {vlan ? (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="-ml-2 h-auto max-w-full justify-start py-2"
+                                        asChild
                                     >
-                                        <span className="flex flex-col items-start gap-1">
-                                            <span className="text-xs text-muted-foreground">
-                                                VLAN ID
+                                        <Link
+                                            href={vlanShow({
+                                                company: company.id,
+                                                site: site.id,
+                                                vlan: vlan.id,
+                                            })}
+                                        >
+                                            <span className="flex flex-col items-start gap-1">
+                                                <span className="text-xs text-muted-foreground">
+                                                    VLAN ID
+                                                </span>
+                                                <span className="text-base font-medium tabular-nums">
+                                                    {vlan.tag}
+                                                </span>
                                             </span>
-                                            <span className="text-base font-medium tabular-nums">
-                                                {vlan.tag}
-                                            </span>
-                                        </span>
-                                        {vlan.name ? (
-                                            <span className="min-w-0 truncate">
-                                                {vlan.name}
-                                            </span>
-                                        ) : null}
-                                    </Link>
-                                </Button>
-                            ) : (
-                                <span className="text-sm text-muted-foreground">
-                                    Senza VLAN
-                                </span>
-                            )}
-                            <div className="flex flex-wrap items-center gap-2">
+                                            {vlan.name ? (
+                                                <span className="min-w-0 truncate">
+                                                    {vlan.name}
+                                                </span>
+                                            ) : null}
+                                        </Link>
+                                    </Button>
+                                ) : (
+                                    <span className="text-sm text-muted-foreground">
+                                        Senza VLAN
+                                    </span>
+                                )}
+                            </div>
+                            <div className="flex shrink-0 flex-wrap items-center gap-2">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                         <Button
@@ -435,73 +468,35 @@ export default function SubnetShow({
                                 ) : null}
                             </div>
                         </div>
-                        <div className="flex flex-col gap-3">
-                            <h1
-                                id="subnet-title"
-                                tabIndex={-1}
-                                className="text-2xl font-medium tracking-tight break-all tabular-nums"
-                            >
-                                {subnet.cidr}
-                                <MikrotikIndicator
-                                    sources={mikrotikSources.filter(
-                                        (source) => source.kind === 'subnet',
-                                    )}
-                                />
-                                <UnifiObservationIndicator
-                                    company={company.id}
-                                    site={site.id}
-                                    observations={unifiObservations.filter(
-                                        (observation) =>
-                                            observation.kind === 'network',
-                                    )}
-                                    documented={
-                                        vlan
-                                            ? `VLAN ${vlan.tag}${vlan.name ? ` · ${vlan.name}` : ''}`
-                                            : 'Senza VLAN'
-                                    }
-                                />
-                            </h1>
-                            {subnet.name ||
-                            subnet.excluded_at ||
-                            vlan?.excluded_at ? (
-                                <div className="flex flex-wrap items-center gap-3">
-                                    {vlan?.excluded_at ? (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            asChild
+                        {subnet.excluded_at || vlan?.excluded_at ? (
+                            <div className="flex flex-wrap items-center gap-3">
+                                {vlan?.excluded_at ? (
+                                    <Button variant="outline" size="sm" asChild>
+                                        <Link
+                                            href={vlanShow({
+                                                company: company.id,
+                                                site: site.id,
+                                                vlan: vlan.id,
+                                            })}
                                         >
-                                            <Link
-                                                href={vlanShow({
-                                                    company: company.id,
-                                                    site: site.id,
-                                                    vlan: vlan.id,
-                                                })}
-                                            >
-                                                Esclusa tramite VLAN {vlan.tag}
-                                            </Link>
-                                        </Button>
-                                    ) : subnet.excluded_at ? (
-                                        <Badge variant="outline">
-                                            Esclusa ·{' '}
-                                            {new Date(
-                                                subnet.excluded_at,
-                                            ).toLocaleDateString('it-IT')}
-                                        </Badge>
-                                    ) : null}
-                                    {subnet.name ? (
-                                        <p className="text-base font-medium break-words">
-                                            {subnet.name}
-                                        </p>
-                                    ) : null}
-                                </div>
-                            ) : null}
-                            {subnet.description ? (
-                                <CardDescription className="max-w-3xl break-words">
-                                    {subnet.description}
-                                </CardDescription>
-                            ) : null}
-                        </div>
+                                            Esclusa tramite VLAN {vlan.tag}
+                                        </Link>
+                                    </Button>
+                                ) : subnet.excluded_at ? (
+                                    <Badge variant="outline">
+                                        Esclusa ·{' '}
+                                        {new Date(
+                                            subnet.excluded_at,
+                                        ).toLocaleDateString('it-IT')}
+                                    </Badge>
+                                ) : null}
+                            </div>
+                        ) : null}
+                        {subnet.description ? (
+                            <CardDescription className="max-w-3xl break-words">
+                                {subnet.description}
+                            </CardDescription>
+                        ) : null}
                     </CardHeader>
                     <CardContent className="grid items-start gap-6 px-5 pb-5 sm:px-7 sm:pb-7 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10">
                         <SubnetSummary

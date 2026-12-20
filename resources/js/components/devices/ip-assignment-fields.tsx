@@ -48,7 +48,7 @@ export function IpAssignmentFields({
           ]
         : [];
     return (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-5">
             <Field data-invalid={!!errors.device_id}>
                 <FieldLabel htmlFor={`${id}-device`}>Dispositivo</FieldLabel>
                 <input

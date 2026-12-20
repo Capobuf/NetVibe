@@ -6,6 +6,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { MikrotikMark } from '@/components/mikrotik-mark';
+import { SourceMark } from '@/components/networks/source-avatar';
 import { mikrotikInterfaceName, type MikrotikInterface } from '@/types/device';
 
 export function MikrotikInterfaceBadge({
@@ -29,18 +30,27 @@ export function MikrotikInterfaceBadge({
           : different
             ? 'MAC diverso'
             : 'MikroTik';
+    const title = label === 'MikroTik' ? label : `MikroTik · ${label}`;
     return (
         <Tooltip>
             <TooltipTrigger asChild>
                 <span
                     tabIndex={0}
-                    aria-label={
-                        label === 'MikroTik' ? label : `MikroTik: ${label}`
-                    }
+                    aria-label={title}
                     className="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-ring"
                 >
                     {iconOnly ? (
-                        <MikrotikMark />
+                        <SourceMark
+                            state={
+                                source.problem || different
+                                    ? 'review'
+                                    : source.stale
+                                      ? 'stale'
+                                      : null
+                            }
+                        >
+                            <MikrotikMark />
+                        </SourceMark>
                     ) : (
                         <Badge variant="outline">
                             <MikrotikMark />
@@ -51,7 +61,7 @@ export function MikrotikInterfaceBadge({
             </TooltipTrigger>
             <TooltipContent className="max-w-80">
                 <div className="flex flex-col gap-1">
-                    <p>{label === 'MikroTik' ? label : `MikroTik: ${label}`}</p>
+                    <p className="font-medium">{title}</p>
                     <p>{mikrotikInterfaceName(source)}</p>
                     <p>MAC MikroTik: {source.mac_address ?? '—'}</p>
                     <p>Ultima lettura: {formatDateTime(source.seen_at)}</p>

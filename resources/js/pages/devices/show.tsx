@@ -13,7 +13,10 @@ import { DeviceForm } from '@/components/devices/device-form';
 import { SnipeItMark } from '@/components/snipe-it-mark';
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { UnifiMark } from '@/components/unifi-mark';
-import { SourceAvatar } from '@/components/networks/source-avatar';
+import {
+    SourceAvatar,
+    type SourceState,
+} from '@/components/networks/source-avatar';
 import { AvatarGroup } from '@/components/ui/avatar';
 import { formatDateTime } from '@/lib/utils';
 import type { MikrotikConnection } from '@/components/devices/mikrotik-device';
@@ -118,6 +121,7 @@ type Props = {
 type DeviceSource = {
     vendor: 'snipe-it' | 'mikrotik' | 'unifi';
     seen_at: string | null;
+    state: SourceState | null;
     issue: string | null;
 };
 const sourceNames = {
@@ -444,16 +448,23 @@ export default function DeviceShow({
                                         return (
                                             <SourceAvatar
                                                 key={source.vendor}
-                                                label={[
-                                                    sourceNames[source.vendor],
+                                                source={
+                                                    sourceNames[source.vendor]
+                                                }
+                                                action={
+                                                    manage
+                                                        ? `Gestisci ${sourceNames[source.vendor]}`
+                                                        : undefined
+                                                }
+                                                state={source.state}
+                                                detail={[
+                                                    source.issue,
                                                     source.seen_at
                                                         ? `Ultimo aggiornamento ${formatDateTime(source.seen_at)}`
                                                         : 'Mai aggiornato',
-                                                    source.issue,
                                                 ]
                                                     .filter(Boolean)
                                                     .join(' · ')}
-                                                attention={!!source.issue}
                                                 interactive={manage}
                                                 onClick={() =>
                                                     router.visit(

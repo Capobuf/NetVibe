@@ -1,4 +1,10 @@
-import { SourceAvatar } from '@/components/networks/source-avatar';
+import {
+    lastRead,
+    SourceAvatar,
+    SourceMark,
+    sourceSummary,
+    type SourceState,
+} from '@/components/networks/source-avatar';
 import {
     collectFacts,
     FactSheet,
@@ -415,17 +421,34 @@ export function MikrotikIndicator({
                         (value) =>
                             value !== mac.toUpperCase().replaceAll('-', ':'),
                     ))));
+    const state: SourceState | null = mismatch
+        ? 'review'
+        : !current.length
+          ? 'missing'
+          : current.every(
+                  (source) => source.stale || source.state === 'unknown',
+              )
+            ? 'stale'
+            : null;
     return (
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
                 {avatar ? (
                     <SourceAvatar
-                        label={
-                            mismatch
-                                ? 'MikroTik: differenze da verificare'
-                                : 'Apri le fonti MikroTik'
+                        source="MikroTik"
+                        action="Apri le fonti MikroTik"
+                        state={state}
+                        detail={
+                            state === 'review'
+                                ? (current.find((source) => source.problem)
+                                      ?.problem ??
+                                  (macConflict?.length
+                                      ? `MAC diversi: ${macConflict.join(', ')}`
+                                      : 'MAC diverso dal documentato'))
+                                : lastRead(
+                                      relevant.map((source) => source.seen_at),
+                                  )
                         }
-                        warning={Boolean(mismatch)}
                     >
                         <MikrotikMark />
                     </SourceAvatar>
@@ -442,20 +465,17 @@ export function MikrotikIndicator({
                         aria-label={
                             children
                                 ? undefined
-                                : mismatch
-                                  ? 'Differenza MikroTik: apri le fonti'
-                                  : 'Apri le fonti MikroTik'
+                                : sourceSummary('Apri le fonti MikroTik', state)
                         }
                         onClick={(event) => {
                             event.stopPropagation();
                         }}
                     >
-                        {children ??
-                            (mismatch ? (
-                                <TriangleAlert className="text-destructive" />
-                            ) : (
+                        {children ?? (
+                            <SourceMark state={state}>
                                 <MikrotikMark />
-                            ))}
+                            </SourceMark>
+                        )}
                     </Button>
                 )}
             </SheetTrigger>
@@ -547,7 +567,15 @@ export function MikrotikValue({
                 >
                     {showIndicator ? (
                         <span className="flex w-8 shrink-0 items-center justify-center">
-                            <MikrotikMark />
+                            <SourceMark
+                                state={
+                                    valueSources.every((source) => source.stale)
+                                        ? 'stale'
+                                        : null
+                                }
+                            >
+                                <MikrotikMark />
+                            </SourceMark>
                         </span>
                     ) : null}
                     <Tooltip>
@@ -559,11 +587,6 @@ export function MikrotikValue({
                         <TooltipContent>{values.join(', ')}</TooltipContent>
                     </Tooltip>
                     <span className="sr-only">Fonti MikroTik</span>
-                    {valueSources.every((source) => source.stale) ? (
-                        <span className="font-sans text-xs text-muted-foreground">
-                            Non aggiornato
-                        </span>
-                    ) : null}
                     {value ? (
                         <span className="font-sans text-xs text-muted-foreground">
                             Differente

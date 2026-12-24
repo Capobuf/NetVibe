@@ -276,7 +276,10 @@ class UnifiController extends Controller
             $this->locked($request, $connection, function (UnifiConnection $current) use ($hosts, $sources, $status, $discover, $consoleErrors) {
                 $current->fill(['checked_at' => now(), 'check_status' => $status]);
                 if ($status !== 'ok') {
-                    $current->unifiSites()->update(['available' => false]);
+                    // Only a discovery knows which sites exist: a failed check must not drop them from the scheduled sync.
+                    if ($discover) {
+                        $current->unifiSites()->update(['available' => false]);
+                    }
 
                     return;
                 }

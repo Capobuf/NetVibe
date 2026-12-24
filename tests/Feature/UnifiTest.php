@@ -118,6 +118,20 @@ class UnifiTest extends TestCase
         Http::assertSentCount(5);
     }
 
+    public function test_a_failed_verification_keeps_the_sites_in_the_scheduled_sync(): void
+    {
+        $this->actingAs(User::factory()->create(['is_superadmin' => true]));
+        $connection = $this->connection();
+        $source = $this->source($connection);
+        Http::fake([$connection->server_url.'/proxy/network/integration/v1/info' => Http::response([], 500)]);
+
+        $this->post($this->url('verify', $connection), ['revision' => $connection->revision])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame('http_error', $connection->fresh()->check_status);
+        $this->assertTrue($source->fresh()->available);
+    }
+
     public function test_an_unreadable_cloud_console_does_not_fail_the_connection_or_its_other_consoles(): void
     {
         $this->actingAs(User::factory()->create(['is_superadmin' => true]));

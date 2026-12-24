@@ -125,7 +125,23 @@ class UnifiClientTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->method() === 'GET');
     }
 
-    public function test_a_changing_pagination_total_rejects_the_incomplete_snapshot(): void
+    public function test_a_collection_that_changes_once_between_pages_is_read_again(): void
+    {
+        Http::preventStrayRequests();
+        $url = 'https://unifi.example.test:8443/proxy/network/integration/v1/sites';
+        $first = ['id' => '00000000-0000-0000-0000-000000000001', 'name' => 'A'];
+        Http::fake([
+            $url.'?offset=0&limit=200' => Http::sequence()
+                ->push(['offset' => 0, 'count' => 1, 'totalCount' => 2, 'data' => [$first]])
+                ->push(['offset' => 0, 'count' => 1, 'totalCount' => 1, 'data' => [$first]]),
+            $url.'?offset=1&limit=200' => Http::response(['offset' => 1, 'count' => 0, 'totalCount' => 1, 'data' => []]),
+        ]);
+
+        $this->assertSame([['id' => $first['id'], 'name' => 'A', 'reference' => null]], $this->client()->sites($this->connection()));
+        Http::assertSentCount(3);
+    }
+
+    public function test_a_collection_that_keeps_changing_rejects_the_incomplete_snapshot(): void
     {
         Http::preventStrayRequests();
         $url = 'https://unifi.example.test:8443/proxy/network/integration/v1/sites';
@@ -141,7 +157,8 @@ class UnifiClientTest extends TestCase
         } catch (UnifiException $exception) {
             $this->assertSame('format', $exception->status);
         }
-        Http::assertSentCount(2);
+        // Three readings of two pages each.
+        Http::assertSentCount(6);
     }
 
     public function test_retry_after_prevents_further_requests_until_the_server_pause_expires(): void

@@ -52,12 +52,24 @@ function load(): Promise<void> {
         const script = document.createElement('script');
         script.src = 'https://apis.google.com/js/api.js';
         script.async = true;
-        script.onload = () =>
-            window.gapi?.load('picker', { callback: resolve, onerror: reject });
-        script.onerror = () => {
+        // A failed load is not kept, so the next click tries again.
+        const fail = () => {
             loading = null;
+            script.remove();
+            policy.remove();
             reject(new Error('Google Picker non raggiungibile.'));
         };
+        script.onload = () => {
+            if (window.gapi) {
+                window.gapi.load('picker', {
+                    callback: resolve,
+                    onerror: fail,
+                });
+            } else {
+                fail();
+            }
+        };
+        script.onerror = fail;
         document.head.appendChild(script);
     });
 

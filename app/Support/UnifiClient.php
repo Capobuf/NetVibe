@@ -318,7 +318,6 @@ class UnifiClient
         $prefix = $application ? '/proxy/network' : '/proxy/network/integration/v1';
         $cloud = $connection->mode === 'cloud';
         $base = $cloud ? 'https://api.ui.com' : self::normalizeUrl($connection->server_url);
-        $rateKey = 'unifi:'.$base;
         if ($path !== '/v1/hosts') {
             if ($cloud) {
                 if ($consoleId === null || ! in_array($consoleId, array_column($connection->hosts ?? [], 'id'), true)
@@ -326,7 +325,6 @@ class UnifiClient
                     || ! preg_match('/\A[a-zA-Z0-9:_-]{1,255}\z/', $consoleId)) {
                     throw new UnifiException('forbidden');
                 }
-                $rateKey .= ':'.$consoleId;
                 $path = '/v1/connector/consoles/'.rawurlencode($consoleId).$prefix.$path;
             } else {
                 $path = $prefix.$path;
@@ -358,9 +356,6 @@ class UnifiClient
         $remaining = $this->deadline - microtime(true);
         if ($remaining <= 0) {
             throw new UnifiException('timeout');
-        }
-        if (RateLimiter::increment($rateKey, 60) > 100) {
-            throw new UnifiException('rate_limit');
         }
         $handlerError = null;
         try {

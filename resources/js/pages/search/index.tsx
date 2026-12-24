@@ -189,6 +189,8 @@ export default function SearchIndex({
         collapsedView.key === viewKey ? collapsedView.groups : [];
     const { companyNavigation } = usePage().props;
     const multipleSites = (companyNavigation?.sites.length ?? 0) > 1;
+    // With one site the column says nothing: hidden by the data, not by the saved preference.
+    const withoutSite: 'site'[] = multipleSites ? [] : ['site'];
     const counts: Record<Tab, number> = {
         ip: results.total,
         devices: inventory.devices.length,
@@ -247,6 +249,7 @@ export default function SearchIndex({
                             <ResultTable
                                 name="search-devices"
                                 rows={inventory.devices}
+                                hiddenColumns={withoutSite}
                                 columns={[
                                     {
                                         id: 'name',
@@ -271,7 +274,7 @@ export default function SearchIndex({
                                     {
                                         id: 'site',
                                         label: 'Sede',
-                                        visible: multipleSites,
+                                        visible: true,
                                     },
                                     {
                                         id: 'serial_number',
@@ -315,6 +318,7 @@ export default function SearchIndex({
                             <ResultTable
                                 name="search-racks"
                                 rows={inventory.racks}
+                                hiddenColumns={withoutSite}
                                 columns={[
                                     {
                                         id: 'name',
@@ -329,7 +333,7 @@ export default function SearchIndex({
                                     {
                                         id: 'site',
                                         label: 'Sede',
-                                        visible: multipleSites,
+                                        visible: true,
                                     },
                                     {
                                         id: 'devices_count',
@@ -344,6 +348,7 @@ export default function SearchIndex({
                             <ResultTable
                                 name="search-cables"
                                 rows={inventory.cables}
+                                hiddenColumns={withoutSite}
                                 columns={[
                                     {
                                         id: 'code',
@@ -378,7 +383,7 @@ export default function SearchIndex({
                                     {
                                         id: 'site',
                                         label: 'Sede',
-                                        visible: multipleSites,
+                                        visible: true,
                                     },
                                 ]}
                                 value={(row, column) =>
@@ -799,11 +804,13 @@ function ResultTable<
     name,
     rows,
     columns,
+    hiddenColumns,
     value,
 }: {
     name: string;
     rows: Row[];
     columns: TableColumn<Column>[];
+    hiddenColumns?: Column[];
     value: (row: Row, column: Column) => string | number | null;
 }) {
     return (
@@ -813,6 +820,7 @@ function ResultTable<
             searchLabel="Cerca nei risultati"
             rows={rows}
             columns={columns}
+            hiddenColumns={hiddenColumns}
             value={value}
             render={(row, column) =>
                 column === columns[0].id ? (

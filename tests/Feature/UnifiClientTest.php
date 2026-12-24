@@ -170,6 +170,28 @@ class UnifiClientTest extends TestCase
         RateLimiter::clear('unifi-retry:42901:direct');
     }
 
+    public function test_an_excessive_retry_after_pauses_the_requests_for_one_hour_at_most(): void
+    {
+        Http::preventStrayRequests();
+        $this->freezeTime();
+        $connection = $this->connection();
+        $connection->id = 42902;
+        RateLimiter::clear('unifi-retry:42902:direct');
+        Http::fake(['https://unifi.example.test:8443/proxy/network/integration/v1/info' => Http::sequence()
+            ->push([], 429, ['Retry-After' => '999999999'])
+            ->push(['applicationVersion' => '10.1.84'])]);
+
+        try {
+            $this->client()->info($connection);
+            $this->fail('The rate limit must be reported.');
+        } catch (UnifiException $exception) {
+            $this->assertSame('rate_limit', $exception->status);
+        }
+        $this->travel(3601)->seconds();
+        $this->assertSame('10.1.84', $this->client()->info($connection)['applicationVersion']);
+        RateLimiter::clear('unifi-retry:42902:direct');
+    }
+
     public function test_reservations_are_read_only_from_the_network_application_with_the_same_key(): void
     {
         Http::preventStrayRequests();

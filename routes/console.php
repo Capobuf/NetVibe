@@ -38,7 +38,9 @@ Artisan::command('snipe-it:sync', function (SnipeItSync $synchronizer) {
     return $failed ? 1 : 0;
 })->purpose('Sincronizza le aziende Snipe-IT attivate');
 
-Schedule::command('snipe-it:sync')->everyFifteenMinutes()->withoutOverlapping();
+// The default overlap lock lasts a day: after a reboot or a killed run it would silently skip the sync until then.
+// Reads of the same source are already serialized by the locks of each sync.
+Schedule::command('snipe-it:sync')->everyFifteenMinutes()->withoutOverlapping(60);
 
 Artisan::command('mikrotik:sync', function (MikrotikSync $synchronizer) {
     $failed = false;
@@ -54,7 +56,7 @@ Artisan::command('mikrotik:sync', function (MikrotikSync $synchronizer) {
     return $failed ? 1 : 0;
 })->purpose('Sincronizza i dispositivi MikroTik attivati');
 
-Schedule::command('mikrotik:sync')->hourly()->withoutOverlapping();
+Schedule::command('mikrotik:sync')->hourly()->withoutOverlapping(60);
 
 Artisan::command('unifi:sync', function (UnifiSync $synchronizer) {
     $failed = false;
@@ -71,7 +73,7 @@ Artisan::command('unifi:sync', function (UnifiSync $synchronizer) {
     return $failed ? 1 : 0;
 })->purpose('Sincronizza le sedi UniFi attivate');
 
-Schedule::command('unifi:sync')->hourly()->withoutOverlapping();
+Schedule::command('unifi:sync')->hourly()->withoutOverlapping(60);
 
 Artisan::command('google-drive:sync', function (GoogleDrive $drive) {
     $failed = false;
@@ -91,4 +93,4 @@ Artisan::command('google-drive:sync', function (GoogleDrive $drive) {
     return $failed ? 1 : 0;
 })->purpose('Scrive su Google Drive l’IPAM delle aziende sincronizzate');
 
-Schedule::command('google-drive:sync')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('google-drive:sync')->everyFifteenMinutes()->withoutOverlapping(60);

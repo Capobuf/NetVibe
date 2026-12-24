@@ -38,6 +38,7 @@ import { TableColumns } from '@/components/table-columns';
 import { TableSearch } from '@/components/table-search';
 import { TablePagination } from '@/components/table-pagination';
 import { TableSortHead } from '@/components/table-sort-head';
+import { useDelayedVisit } from '@/hooks/use-delayed-visit';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
 import IpAddressForm from '@/components/networks/ip-address-form';
 import ExcludedRanges from '@/components/networks/excluded-ranges';
@@ -265,25 +266,28 @@ export default function SubnetShow({
         return true;
     }
 
+    const visit = useDelayedVisit();
     function updateTable(
         options: Partial<Props['query']> & { page?: number; per_page?: number },
+        delay = 0,
     ) {
-        router.get(
-            show.url(route),
-            {
-                ...query,
-                search,
-                per_page: ipAddresses.per_page,
-                page: 1,
-                ...options,
-            },
-            {
-                // Observations and form data cover the whole subnet, so paging, sorting and searching reuse them.
-                only: ['ipAddresses', 'query'],
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
+        const data = {
+            ...query,
+            search,
+            per_page: ipAddresses.per_page,
+            page: 1,
+            ...options,
+        };
+        visit(
+            () =>
+                router.get(show.url(route), data, {
+                    // Observations and form data cover the whole subnet, so paging, sorting and searching reuse them.
+                    only: ['ipAddresses', 'query'],
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                }),
+            delay,
         );
     }
 
@@ -565,7 +569,8 @@ export default function SubnetShow({
                                 label="Cerca IP, hostname, MAC, stato, tag"
                                 onChange={(value) => {
                                     setSearch(value);
-                                    updateTable({ search: value });
+                                    // The search runs on the server: wait for a pause in typing.
+                                    updateTable({ search: value }, 200);
                                 }}
                             />
                         </div>

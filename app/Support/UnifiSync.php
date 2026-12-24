@@ -16,7 +16,8 @@ class UnifiSync
 {
     public function refresh(UnifiConnection $connection, ?int $siteId = null, bool $activatedOnly = false): void
     {
-        $lock = Cache::lock('unifi-connection:'.$connection->id, 90);
+        // Each linked site may take two reads of 45 seconds: its own access and an alternative one.
+        $lock = Cache::lock('unifi-connection:'.$connection->id, 90 * max(1, $connection->unifiSites()->whereNotNull('site_id')->count()));
         if (! $lock->get()) {
             throw ValidationException::withMessages(['connection' => 'Una lettura è già in corso. Attendi e riprova.']);
         }
@@ -32,73 +33,76 @@ class UnifiSync
             if ($sites->isEmpty()) {
                 throw ValidationException::withMessages(['connection' => 'Collega prima una sede disponibile.']);
             }
-            $client = app(UnifiClient::class);
-            $snapshots = $accessed = [];
-            $status = 'ok';
-            try {
-                foreach ($sites as $site) {
-                    $site->setRelation('unifiConnection', $connection);
-                    // The direct host is preferred; another access to the same UniFi site is used only when it fails.
-                    $accesses = collect([$site])->merge($site->alternatives())
-                        ->sortBy(fn (UnifiSite $access) => $access->unifiConnection->mode === 'direct' ? 0 : 1)->values();
-                    foreach ($accesses as $index => $access) {
-                        try {
-                            $snapshots[$site->id] = $this->read($client, $site, $access);
-                            $accessed[$site->id] = $access->unifiConnection->mode;
-                            break;
-                        } catch (UnifiException $exception) {
-                            if ($index === $accesses->count() - 1) {
-                                throw $exception;
-                            }
-                        }
+            // Every site has its own outcome: an unreadable one must not hold back the others.
+            $snapshots = $accessed = $statuses = [];
+            foreach ($sites as $site) {
+                $site->setRelation('unifiConnection', $connection);
+                // The direct host is preferred; another access to the same UniFi site is used only when it fails.
+                $accesses = collect([$site])->merge($site->alternatives())
+                    ->sortBy(fn (UnifiSite $access) => $access->unifiConnection->mode === 'direct' ? 0 : 1)->values();
+                foreach ($accesses as $access) {
+                    try {
+                        // A client per read, so each one has its own time and size budget.
+                        $snapshots[$site->id] = $this->read(app(UnifiClient::class), $site, $access);
+                        $accessed[$site->id] = $access->unifiConnection->mode;
+                        $statuses[$site->id] = 'ok';
+                        break;
+                    } catch (UnifiException $exception) {
+                        $statuses[$site->id] = $exception->status;
                     }
                 }
-            } catch (UnifiException $exception) {
-                $status = $exception->status;
             }
-            try {
-                DB::transaction(function () use ($connection, $sites, $snapshots, $accessed, $status) {
-                    $current = UnifiConnection::lockForUpdate()->findOrFail($connection->id);
-                    if ($current->revision !== $connection->revision || ! $current->enabled) {
-                        throw ValidationException::withMessages(['connection' => 'La connessione è cambiata durante la lettura. Ricarica la pagina.']);
+            DB::transaction(function () use ($connection, $sites, $snapshots, $accessed, &$statuses) {
+                $current = UnifiConnection::lockForUpdate()->findOrFail($connection->id);
+                if ($current->revision !== $connection->revision || ! $current->enabled) {
+                    throw ValidationException::withMessages(['connection' => 'La connessione è cambiata durante la lettura. Ricarica la pagina.']);
+                }
+                foreach ($sites as $snapshotSite) {
+                    $site = UnifiSite::lockForUpdate()->findOrFail($snapshotSite->id);
+                    if ($site->site_id !== $snapshotSite->site_id || $site->confirmed_at != $snapshotSite->confirmed_at || ! $site->available) {
+                        throw ValidationException::withMessages(['connection' => 'Il collegamento della sede è cambiato durante la lettura.']);
                     }
-                    foreach ($sites as $snapshotSite) {
-                        $site = UnifiSite::lockForUpdate()->findOrFail($snapshotSite->id);
-                        if ($site->site_id !== $snapshotSite->site_id || $site->confirmed_at != $snapshotSite->confirmed_at || ! $site->available) {
-                            throw ValidationException::withMessages(['connection' => 'Il collegamento della sede è cambiato durante la lettura.']);
+                    if ($statuses[$site->id] === 'ok') {
+                        try {
+                            // A savepoint per site: a snapshot that cannot be stored rolls back alone.
+                            DB::transaction(fn () => $this->capture($site, $snapshots[$site->id], $accessed[$site->id]));
+                        } catch (UnifiException $exception) {
+                            $statuses[$site->id] = $exception->status;
+                            $site->refresh();
                         }
-                        if ($status === 'ok') {
-                            Company::whereHas('sites', fn ($query) => $query->whereKey($site->site_id))->lockForUpdate()->firstOrFail();
-                            Site::whereKey($site->site_id)->lockForUpdate()->firstOrFail();
-                            // Occupation rules read the source health from the database: a recovered site must count as readable.
-                            $site->update(['sync_status' => 'ok']);
-                            app(UnifiInventory::class)->capture($site, $snapshots[$site->id]['devices']);
-                            app(UnifiIpam::class)->capture($site, $snapshots[$site->id]['networks'], $snapshots[$site->id]['clients'], $snapshots[$site->id]['devices'], $snapshots[$site->id]['reservations'], $snapshots[$site->id]['wired'] ?? null);
-                            $site->last_synced_at = now();
-                            $site->last_access = $accessed[$site->id];
-                        }
-                        $site->sync_status = $status;
-                        $site->save();
                     }
-                    $current->update(['revision' => (string) Str::uuid()]);
-                }, 3);
-            } catch (UnifiException $exception) {
-                $status = $exception->status;
-                DB::transaction(function () use ($connection, $sites, $status) {
-                    $current = UnifiConnection::lockForUpdate()->findOrFail($connection->id);
-                    if ($current->revision === $connection->revision) {
-                        // Per-model updates so failure notifications fire.
-                        $current->unifiSites()->whereKey($sites->modelKeys())->get()->each->update(['sync_status' => $status]);
-                        $current->update(['revision' => (string) Str::uuid()]);
-                    }
-                });
-            }
-            if ($status !== 'ok') {
-                throw ValidationException::withMessages(['connection' => UnifiException::messageFor($status)]);
+                    $site->sync_status = $statuses[$site->id];
+                    $site->save();
+                }
+                $current->update(['revision' => (string) Str::uuid()]);
+            }, 3);
+            $failed = $sites->filter(fn (UnifiSite $site) => $statuses[$site->id] !== 'ok');
+            if ($failed->isNotEmpty()) {
+                $messages = $failed->map(fn (UnifiSite $site) => UnifiException::messageFor($statuses[$site->id]));
+                // One cause for every site reads as the connection's own error; otherwise each unread site names its cause.
+                throw ValidationException::withMessages(['connection' => $failed->count() === $sites->count() && $messages->unique()->count() === 1
+                    ? $messages->first()
+                    : $failed->map(function (UnifiSite $site) use ($statuses) {
+                        $local = $site->site()->with('company')->first();
+
+                        return '«'.implode(' · ', array_filter([$local->company->name, $local->name])).'»: '.UnifiException::messageFor($statuses[$site->id]);
+                    })->implode(' ')]);
             }
         } finally {
             $lock->release();
         }
+    }
+
+    private function capture(UnifiSite $site, array $snapshot, string $access): void
+    {
+        Company::whereHas('sites', fn ($query) => $query->whereKey($site->site_id))->lockForUpdate()->firstOrFail();
+        Site::whereKey($site->site_id)->lockForUpdate()->firstOrFail();
+        // Occupation rules read the source health from the database: a recovered site must count as readable.
+        $site->update(['sync_status' => 'ok']);
+        app(UnifiInventory::class)->capture($site, $snapshot['devices']);
+        app(UnifiIpam::class)->capture($site, $snapshot['networks'], $snapshot['clients'], $snapshot['devices'], $snapshot['reservations'], $snapshot['wired'] ?? null);
+        $site->last_synced_at = now();
+        $site->last_access = $access;
     }
 
     /** Reads one UniFi site through the given access; the acquired data always belongs to the linked site. */

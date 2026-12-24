@@ -12,6 +12,7 @@ use App\Support\UnifiSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use Tests\TestCase;
@@ -202,6 +203,33 @@ class UnifiTest extends TestCase
             'mode' => 'cloud', 'api_key' => 'second-key', 'allow_unverified_certificate' => false, 'enabled' => true,
         ])->assertSessionHasErrors('mode');
         $this->assertSame(1, UnifiConnection::where('mode', 'cloud')->count());
+    }
+
+    public function test_an_unreadable_site_does_not_hold_back_the_other_sites_of_the_connection(): void
+    {
+        $company = Company::create(['name' => 'Alfa']);
+        $connection = $this->connection();
+        $linked = fn (string $name) => $this->source($connection, [
+            'site_id' => $company->sites()->create(['name' => $name])->id, 'confirmed_at' => now(), 'sync_status' => 'ok',
+        ]);
+        [$readable, $offline] = [$linked('Sede letta'), $linked('Sede spenta')];
+        $client = $this->mock(UnifiClient::class);
+        $client->shouldReceive('devices')->with(Mockery::any(), $readable->external_site_id, null)->andReturn([]);
+        $client->shouldReceive('devices')->with(Mockery::any(), $offline->external_site_id, null)->andThrow(new UnifiException('network'));
+        $client->shouldReceive('networkDetails')->andReturn([]);
+        $client->shouldReceive('clients')->andReturn([]);
+        $client->shouldReceive('sites')->andReturn([]);
+
+        try {
+            app(UnifiSync::class)->refresh($connection->fresh());
+            $this->fail('The unread site must be reported.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('«Alfa · Sede spenta»', $exception->errors()['connection'][0]);
+        }
+        $this->assertSame('ok', $readable->fresh()->sync_status);
+        $this->assertNotNull($readable->fresh()->last_synced_at);
+        $this->assertSame('network', $offline->fresh()->sync_status);
+        $this->assertNull($offline->fresh()->last_synced_at);
     }
 
     private function connection(): UnifiConnection

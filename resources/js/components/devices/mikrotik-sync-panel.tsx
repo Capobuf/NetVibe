@@ -453,8 +453,9 @@ function SourceTable({
                 return source.import_note ?? null;
             case 'menu':
                 return source.data.menu;
+            // The ISO date sorts by time; it is formatted only when shown.
             case 'seen':
-                return formatDateTime(source.seen_at);
+                return source.seen_at;
             case 'status':
                 return source.exclusion
                     ? 'Escluso'
@@ -635,6 +636,8 @@ function SourceTable({
                                 </span>
                             ) : null}
                         </div>
+                    ) : column === 'seen' ? (
+                        formatDateTime(source.seen_at)
                     ) : (
                         (value(source, column) ?? '—')
                     )

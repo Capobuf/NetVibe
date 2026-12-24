@@ -77,6 +77,8 @@ class SafeHttp
 
         return Http::acceptJson()->withUserAgent('NetVibe')->withoutRedirecting()->withOptions([
             'proxy' => '', 'force_ip_resolve' => 'v4',
+            // No transparent decompression: the limits below must count the bytes that reach memory.
+            'decode_content' => false,
             'curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$address}"]],
             'on_headers' => function (ResponseInterface $response) use ($limit, $exception): void {
                 if ((int) $response->getHeaderLine('Content-Length') > $limit) {

@@ -272,15 +272,34 @@ class UnifiClient
 
     private function pages(#[\SensitiveParameter] UnifiConnection $connection, string $path, ?string $consoleId): array
     {
+        // A row that joins or leaves between two pages shifts the offsets: read the collection again, three times at most.
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $rows = $this->collection($connection, $path, $consoleId);
+            if ($rows !== null) {
+                return $rows;
+            }
+        }
+
+        throw new UnifiException('format');
+    }
+
+    /** One pass over a paginated collection; null when it changed between two pages. */
+    private function collection(#[\SensitiveParameter] UnifiConnection $connection, string $path, ?string $consoleId): ?array
+    {
         $rows = [];
         $offset = 0;
         $total = null;
         do {
             $page = $this->read($connection, $path, $consoleId, ['offset' => $offset, 'limit' => 200]);
             $data = $this->rows($page);
+            if (! is_int($page['totalCount'] ?? null)) {
+                throw new UnifiException('format');
+            }
+            if ($total !== null && $page['totalCount'] !== $total) {
+                return null;
+            }
             if (($page['offset'] ?? null) !== $offset || ($page['count'] ?? null) !== count($data)
-                || ! is_int($page['totalCount'] ?? null) || $page['totalCount'] < $offset + count($data)
-                || ($total !== null && $page['totalCount'] !== $total)
+                || $page['totalCount'] < $offset + count($data)
                 || ($data === [] && $offset < $page['totalCount'])) {
                 throw new UnifiException('format');
             }
@@ -288,7 +307,7 @@ class UnifiClient
             foreach ($data as $row) {
                 $id = $this->uuid($row['id'] ?? null);
                 if (isset($rows[$id])) {
-                    throw new UnifiException('format');
+                    return null;
                 }
                 $rows[$id] = $row;
             }

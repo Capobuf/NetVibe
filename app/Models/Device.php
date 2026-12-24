@@ -110,10 +110,35 @@ class Device extends Model
 
     public function addModelInterfaces(DeviceModel $model): void
     {
-        foreach ($model->connectors() as $port) {
-            if (in_array($port['type'], ['rj45', 'sfp', 'qsfp'], true)) {
-                $this->interfaces()->firstOrCreate(['connector_id' => $port['id']], ['kind' => 'physical']);
+        self::addModelInterfacesTo([$this->id], $model);
+    }
+
+    /**
+     * Adds the missing network interfaces of the model to its devices with one read and one insert,
+     * instead of a lookup per port of every device.
+     *
+     * @param  array<int, int>  $deviceIds
+     */
+    public static function addModelInterfacesTo(array $deviceIds, DeviceModel $model): void
+    {
+        $connectors = collect($model->connectors())->whereIn('type', ['rj45', 'sfp', 'qsfp'])->pluck('id');
+        if ($deviceIds === [] || $connectors->isEmpty()) {
+            return;
+        }
+        $existing = DeviceInterface::query()->toBase()->whereIn('device_id', $deviceIds)->whereIn('connector_id', $connectors)
+            ->get(['device_id', 'connector_id'])->mapWithKeys(fn ($row) => [$row->device_id.':'.$row->connector_id => true]);
+        $now = now();
+        $missing = [];
+        foreach ($deviceIds as $deviceId) {
+            foreach ($connectors as $connector) {
+                if (! isset($existing[$deviceId.':'.$connector])) {
+                    $missing[] = ['device_id' => $deviceId, 'connector_id' => $connector, 'kind' => 'physical', 'created_at' => $now, 'updated_at' => $now];
+                }
             }
+        }
+        foreach (array_chunk($missing, 500) as $rows) {
+            // An interface added meanwhile by another request is kept, as firstOrCreate did.
+            DeviceInterface::insertOrIgnore($rows);
         }
     }
 }

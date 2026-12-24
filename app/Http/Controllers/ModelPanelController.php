@@ -110,8 +110,9 @@ class ModelPanelController extends Controller
                 }
                 $previous = array_values($model->assets ?? []);
                 $model->update(['panel' => $panel, 'assets' => $assets, 'panel_revision' => $model->panel_revision + 1]);
-                foreach ($model->devices()->orderBy('id')->lockForUpdate()->get() as $device) {
-                    $device->addModelInterfaces($model);
+                $devices = $model->devices()->orderBy('id')->lockForUpdate()->get();
+                Device::addModelInterfacesTo($devices->modelKeys(), $model);
+                foreach ($devices as $device) {
                     $device->setRelation('model', $model);
                     app(MikrotikSync::class)->applySavedInterfaceMap($device);
                     app(UnifiInventory::class)->applySavedInterfaceMap($device);

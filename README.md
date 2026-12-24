@@ -25,7 +25,7 @@ Prima di avviare, imposta in `.env` `APP_URL` con l’indirizzo usato dal browse
 ```bash
 docker run --rm -e COMPOSER_ALLOW_SUPERUSER=1 \
   -u "$(id -u):$(id -g)" -v "$PWD:/var/www/html" -w /var/www/html \
-  composer:2 composer install --no-interaction --no-scripts
+  composer:2 composer install --no-interaction --no-scripts --ignore-platform-req=ext-gd
 ./vendor/bin/sail up -d
 ./vendor/bin/sail composer install --no-interaction
 ./vendor/bin/sail artisan key:generate
@@ -34,6 +34,8 @@ docker run --rm -e COMPOSER_ALLOW_SUPERUSER=1 \
 ./vendor/bin/sail npm ci
 ./vendor/bin/sail npm run build
 ```
+
+L’immagine `composer:2` non ha l’estensione `gd`, richiesta dall’export Excel: il primo comando ignora solo quel requisito e il `composer install` successivo lo verifica nel runtime Sail.
 
 `key:generate` serve solo alla prima installazione: non rigenerare la chiave di un’istanza con dati. PHP deve poter scrivere in `storage` e `bootstrap/cache`; la build deve poter scrivere nelle directory generate e in `node_modules`. Evita di alternare root e l’utente Sail per installazioni e build.
 

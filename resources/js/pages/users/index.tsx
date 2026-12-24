@@ -35,6 +35,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import InviteUser from '@/components/users/invite-user';
+import { useDelayedVisit } from '@/hooks/use-delayed-visit';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
 import type { TableSort } from '@/lib/table-sort';
 import { index as administration } from '@/routes/administration';
@@ -97,19 +98,26 @@ export default function UserIndex({
         ? { column: query.sort, direction: query.direction }
         : null;
 
+    const visit = useDelayedVisit();
     function updateTable(
         options: Partial<Props['query']> & { page?: number; per_page?: number },
+        delay = 0,
     ) {
-        router.get(
-            company ? companyIndex.url(company.id) : index.url(),
-            {
-                ...query,
-                search,
-                per_page: users.per_page,
-                page: 1,
-                ...options,
-            },
-            { preserveState: true, preserveScroll: true, replace: true },
+        const data = {
+            ...query,
+            search,
+            per_page: users.per_page,
+            page: 1,
+            ...options,
+        };
+        visit(
+            () =>
+                router.get(
+                    company ? companyIndex.url(company.id) : index.url(),
+                    data,
+                    { preserveState: true, preserveScroll: true, replace: true },
+                ),
+            delay,
         );
     }
 
@@ -140,7 +148,8 @@ export default function UserIndex({
                             label="Cerca nome, email o azienda"
                             onChange={(value) => {
                                 setSearch(value);
-                                updateTable({ search: value });
+                                // The search runs on the server: wait for a pause in typing.
+                                updateTable({ search: value }, 200);
                             }}
                         />
                     </CardHeader>

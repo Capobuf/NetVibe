@@ -505,6 +505,8 @@ function FloorEditor({
     const [pasteable, setPasteable] = useState(clipboard);
     // Devices are stored as soon as they are created: discarding the edit asks whether to keep them.
     const [created, setCreated] = useState<{ id: number; name: string }[]>([]);
+    // One creation from paste at a time: a second one would ask for the same next name.
+    const pasting = useRef(false);
     const [removing, setRemoving] = useState(false);
     const canvas = useRef<FloorPlanCanvasApi>(null);
     const unsaved = isDirty || created.length > 0;
@@ -820,6 +822,8 @@ function FloorEditor({
             return;
         }
         // Copy and paste makes another device of the same model, next in the series.
+        if (pasting.current) return;
+        pasting.current = true;
         const taken = new Set(
             devices.map((device) => device.name.toLocaleLowerCase()),
         );
@@ -858,7 +862,10 @@ function FloorEditor({
                     callbacks
                         ? callbacks.onError(errors)
                         : setError(Object.values(errors).join(' ')),
-                onFinish: () => callbacks?.onFinish(),
+                onFinish: () => {
+                    pasting.current = false;
+                    callbacks?.onFinish();
+                },
             },
         );
     }
@@ -923,8 +930,10 @@ function FloorEditor({
         const key = event.key.toLowerCase();
         if (key === 'c' && selected) copy(selected);
         else if (key === 'x' && selected) cut(selected);
-        else if (key === 'v' && canvas.current) paste(canvas.current.pointer());
-        else return;
+        else if (key === 'v' && canvas.current) {
+            // A held key repeats: one press creates one device.
+            if (!event.repeat) paste(canvas.current.pointer());
+        } else return;
         event.preventDefault();
     }
     function placeAtCenter(key: string) {

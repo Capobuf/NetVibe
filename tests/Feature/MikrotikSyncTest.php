@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\Device;
 use App\Models\DeviceModel;
+use App\Models\IpAddress;
 use App\Models\Manufacturer;
 use App\Models\MikrotikSource;
 use App\Models\Subnet;
@@ -266,6 +267,22 @@ class MikrotikSyncTest extends TestCase
         $this->assertDatabaseCount('subnets', 1);
         $this->assertSame($first->id, $first->site->subnets()->sole()->ipAddresses()->where('address', ip2long('192.0.2.1'))->sole()->device_id);
         $this->assertSame(2, MikrotikSource::where('kind', 'subnet')->whereNotNull('subnet_id')->count());
+    }
+
+    public function test_an_automatic_record_without_a_device_takes_the_router_that_configures_its_address(): void
+    {
+        $this->fake($this->tables());
+        $this->post($this->url('activate'), $this->operation())->assertSessionHasNoErrors();
+        // As when another integration documented the address before this router was activated.
+        $ip = IpAddress::where('address', ip2long('192.0.2.1'))->sole();
+        $ip->forceFill(['device_id' => null])->save();
+
+        $this->post($this->url('sync'), $this->operation())->assertSessionHasNoErrors();
+
+        $sources = $this->device->mikrotikSources()->where('kind', 'address')->where('address', $ip->address)->get();
+        $this->assertNotEmpty($sources);
+        $this->assertSame([], $sources->pluck('problem')->filter()->all());
+        $this->assertSame($this->device->id, $ip->fresh()->device_id);
     }
 
     public function test_overlap_is_retained_as_external_data_and_access_remains_scoped(): void

@@ -323,7 +323,8 @@ class MikrotikSync
             }
             $source->subnet_id = $subnet->id;
             [$ip, $new] = IpamEvidence::document($subnet, $source->address, $source->kind === 'address' ? $device->id : null);
-            if ($source->kind === 'address' && $ip->device_id !== $device->id) {
+            // An automatic record without a device is no documented choice: populate() fills it from the agreeing sources.
+            if ($source->kind === 'address' && $ip->device_id !== $device->id && ! ($ip->auto_managed && $ip->device_id === null)) {
                 $source->problem = 'Dispositivo documentato diverso dal MikroTik che configura questo indirizzo.';
             }
             $source->ip_address_id = $ip->id;

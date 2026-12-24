@@ -394,7 +394,8 @@ class UnifiClient
                 }
             }
             // Keep a server-requested pause across requests and cron runs; never sleep inside an HTTP request.
-            RateLimiter::hit($cooldownKey, $seconds);
+            // The sync is hourly: a longer pause protects nothing, and the server can ask for it again.
+            RateLimiter::hit($cooldownKey, min(3600, $seconds));
         }
         $status = SafeHttp::failure($response, SafeHttp::STATUSES + [408 => 'timeout', 504 => 'timeout']);
         if ($status !== null) {

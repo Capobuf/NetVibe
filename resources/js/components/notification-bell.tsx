@@ -28,7 +28,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { cn, formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime, timeAgo } from '@/lib/utils';
 import {
     destroy,
     destroyRead,
@@ -45,19 +45,6 @@ const sourceNames = {
     unifi: 'UniFi',
     google_drive: 'Google Drive',
 };
-
-const relative = new Intl.RelativeTimeFormat('it-IT', { numeric: 'auto' });
-
-function timeAgo(value: string): string {
-    const minutes = Math.round(
-        (new Date(value).getTime() - Date.now()) / 60000,
-    );
-    if (minutes === 0) return 'adesso';
-    if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
-    const hours = Math.round(minutes / 60);
-    if (Math.abs(hours) < 24) return relative.format(hours, 'hour');
-    return relative.format(Math.round(hours / 24), 'day');
-}
 
 const visit = { preserveScroll: true, preserveState: true };
 

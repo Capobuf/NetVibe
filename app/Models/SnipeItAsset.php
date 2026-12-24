@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['sync_id', 'external_id', 'snipe_it_model_id', 'device_id', 'ip_address_id', 'removed_address', 'snapshot', 'state', 'present', 'needs_confirmation', 'problem'])]
+// Columns the database derives from the snapshot for the duplicate check: never part of a page.
+#[Hidden(['network_ip', 'network_mac'])]
 class SnipeItAsset extends Model
 {
     // Views partition the assets: every asset belongs to exactly one of them.

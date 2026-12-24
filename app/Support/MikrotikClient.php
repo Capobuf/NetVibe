@@ -91,13 +91,12 @@ class MikrotikClient
             $this->log('Nessun indirizzo IPv4 risolto.');
             throw new MikrotikException('network');
         }
-        foreach ($addresses as $address) {
-            if (! SafeHttp::allowedAddress($address)) {
-                $this->log('Indirizzo IPv4 non consentito: '.$address);
-                throw new MikrotikException('unsafe_url');
-            }
-        }
         $this->log('IPv4: '.implode(', ', $addresses));
+        $address = SafeHttp::pinnedAddress($addresses);
+        if ($address === null) {
+            $this->log('Indirizzo IPv4 non consentito.');
+            throw new MikrotikException('unsafe_url');
+        }
         $tables = $coverage = [];
         $budget = 4_000_000;
         $identity = null;
@@ -115,7 +114,7 @@ class MikrotikClient
                         (str_starts_with($path, 'interface/bridge/') && ($tables['interface/bridge'] ?? null) === [])
                         || (in_array($path, ['ip/dhcp-server/network', 'ip/dhcp-server/lease', 'ip/pool'], true) && ($tables['ip/dhcp-server'] ?? null) === [])
                     );
-                    $tables[$path] = $emptyParent ? [] : $this->read($connection, $url, $addresses[0], $path,
+                    $tables[$path] = $emptyParent ? [] : $this->read($connection, $url, $address, $path,
                         $properties.($sync && ! str_starts_with($path, 'system/') ? ',.id' : ''), $deadline, $budget, $attempted);
                     $status = 'ok';
                 } catch (MikrotikException $exception) {
@@ -161,7 +160,7 @@ class MikrotikClient
 
     protected function resolve(string $host): array
     {
-        return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? [$host] : (gethostbynamel($host) ?: []);
+        return SafeHttp::resolve($host);
     }
 
     private function read(#[\SensitiveParameter] MikrotikConnection $connection, string $url, string $address, string $path, string $properties, float $deadline, int &$budget, bool &$attempted, bool $handshakeRetry = true): array

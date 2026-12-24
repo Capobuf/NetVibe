@@ -322,7 +322,7 @@ class UnifiClient
 
     protected function resolve(string $host): array
     {
-        return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? [$host] : (gethostbynamel($host) ?: []);
+        return SafeHttp::resolve($host);
     }
 
     private function read(#[\SensitiveParameter] UnifiConnection $connection, string $path, ?string $consoleId, array $query = []): array
@@ -367,18 +367,14 @@ class UnifiClient
         if ($addresses === []) {
             throw new UnifiException('network');
         }
-        foreach ($addresses as $address) {
-            if (! SafeHttp::allowedAddress($address) || ($cloud && ! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE))) {
-                throw new UnifiException('unsafe_url');
-            }
-        }
+        $address = SafeHttp::pinnedAddress($addresses, publicOnly: $cloud) ?? throw new UnifiException('unsafe_url');
         $remaining = $this->deadline - microtime(true);
         if ($remaining <= 0) {
             throw new UnifiException('timeout');
         }
         $handlerError = null;
         try {
-            $response = SafeHttp::request($base, $addresses[0], $limit, UnifiException::class)
+            $response = SafeHttp::request($base, $address, $limit, UnifiException::class)
                 ->withHeaders(['X-API-Key' => $connection->api_key])
                 ->connectTimeout(min(3, $remaining))->timeout(min(25, $remaining))
                 ->withOptions([

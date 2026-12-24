@@ -247,7 +247,7 @@ class MikrotikSync
                 ->where('data->tag', $data['tag'])->where(fn ($query) => $query->where('device_id', '!=', $device->id)
                 ->orWhere('generation', '!=', $source->generation))->exists();
             if ($other && ! $source->confirmed && ! $source->linked) {
-                $source->problem = 'VLAN riportata da un’altra sorgente: conferma che il contesto L2 sia lo stesso.';
+                $source->problem = MikrotikSource::VLAN_FROM_OTHER_SOURCE;
 
                 return [0, 0];
             }
@@ -287,7 +287,7 @@ class MikrotikSync
             }
             if ($subnet && $subnet->vlan_id !== $vlanId) {
                 $source->subnet_id = $subnet->id;
-                $source->problem = 'VLAN documentata diversa dalla fonte. Verifica l’associazione della subnet.';
+                $source->problem = MikrotikSource::SUBNET_VLAN_DIFFERS;
 
                 return [0, 0];
             }

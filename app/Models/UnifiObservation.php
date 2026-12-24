@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['unifi_site_id', 'site_id', 'kind', 'source_key', 'state', 'data', 'anchor', 'address', 'vlan_id', 'subnet_id', 'ip_address_id', 'linked', 'problem', 'decision', 'edit_mode', 'expected', 'matched_at', 'seen_at', 'present_at'])]
 class UnifiObservation extends Model
 {
+    // Problems that also decide which action is offered: compare these constants, never the text.
+    public const VLAN_NAME_DIFFERS = 'Nome VLAN diverso dalla fonte.';
+
+    public const SUBNET_VLAN_DIFFERS = 'VLAN documentata diversa dalla fonte.';
+
     protected function casts(): array
     {
         return ['data' => 'array', 'anchor' => 'array', 'expected' => 'array', 'matched_at' => 'datetime', 'address' => 'integer', 'linked' => 'boolean', 'seen_at' => 'datetime', 'present_at' => 'datetime'];
@@ -76,8 +81,13 @@ class UnifiObservation extends Model
                 default => null,
             },
             'read_at' => $this->unifiSite->last_synced_at,
-            'can_update' => ! $this->stale() && $this->kind === 'network' && $this->problem !== null
-                && in_array($this->problem, ['Nome VLAN diverso dalla fonte.', 'VLAN documentata diversa dalla fonte.'], true),
+            // Which documented value differs from UniFi, when the problem is a difference the user can settle.
+            'difference' => $difference = match ($this->problem) {
+                self::VLAN_NAME_DIFFERS => 'name',
+                self::SUBNET_VLAN_DIFFERS => 'vlan',
+                default => null,
+            },
+            'can_update' => ! $this->stale() && $this->kind === 'network' && $difference !== null,
         ];
     }
 }

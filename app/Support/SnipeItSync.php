@@ -90,6 +90,10 @@ class SnipeItSync
                 foreach ($assets as [$asset, $previous]) {
                     $this->releaseNetwork($asset, $previous);
                 }
+                // An asset deleted in Snipe-IT no longer declares its address.
+                foreach ($sync->assets()->where('present', false)->whereNotNull('ip_address_id')->get() as $asset) {
+                    $this->releaseNetwork($asset, $asset->snapshot ?? [], gone: true);
+                }
                 // Read all network claims before assigning any IP, regardless of API order.
                 foreach ($assets as [$asset, $previous]) {
                     $this->applyAsset($asset, previous: $previous);
@@ -173,27 +177,6 @@ class SnipeItSync
             }
             $asset->update(['device_id' => null, 'state' => $exclude ? 'excluded' : 'detached', 'needs_confirmation' => true, 'problem' => null]);
             $asset->sync()->increment('revision');
-        }, 3);
-    }
-
-    /** Undoes a manual removal of the asset IP documentation and reconciles the current address; Snipe-IT is not modified. */
-    public function restoreIp(Company $company, int $assetId): SnipeItAsset
-    {
-        return DB::transaction(function () use ($company, $assetId) {
-            SnipeItSetting::whereKey('global')->lockForUpdate()->firstOrFail();
-            $asset = SnipeItAsset::whereHas('sync', fn ($q) => $q->where('company_id', $company->id))
-                ->with('sync.company', 'sync.connection', 'externalModel')->lockForUpdate()->findOrFail($assetId);
-            $this->ensureActive($asset->sync);
-            if ($asset->removed_address === null) {
-                $this->invalid('La documentazione è già stata ripristinata. Ricarica la pagina.');
-            }
-            DeviceModel::whereKey($asset->externalModel?->device_model_id)->lockForUpdate()->get();
-            Company::whereKey($company->id)->lockForUpdate()->firstOrFail();
-            $asset->update(['removed_address' => null]);
-            $this->applyAsset($asset, previous: $asset->snapshot);
-            Sync::where('connection_id', $asset->sync->connection_id)->increment('revision');
-
-            return $asset;
         }, 3);
     }
 
@@ -437,20 +420,17 @@ class SnipeItSync
     }
 
     /**
-     * Drops the link to an address the asset no longer declares. The old record is deleted only when this
-     * asset alone justified it; data of technicians or other sources keeps it documented without the link.
+     * Drops the link to an address the asset no longer declares, because it changed or the asset is gone from
+     * Snipe-IT. The old record is deleted only when this asset alone justified it; data of technicians or other
+     * sources keeps it documented without the link.
      */
-    private function releaseNetwork(SnipeItAsset $asset, array $previous): void
+    private function releaseNetwork(SnipeItAsset $asset, array $previous, bool $gone = false): void
     {
         if ($asset->state === 'excluded') {
             return;
         }
-        $ip = $asset->snapshot['network']['ip'] ?? null;
+        $ip = $gone ? null : ($asset->snapshot['network']['ip'] ?? null);
         $address = is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? ip2long($ip) : null;
-        if ($asset->removed_address !== null && $asset->removed_address !== $address) {
-            // The manual removal concerned only the previous address: a real change is documented again.
-            $asset->removed_address = null;
-        }
         $record = $asset->ip_address_id ? IpAddress::with('subnet')->lockForUpdate()->find($asset->ip_address_id) : null;
         if ($record && $record->address !== $address) {
             $asset->ip_address_id = null;
@@ -486,10 +466,6 @@ class SnipeItSync
             return 'IP o MAC non valido. Verifica i campi selezionati e i valori in Snipe-IT.';
         }
         $address = ip2long($ip);
-        if ($asset->removed_address === $address) {
-            // The technician removed this documentation: it stays visible as Snipe-IT evidence only.
-            return null;
-        }
         $subnets = Subnet::whereIn('site_id', $asset->sync->company->sites()->select('id'))
             ->when($device, fn ($query) => $query->where('site_id', $device->site_id))->visible()
             ->where('network_address', '<=', $address)->where('broadcast_address', '>=', $address)->get();

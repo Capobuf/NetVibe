@@ -6,11 +6,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['sync_id', 'external_id', 'snipe_it_model_id', 'device_id', 'ip_address_id', 'removed_address', 'snapshot', 'state', 'present', 'needs_confirmation', 'problem'])]
+#[Fillable(['sync_id', 'external_id', 'snipe_it_model_id', 'device_id', 'ip_address_id', 'snapshot', 'state', 'present', 'needs_confirmation', 'problem'])]
 // Columns the database derives from the snapshot for the duplicate check: never part of a page.
 #[Hidden(['network_ip', 'network_mac'])]
 class SnipeItAsset extends Model
@@ -30,10 +29,8 @@ class SnipeItAsset extends Model
             ->where(fn ($q) => $q->where('snipe_it_assets.present', true)->orWhereNotNull('snipe_it_assets.device_id')->orWhereNotNull('snipe_it_assets.ip_address_id'));
         match ($view) {
             'linked' => $query->whereNotNull('snipe_it_assets.device_id'),
-            // A manually removed documentation stays an IPAM asset: it is not a new asset to confirm.
-            'ipam' => $query->whereNull('snipe_it_assets.device_id')
-                ->where(fn ($q) => $q->whereNotNull('snipe_it_assets.ip_address_id')->orWhereNotNull('snipe_it_assets.removed_address')),
-            default => $query->whereNull('snipe_it_assets.ip_address_id')->whereNull('snipe_it_assets.removed_address')->whereNull('snipe_it_assets.device_id'),
+            'ipam' => $query->whereNull('snipe_it_assets.device_id')->whereNotNull('snipe_it_assets.ip_address_id'),
+            default => $query->whereNull('snipe_it_assets.ip_address_id')->whereNull('snipe_it_assets.device_id'),
         };
     }
 
@@ -46,7 +43,7 @@ class SnipeItAsset extends Model
 
     protected function casts(): array
     {
-        return ['snapshot' => 'array', 'present' => 'boolean', 'needs_confirmation' => 'boolean', 'removed_address' => 'integer'];
+        return ['snapshot' => 'array', 'present' => 'boolean', 'needs_confirmation' => 'boolean'];
     }
 
     public function sync(): BelongsTo
@@ -83,22 +80,6 @@ class SnipeItAsset extends Model
             'present' => $this->present,
             'active' => $this->sync->isActive() && ! $this->sync->error && $this->state !== 'excluded',
             'synced_at' => $this->sync->synced_at?->toISOString(),
-            'asset_id' => $this->id,
-            'removed' => $this->removed_address !== null,
         ];
-    }
-
-    /** Assets whose documentation was manually removed at these subnet addresses, keyed by address. */
-    public static function removedIn(Subnet $subnet, array $addresses): Collection
-    {
-        if ($addresses === []) {
-            return new Collection;
-        }
-
-        // Same site scope as the sync: client assets cover the company, linked devices only their own site.
-        return static::whereIn('removed_address', $addresses)->whereNull('ip_address_id')->where('present', true)->where('state', '!=', 'excluded')
-            ->whereHas('sync', fn ($q) => $q->where('company_id', Site::whereKey($subnet->site_id)->value('company_id')))
-            ->where(fn ($q) => $q->whereNull('device_id')->orWhereHas('device', fn ($q) => $q->where('site_id', $subnet->site_id)))
-            ->with('sync.connection')->get()->keyBy('removed_address');
     }
 }

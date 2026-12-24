@@ -122,16 +122,19 @@ class IpamEvidence
     /** Explicit deletion by the technician, from the IP or the device detail alike. */
     public static function remove(IpAddress $ip): string
     {
-        // Removing the documentation is not excluding the asset: only this address is no longer recreated by Snipe-IT.
-        SnipeItAsset::where('ip_address_id', $ip->id)->update(['removed_address' => $ip->address]);
+        // Snipe-IT wins: an asset that still declares the address documents it again at its next sync.
+        $declared = SnipeItAsset::where('ip_address_id', $ip->id)->where('present', true)->where('state', '!=', 'excluded')->exists();
         $ip->delete();
 
-        return self::releaseMessage($ip->subnet, $ip->address);
+        return self::releaseMessage($ip->subnet, $ip->address, $declared);
     }
 
     /** Truthful feedback after an explicit deletion: integrations are never modified by NetVibe. */
-    public static function releaseMessage(Subnet $subnet, int $address): string
+    public static function releaseMessage(Subnet $subnet, int $address, bool $declaredBySnipeIt = false): string
     {
+        if ($declaredBySnipeIt) {
+            return 'Documentazione rimossa. Snipe-IT dichiara ancora questo indirizzo: sarà documentato di nuovo alla prossima sincronizzazione.';
+        }
         if (MikrotikSource::blocking($subnet->site_id)->where('address', $address)->exists()
             || UnifiObservation::blocking($subnet->site_id)->where('address', $address)->exists()) {
             return 'Documentazione rimossa. L’indirizzo è ancora rilevato dalle integrazioni e può essere documentato di nuovo alla prossima sincronizzazione.';

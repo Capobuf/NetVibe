@@ -31,6 +31,16 @@ class GoogleDriveTest extends TestCase
         $this->assertDatabaseCount('google_drive_settings', 0);
     }
 
+    public function test_the_return_page_after_the_google_consent_stays_inside_the_application(): void
+    {
+        $this->sync();
+        $this->actingAs(User::factory()->create(['is_superadmin' => true]));
+
+        $this->get(route('administration.integrations.google-drive.connect'), ['Referer' => 'https://esterno.example/pagina']);
+
+        $this->assertSame('/pagina', session('google-drive.return'));
+    }
+
     public function test_sync_creates_a_native_sheet_then_overwrites_the_same_file_and_recreates_it_when_trashed(): void
     {
         $this->freezeTime();

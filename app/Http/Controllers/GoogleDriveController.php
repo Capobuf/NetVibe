@@ -87,7 +87,8 @@ class GoogleDriveController extends Controller
             return $this->toast('error', 'Configura prima il progetto Google.');
         }
         $state = Str::random(40);
-        $request->session()->put('google-drive', ['state' => $state, 'return' => url()->previous()]);
+        // Only the path: the Referer header is not trusted to name another site to return to.
+        $request->session()->put('google-drive', ['state' => $state, 'return' => url()->previousPath()]);
 
         return Inertia::location($this->drive->authorizationUrl($state));
     }

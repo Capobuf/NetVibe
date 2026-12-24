@@ -175,8 +175,9 @@ type LayoutData = {
     crop: FloorCrop | null;
     scale: number | null;
 };
-/** What Copy or Cut put aside; module state, so it survives moving to another floor. */
+/** What Copy or Cut put aside; module state, so it survives moving to another floor of the same site. */
 type FloorClipboard = {
+    siteId: number;
     mode: 'copy' | 'cut';
     key: string;
     item: FloorItem;
@@ -502,7 +503,9 @@ function FloorEditor({
     const contextPoint = useRef<Point>({ x: 0.5, y: 0.5 });
     // The footprint asked for before the floor had a scale, drawn once the scale is set.
     const pendingFootprint = useRef<string | null>(null);
-    const [pasteable, setPasteable] = useState(clipboard);
+    const [pasteable, setPasteable] = useState(
+        clipboard?.siteId === site.id ? clipboard : null,
+    );
     // Devices are stored as soon as they are created: discarding the edit asks whether to keep them.
     const [created, setCreated] = useState<{ id: number; name: string }[]>([]);
     const [removing, setRemoving] = useState(false);
@@ -787,6 +790,7 @@ function FloorEditor({
         const item = itemOf(key);
         if (!entry?.device?.model_id || !item) return;
         clipboard = {
+            siteId: site.id,
             mode: 'copy',
             key,
             item,
@@ -800,6 +804,7 @@ function FloorEditor({
         const item = itemOf(key);
         if (!entry || !item || item.locked || processing) return;
         clipboard = {
+            siteId: site.id,
             mode: 'cut',
             key,
             item,
@@ -810,7 +815,8 @@ function FloorEditor({
         remove(key);
     }
     function paste(point: Point) {
-        const source = clipboard;
+        // Elements of another site cannot be placed here: its clipboard is ignored.
+        const source = clipboard?.siteId === site.id ? clipboard : null;
         if (!source || processing) return;
         setEditing(true);
         if (source.mode === 'cut') {

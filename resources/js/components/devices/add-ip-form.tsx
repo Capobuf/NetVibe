@@ -4,7 +4,7 @@ import { Form, WhenVisible } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import { Plus } from 'lucide-react';
 import IpAddressForm from '@/components/networks/ip-address-form';
-import { ipv4Number, ipv4RangeSummary } from '@/lib/ipv4';
+import { ipv4IsHost, ipv4Number } from '@/lib/ipv4';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
@@ -85,9 +85,7 @@ export function AddIpForm({
         ipv4Number(query) !== null &&
         !ips.some((ip) => ip.ip === query);
     const matchingSubnets = canCreate
-        ? subnets.filter(
-              (item) => ipv4RangeSummary(item.cidr, query, query) !== null,
-          )
+        ? subnets.filter((item) => ipv4IsHost(item.cidr, query))
         : [];
     function backToSearch() {
         setCreating(false);

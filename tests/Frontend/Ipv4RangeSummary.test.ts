@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ipv4RangeSummary } from '../../resources/js/lib/ipv4.ts';
+import { ipv4IsHost, ipv4RangeSummary } from '../../resources/js/lib/ipv4.ts';
 
 test('range preview counts inclusive addresses and locates them within the subnet', () => {
     assert.deepEqual(
@@ -38,5 +38,21 @@ test('range preview counts inclusive addresses and locates them within the subne
         ['9.255.255.255', '10.0.0.150'],
     ]) {
         assert.equal(ipv4RangeSummary('10.0.0.0/24', start, end), null);
+    }
+});
+
+test('usable hosts leave out network and broadcast only where the subnet has them', () => {
+    for (const [cidr, ip, usable] of [
+        ['192.168.1.0/24', '192.168.1.0', false],
+        ['192.168.1.0/24', '192.168.1.1', true],
+        ['192.168.1.0/24', '192.168.1.254', true],
+        ['192.168.1.0/24', '192.168.1.255', false],
+        ['192.168.1.0/24', '192.168.2.1', false],
+        ['10.0.0.0/31', '10.0.0.0', true],
+        ['10.0.0.0/31', '10.0.0.1', true],
+        ['10.0.0.7/32', '10.0.0.7', true],
+        ['10.0.0.0/24', '10.0.0.', false],
+    ] as const) {
+        assert.equal(ipv4IsHost(cidr, ip), usable, `${ip} in ${cidr}`);
     }
 });

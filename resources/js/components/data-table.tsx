@@ -78,10 +78,8 @@ export function DataTable<
     const [sort, setSort] = useState<TableSort<Column>>(defaultSort);
     const [selectedIds, setSelectedIds] = useState<Row['id'][]>([]);
     const { columns, setColumns, separators, setSeparators } =
-        useTablePreferences(name, defaults);
-    const availableColumns = columns.filter(
-        (c) => !hiddenColumns.includes(c.id),
-    );
+        useTablePreferences(name, defaults, false, hiddenColumns);
+    const availableColumns = [...columns];
     if (availableColumns.length && !availableColumns.some((c) => c.visible)) {
         availableColumns[0] = { ...availableColumns[0], visible: true };
     }
@@ -236,18 +234,7 @@ export function DataTable<
                                     ) : null}
                                     <TableColumns
                                         columns={availableColumns}
-                                        onChange={(next) => {
-                                            let index = 0;
-                                            setColumns(
-                                                columns.map((column) =>
-                                                    hiddenColumns.includes(
-                                                        column.id,
-                                                    )
-                                                        ? column
-                                                        : next[index++],
-                                                ),
-                                            );
-                                        }}
+                                        onChange={setColumns}
                                         separators={separators}
                                         onSeparatorsChange={setSeparators}
                                     />

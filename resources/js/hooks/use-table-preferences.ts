@@ -11,6 +11,8 @@ export function useTablePreferences<Id extends string>(
     table: string,
     defaultColumns: TableColumn<Id>[],
     defaultSeparators = false,
+    // Columns the current data makes pointless: out of the table and its selector, keeping their saved choice and place.
+    hiddenColumns: Id[] = [],
 ) {
     const { auth } = usePage().props;
     const key = `netvibe:tables:v1:${auth.user.id}:${table}`;
@@ -49,7 +51,19 @@ export function useTablePreferences<Id extends string>(
 
     return {
         ...preferences,
-        setColumns: (columns: TableColumn<Id>[]) => update({ columns }),
+        columns: preferences.columns.filter(
+            (column) => !hiddenColumns.includes(column.id),
+        ),
+        setColumns: (columns: TableColumn<Id>[]) => {
+            let index = 0;
+            update({
+                columns: preferences.columns.map((column) =>
+                    hiddenColumns.includes(column.id)
+                        ? column
+                        : columns[index++],
+                ),
+            });
+        },
         setSeparators: (separators: boolean) => update({ separators }),
     };
 }

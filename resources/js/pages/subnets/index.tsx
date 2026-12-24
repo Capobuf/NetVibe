@@ -98,13 +98,22 @@ function SubnetList({
     const hasVlans = subnets.some((subnet) => subnet.vlan_id !== null);
     const canFilter = vlanIds.size > 1;
     const { columns, setColumns, separators, setSeparators } =
-        useTablePreferences<SubnetColumn>('subnets', [
-            { id: 'cidr', label: 'Subnet', visible: true },
-            { id: 'vlan', label: 'VLAN', visible: hasVlans },
-            { id: 'range', label: 'Intervallo utilizzabile', visible: true },
-            { id: 'documented', label: 'IP documentati', visible: true },
-            { id: 'excluded_at', label: 'Data esclusione', visible: false },
-        ]);
+        useTablePreferences<SubnetColumn>(
+            'subnets',
+            [
+                { id: 'cidr', label: 'Subnet', visible: true },
+                { id: 'vlan', label: 'VLAN', visible: true },
+                {
+                    id: 'range',
+                    label: 'Intervallo utilizzabile',
+                    visible: true,
+                },
+                { id: 'documented', label: 'IP documentati', visible: true },
+                { id: 'excluded_at', label: 'Data esclusione', visible: false },
+            ],
+            false,
+            hasVlans ? [] : ['vlan'],
+        );
     const visibleColumns = columns.filter((column) => column.visible);
     const context = useSiteContext(company, site);
     const formContext = {

@@ -8,10 +8,12 @@ use App\Exports\IpamWorkbook;
 use App\Models\GoogleDriveAccount;
 use App\Models\GoogleDriveSetting;
 use App\Models\GoogleDriveSync;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -94,7 +96,7 @@ class GoogleDrive
             throw new GoogleDriveException('Impossibile leggere l’indirizzo dell’account Google.');
         }
         $account = GoogleDriveAccount::updateOrCreate(['email' => Str::lower($email)], ['refresh_token' => $token['refresh_token']]);
-        Cache::put($this->cacheKey($account), $token['access_token'], now()->addSeconds(max(60, (int) ($token['expires_in'] ?? 3600) - 60)));
+        $this->cacheToken($account, $token);
 
         return $account;
     }
@@ -102,11 +104,15 @@ class GoogleDrive
     /** Short-lived access token, also handed to the browser for the folder picker. */
     public function accessToken(GoogleDriveAccount $account): string
     {
-        if ($cached = Cache::get($this->cacheKey($account))) {
-            return $cached;
+        try {
+            if ($cached = Cache::get($this->cacheKey($account))) {
+                return Crypt::decryptString($cached);
+            }
+        } catch (DecryptException) {
+            // A value cached before encryption, or under another key, is simply renewed.
         }
         $token = $this->tokenRequest(['refresh_token' => $account->refresh_token, 'grant_type' => 'refresh_token']);
-        Cache::put($this->cacheKey($account), $token['access_token'], now()->addSeconds(max(60, (int) ($token['expires_in'] ?? 3600) - 60)));
+        $this->cacheToken($account, $token);
 
         return $token['access_token'];
     }
@@ -281,6 +287,12 @@ class GoogleDrive
             $response->status() === 403, $response->status() === 404 => 'Cartella non trovata o non più accessibile: sceglila di nuovo.',
             default => 'Google Drive ha risposto con un errore (HTTP '.$response->status().').',
         });
+    }
+
+    /** The cache may live in the database: the access token is stored encrypted like the refresh token. */
+    private function cacheToken(GoogleDriveAccount $account, array $token): void
+    {
+        Cache::put($this->cacheKey($account), Crypt::encryptString($token['access_token']), now()->addSeconds(max(60, (int) ($token['expires_in'] ?? 3600) - 60)));
     }
 
     private function cacheKey(GoogleDriveAccount $account): string

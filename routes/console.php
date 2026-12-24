@@ -76,8 +76,10 @@ Schedule::command('unifi:sync')->hourly()->withoutOverlapping();
 Artisan::command('google-drive:sync', function (GoogleDrive $drive) {
     $failed = false;
     foreach (GoogleDriveSync::whereNotNull('account_id')->with('company', 'account')->lazyById() as $sync) {
+        // A failed sync is tried again within the shortest interval on offer instead of waiting for its own.
+        $interval = $sync->error ? min(GoogleDriveSync::INTERVALS) : $sync->interval;
         // The command runs every 15 minutes; the margin keeps a sync finished a few seconds late from slipping a whole slot.
-        if ($sync->synced_at && $sync->synced_at->gt(now()->subMinutes($sync->interval)->addMinutes(5))) {
+        if ($sync->synced_at && $sync->synced_at->gt(now()->subMinutes($interval)->addMinutes(5))) {
             continue;
         }
         if ($drive->sync($sync) === null) {

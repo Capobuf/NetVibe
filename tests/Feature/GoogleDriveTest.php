@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Mockery;
 use Tests\TestCase;
 
 class GoogleDriveTest extends TestCase
@@ -114,6 +115,23 @@ class GoogleDriveTest extends TestCase
         $this->assertNull(app(GoogleDrive::class)->sync($sync));
 
         $this->assertSame('Accesso Google revocato o scaduto: collega di nuovo l’account.', $sync->refresh()->error);
+    }
+
+    public function test_the_scheduled_command_retries_a_failed_sync_within_the_hour_instead_of_its_interval(): void
+    {
+        $failed = $this->sync();
+        $weekly = fn (string $company, array $state) => GoogleDriveSync::create([
+            'company_id' => Company::create(['name' => $company])->id, 'account_id' => $failed->account_id,
+            'folder_id' => 'folder', 'folder_name' => 'IPAM', 'interval' => 10080, ...$state,
+        ]);
+        $error = 'Google Drive non raggiungibile: riprova più tardi.';
+        $failed->forceFill(['interval' => 10080, 'synced_at' => now()->subHours(2), 'error' => $error])->saveQuietly();
+        $weekly('Sana', ['synced_at' => now()->subHours(2)]);
+        $weekly('Appena fallita', ['synced_at' => now()->subMinutes(10), 'error' => $error]);
+        $this->mock(GoogleDrive::class)->shouldReceive('sync')->once()
+            ->with(Mockery::on(fn (GoogleDriveSync $sync) => $sync->is($failed)))->andReturn('updated');
+
+        $this->artisan('google-drive:sync')->assertSuccessful();
     }
 
     /** Sheets API as Google answers after a conversion: each sheet at 1000 × 26, with the footer in the cell read. */

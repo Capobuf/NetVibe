@@ -115,7 +115,11 @@ export default function UserIndex({
                 router.get(
                     company ? companyIndex.url(company.id) : index.url(),
                     data,
-                    { preserveState: true, preserveScroll: true, replace: true },
+                    {
+                        preserveState: true,
+                        preserveScroll: true,
+                        replace: true,
+                    },
                 ),
             delay,
         );

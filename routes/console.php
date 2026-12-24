@@ -8,14 +8,9 @@ use App\Support\GoogleDrive;
 use App\Support\MikrotikSync;
 use App\Support\SnipeItSync;
 use App\Support\UnifiSync;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Validation\ValidationException;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
 
 Artisan::command('snipe-it:sync', function (SnipeItSync $synchronizer) {
     $failed = false;

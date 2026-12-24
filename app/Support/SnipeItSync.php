@@ -504,9 +504,10 @@ class SnipeItSync
         $duplicate = $asset->sync->assets()->whereKeyNot($asset->id)->where('present', true)->where('state', '!=', 'excluded')
             ->where(fn ($query) => $query->whereNull('device_id')->orWhereHas('device', fn ($query) => $query->where('site_id', $subnet->site_id)))
             ->where(function ($query) use ($ip, $mac) {
-                $query->where('snapshot->network->ip', $ip);
+                // Indexed columns derived from the snapshot: every asset runs this check at each sync.
+                $query->where('network_ip', $ip);
                 if ($mac !== null) {
-                    $query->orWhere('snapshot->network->mac', $mac);
+                    $query->orWhere('network_mac', $mac);
                 }
             })->exists();
         if ($duplicate) {

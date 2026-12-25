@@ -45,11 +45,7 @@ export default function ManagePasskeys(props: Props) {
 
     return (
         <div className="space-y-6">
-            <Heading
-                variant="small"
-                title="Passkey"
-                description="Gestisci le passkey per accedere senza password"
-            />
+            <Heading variant="small" title="Passkey" />
 
             <div className="overflow-hidden rounded-lg border border-border">
                 {passkeys.length > 0 ? (

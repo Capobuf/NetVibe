@@ -78,7 +78,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
             className="space-y-4 rounded-lg border border-border bg-muted/50 p-4"
         >
             <div className="grid gap-2">
-                <Label htmlFor="passkey-name">Nome della passkey</Label>
+                <Label htmlFor="passkey-name">Nome della passkey *</Label>
                 <Input
                     id="passkey-name"
                     type="text"
@@ -86,20 +86,20 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ad esempio: MacBook Pro, iPhone"
                     className="mt-1 block w-full border-foreground/20"
+                    required
+                    // At least one character that is not a space.
+                    pattern=".*\S.*"
                     autoFocus
                 />
-                <p className="text-xs text-muted-foreground">
-                    Il nome ti aiuta a riconoscere questa passkey.
-                </p>
             </div>
 
             {error && <InputError message={error} />}
 
             <div className="flex gap-2">
-                <Button type="submit" disabled={isLoading || !name.trim()}>
+                <Button type="submit" disabled={isLoading}>
                     {isLoading ? 'Registrazione in corso…' : 'Registra passkey'}
                 </Button>
-                <Button type="button" variant="ghost" onClick={handleCancel}>
+                <Button type="button" variant="outline" onClick={handleCancel}>
                     Annulla
                 </Button>
             </div>

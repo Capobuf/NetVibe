@@ -28,9 +28,11 @@ export default function AuthSimpleLayout({
                             <h1 className="text-2xl font-medium tracking-tight text-balance">
                                 {title}
                             </h1>
-                            <p className="text-center text-sm text-muted-foreground">
-                                {description}
-                            </p>
+                            {description && (
+                                <p className="text-center text-sm text-muted-foreground">
+                                    {description}
+                                </p>
+                            )}
                         </div>
                     </div>
                     {children}

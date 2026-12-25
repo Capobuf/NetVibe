@@ -1,11 +1,12 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Plug } from 'lucide-react';
 import {
     IntegrationHeader,
     IntegrationStatus,
     type IntegrationState,
 } from '@/components/integration-header';
 import { IntegrationTabs } from '@/components/integration-tabs';
+import { ListPageHeader } from '@/components/list-page-header';
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,11 @@ import {
     index as integrations,
     mikrotik as mikrotikIndex,
 } from '@/routes/administration/integrations';
+import { show as companySettings } from '@/routes/companies/settings';
+import {
+    mikrotik as companyMikrotik,
+    show as companyIntegrations,
+} from '@/routes/companies/settings/integrations';
 import {
     integrations as deviceIntegrations,
     show as deviceShow,
@@ -84,9 +90,7 @@ export default function Mikrotik({ company, gateways, candidates }: Props) {
             <Head title={`MikroTik · ${company?.name ?? 'Integrazioni'}`} />
             <div className="flex max-w-5xl flex-col gap-6 p-4 md:p-6">
                 {!company ? (
-                    <h1 className="text-2xl font-medium tracking-tight">
-                        Integrazioni
-                    </h1>
+                    <ListPageHeader title="Integrazioni" icon={Plug} />
                 ) : null}
                 <IntegrationTabs value="mikrotik" company={company}>
                     <IntegrationHeader
@@ -241,7 +245,14 @@ export default function Mikrotik({ company, gateways, candidates }: Props) {
 
 Mikrotik.layout = ({ company }: Props) => ({
     breadcrumbs: company
-        ? []
+        ? [
+              {
+                  title: 'Impostazioni azienda',
+                  href: companySettings(company.id),
+              },
+              { title: 'Integrazioni', href: companyIntegrations(company.id) },
+              { title: 'MikroTik', href: companyMikrotik(company.id) },
+          ]
         : [
               { title: 'Amministrazione', href: administration() },
               { title: 'Integrazioni', href: integrations() },

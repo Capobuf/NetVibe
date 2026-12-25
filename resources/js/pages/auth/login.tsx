@@ -52,7 +52,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="ml-auto text-sm"
+                                            className="ml-auto text-sm font-normal text-muted-foreground hover:text-foreground"
                                             tabIndex={5}
                                         >
                                             Hai dimenticato la password?
@@ -65,7 +65,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -105,5 +104,4 @@ export default function Login({ status, canResetPassword }: Props) {
 
 Login.layout = {
     title: 'Accedi al tuo account',
-    description: 'Inserisci email e password per accedere',
 };

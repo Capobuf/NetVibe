@@ -65,5 +65,4 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
 ForgotPassword.layout = {
     title: 'Password dimenticata',
-    description: 'Inserisci la tua email per ricevere il link di reimpostazione',
 };

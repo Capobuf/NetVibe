@@ -433,7 +433,7 @@ export function PortLinkDialog({
                                                 <FieldLabel
                                                     htmlFor={`${id}-model`}
                                                 >
-                                                    Modello
+                                                    Modello *
                                                 </FieldLabel>
                                                 <ModelPicker
                                                     id={`${id}-model`}
@@ -456,7 +456,7 @@ export function PortLinkDialog({
                                                 <FieldLabel
                                                     htmlFor={`${id}-name`}
                                                 >
-                                                    Nome
+                                                    Nome *
                                                 </FieldLabel>
                                                 <Input
                                                     id={`${id}-name`}
@@ -506,7 +506,6 @@ export function PortLinkDialog({
                                                     processing={
                                                         createProcessing
                                                     }
-                                                    disabled={!model}
                                                 >
                                                     Crea dispositivo
                                                 </SaveButton>
@@ -569,7 +568,7 @@ export function PortLinkDialog({
                                         processing={form.processing}
                                         disabled={creating}
                                     >
-                                        Salva collegamento
+                                        Crea
                                     </SaveButton>
                                 </DialogFooter>
                             </form>
@@ -621,6 +620,7 @@ function ModelPicker({
             <Combobox
                 items={models}
                 value={value}
+                required
                 disabled={disabled}
                 openOnInputClick
                 itemToStringLabel={label}

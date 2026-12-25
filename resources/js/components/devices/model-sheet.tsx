@@ -63,30 +63,47 @@ export function ModelSheet({
             >
                 {model && route ? (
                     <>
-                        <SheetHeader className="gap-2 border-b px-6 py-5 pr-12">
-                            <SheetDescription>
-                                {model.manufacturer.name}
-                            </SheetDescription>
-                            <SheetTitle className="text-xl font-semibold break-words">
-                                {model.name}
-                            </SheetTitle>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {model.model_type ? (
-                                    <Badge variant="secondary">
-                                        {model.model_type.name}
-                                    </Badge>
-                                ) : null}
-                                <Badge variant="outline">
-                                    {model.rack_height_u
-                                        ? `${model.rack_height_u} U`
-                                        : 'Non rackmount'}
-                                </Badge>
-                                {model.shows_in_topology === false ? (
+                        <SheetHeader className="flex-row flex-wrap items-start justify-between gap-4 border-b px-6 py-5 pr-12">
+                            <div className="flex min-w-0 flex-col gap-2">
+                                <SheetDescription>
+                                    {model.manufacturer.name}
+                                </SheetDescription>
+                                <SheetTitle className="text-xl font-semibold break-words">
+                                    {model.name}
+                                </SheetTitle>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {model.model_type ? (
+                                        <Badge variant="secondary">
+                                            {model.model_type.name}
+                                        </Badge>
+                                    ) : null}
                                     <Badge variant="outline">
-                                        Nascosto in topologia
+                                        {model.rack_height_u
+                                            ? `${model.rack_height_u} U`
+                                            : 'Non rackmount'}
                                     </Badge>
-                                ) : null}
+                                    {model.shows_in_topology === false ? (
+                                        <Badge variant="outline">
+                                            Nascosto in topologia
+                                        </Badge>
+                                    ) : null}
+                                </div>
                             </div>
+                            {canManage ? (
+                                <CatalogForm
+                                    title="Modifica modello"
+                                    detail
+                                    types={types}
+                                    item={model}
+                                    manufacturers={manufacturers}
+                                    manufacturerId={model.manufacturer_id}
+                                    action={update.form(route)}
+                                    deletion={destroy.form(route)}
+                                    deletionPreviewUrl={deletionImpact.url(
+                                        route,
+                                    )}
+                                />
+                            ) : null}
                         </SheetHeader>
                         <div className="flex flex-col gap-6 px-6 py-5">
                             {model.panel ? (
@@ -168,18 +185,6 @@ export function ModelSheet({
                         </div>
                         {canManage ? (
                             <SheetFooter className="flex-row flex-wrap justify-end gap-2 border-t px-6 py-4">
-                                <CatalogForm
-                                    title="Modifica modello"
-                                    types={types}
-                                    item={model}
-                                    manufacturers={manufacturers}
-                                    manufacturerId={model.manufacturer_id}
-                                    action={update.form(route)}
-                                    deletion={destroy.form(route)}
-                                    deletionPreviewUrl={deletionImpact.url(
-                                        route,
-                                    )}
-                                />
                                 <Button asChild>
                                     <Link href={edit(route)}>
                                         <PanelsTopLeft data-icon="inline-start" />

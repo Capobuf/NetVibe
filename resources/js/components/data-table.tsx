@@ -1,8 +1,9 @@
 import { ListFilter } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { ClickableRow } from '@/components/clickable-row';
 import { IconButton } from '@/components/icon-button';
 import { TableColumns, type TableColumn } from '@/components/table-columns';
-import { TableSortHead } from '@/components/table-sort-head';
+import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { TableSearch } from '@/components/table-search';
 import { TablePagination } from '@/components/table-pagination';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,7 @@ export function DataTable<
     value,
     render,
     actions,
-    onRowClick: handleRowClick,
+    onRowClick,
     isRowClickable,
     rowOpensDialog = true,
     filters,
@@ -51,6 +52,7 @@ export function DataTable<
     filterKey = '',
     searchLabel = 'Cerca nell’elenco',
     defaultSort = null,
+    server,
 }: {
     name: string;
     rows: Row[];
@@ -73,9 +75,21 @@ export function DataTable<
     filterKey?: string;
     searchLabel?: string;
     defaultSort?: TableSort<Column>;
+    /** The server searches, sorts and pages the list: `rows` is its current page. */
+    server?: {
+        search: string;
+        searchError?: string;
+        onSearch: (search: string) => void;
+        sort: TableSort<Column>;
+        onSort: (sort: TableSort<Column>) => void;
+        /** Null while a single page is enough. */
+        pagination: ComponentProps<typeof TablePagination> | null;
+    };
 }) {
-    const [search, setSearch] = useState('');
-    const [sort, setSort] = useState<TableSort<Column>>(defaultSort);
+    const [localSearch, setLocalSearch] = useState('');
+    const [localSort, setLocalSort] = useState<TableSort<Column>>(defaultSort);
+    const search = server ? server.search : localSearch;
+    const sort = server ? server.sort : localSort;
     const [selectedIds, setSelectedIds] = useState<Row['id'][]>([]);
     const { columns, setColumns, separators, setSeparators } =
         useTablePreferences(name, defaults, false, hiddenColumns);
@@ -84,23 +98,35 @@ export function DataTable<
         availableColumns[0] = { ...availableColumns[0], visible: true };
     }
     const visible = availableColumns.filter((c) => c.visible);
-    const filtered = rows.filter((row) =>
-        defaults
-            .map((c) => value(row, c.id))
-            .join(' ')
-            .toLocaleLowerCase()
-            .includes(search.trim().toLocaleLowerCase()),
+    const filtered = server
+        ? rows
+        : rows.filter((row) =>
+              defaults
+                  .map((c) => value(row, c.id))
+                  .join(' ')
+                  .toLocaleLowerCase()
+                  .includes(search.trim().toLocaleLowerCase()),
+          );
+    const sorted = server
+        ? rows
+        : sortTableRows(filtered, sort ?? defaultSort, value);
+    const local = useTablePagination(
+        sorted,
+        JSON.stringify([search, sort, filterKey]),
     );
-    const sorted = sortTableRows(filtered, sort ?? defaultSort, value);
-    const {
-        pageRows,
-        page,
-        pageCount,
-        pageSize,
-        needsPagination,
-        setPage,
-        setPageSize,
-    } = useTablePagination(sorted, JSON.stringify([search, sort, filterKey]));
+    const pageRows = server ? rows : local.pageRows;
+    const pagination = server
+        ? server.pagination
+        : local.needsPagination
+          ? {
+                summary: `${pageRows.length}/${sorted.length}`,
+                page: local.page,
+                pageCount: local.pageCount,
+                pageSize: local.pageSize,
+                onPageChange: local.setPage,
+                onPageSizeChange: local.setPageSize,
+            }
+          : null;
     const isList = variant === 'list';
     const selected = filtered.filter((row) => selectedIds.includes(row.id));
     const allSelected =
@@ -109,7 +135,7 @@ export function DataTable<
         setSelectedIds([]);
     }
     function changeSearch(value: string) {
-        setSearch(value);
+        (server?.onSearch ?? setLocalSearch)(value);
         clearSelection();
     }
     return (
@@ -127,6 +153,9 @@ export function DataTable<
                     onChange={changeSearch}
                     total={total}
                     label={searchLabel}
+                    // Same limit as the server validation.
+                    maxLength={server && 255}
+                    error={server?.searchError}
                 />
                 {tabs ? (
                     <div className="flex basis-full justify-center sm:basis-auto">
@@ -136,7 +165,10 @@ export function DataTable<
                 {bulkActions && selected.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-2">
                         <span role="status" className="text-sm tabular-nums">
-                            {selected.length} selezionati
+                            {selected.length}{' '}
+                            {selected.length === 1
+                                ? 'selezionato'
+                                : 'selezionati'}
                         </span>
                         {bulkActions(selected, clearSelection)}
                         <Button
@@ -148,18 +180,8 @@ export function DataTable<
                         </Button>
                     </div>
                 ) : null}
-                {!isList ? (
-                    <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                        {sorted.length} risultati
-                    </span>
-                ) : null}
             </div>
-            <div
-                className={cn(
-                    'min-w-0',
-                    !isList && 'overflow-hidden rounded-xl border',
-                )}
-            >
+            <div className="min-w-0">
                 <Table
                     className={cn(
                         separators && '[&_td+td]:border-l [&_th+th]:border-l',
@@ -196,60 +218,56 @@ export function DataTable<
                                     key={column.id}
                                     column={column}
                                     sort={sort}
-                                    onSort={setSort}
+                                    onSort={server?.onSort ?? setLocalSort}
                                 />
                             ))}
-                            <TableHead className="w-16 text-right">
-                                <div className="flex items-center justify-end gap-1">
-                                    {headerActions}
-                                    {filters ? (
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                                <IconButton
-                                                    label={
-                                                        activeFilters
-                                                            ? `Filtri, ${activeFilters} attivi`
-                                                            : 'Filtri'
-                                                    }
-                                                    className="relative"
-                                                >
-                                                    <ListFilter />
-                                                    {activeFilters ? (
-                                                        <span
-                                                            aria-hidden
-                                                            className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground tabular-nums"
-                                                        >
-                                                            {activeFilters}
-                                                        </span>
-                                                    ) : null}
-                                                </IconButton>
-                                            </PopoverTrigger>
-                                            <PopoverContent
-                                                align="end"
-                                                className="flex w-64 flex-col gap-2"
+                            <TableActionsHead>
+                                {headerActions}
+                                {filters ? (
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                            <IconButton
+                                                label={
+                                                    activeFilters
+                                                        ? `Filtri, ${activeFilters} ${activeFilters === 1 ? 'attivo' : 'attivi'}`
+                                                        : 'Filtri'
+                                                }
+                                                className="relative"
                                             >
-                                                {filters}
-                                            </PopoverContent>
-                                        </Popover>
-                                    ) : null}
-                                    <TableColumns
-                                        columns={availableColumns}
-                                        onChange={setColumns}
-                                        separators={separators}
-                                        onSeparatorsChange={setSeparators}
-                                    />
-                                </div>
-                            </TableHead>
+                                                <ListFilter />
+                                                {activeFilters ? (
+                                                    <span
+                                                        aria-hidden
+                                                        className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground tabular-nums"
+                                                    >
+                                                        {activeFilters}
+                                                    </span>
+                                                ) : null}
+                                            </IconButton>
+                                        </PopoverTrigger>
+                                        <PopoverContent
+                                            align="end"
+                                            className="flex w-64 flex-col gap-2"
+                                        >
+                                            {filters}
+                                        </PopoverContent>
+                                    </Popover>
+                                ) : null}
+                                <TableColumns
+                                    columns={availableColumns}
+                                    onChange={setColumns}
+                                    separators={separators}
+                                    onSeparatorsChange={setSeparators}
+                                />
+                            </TableActionsHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {pageRows.map((row) => {
-                            const onRowClick =
-                                isRowClickable?.(row) === false
-                                    ? undefined
-                                    : handleRowClick;
+                            const clickable =
+                                onRowClick && isRowClickable?.(row) !== false;
                             return (
-                                <TableRow
+                                <ClickableRow
                                     key={row.id}
                                     data-state={
                                         bulkActions &&
@@ -258,60 +276,26 @@ export function DataTable<
                                             : undefined
                                     }
                                     id={
-                                        onRowClick
+                                        clickable
                                             ? `row-${name}-${row.id}`
                                             : undefined
                                     }
-                                    tabIndex={onRowClick ? 0 : undefined}
-                                    aria-haspopup={
-                                        onRowClick && rowOpensDialog
-                                            ? 'dialog'
+                                    onOpen={
+                                        clickable
+                                            ? () => onRowClick(row)
                                             : undefined
                                     }
-                                    className={cn(
-                                        isList &&
-                                            'even:bg-muted/20 focus-within:bg-muted/40',
-                                        onRowClick &&
-                                            'cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                                    )}
-                                    onKeyDown={
-                                        onRowClick
-                                            ? (event) => {
-                                                  if (
-                                                      event.target ===
-                                                          event.currentTarget &&
-                                                      (event.key === 'Enter' ||
-                                                          event.key === ' ')
-                                                  ) {
-                                                      event.preventDefault();
-                                                      onRowClick(row);
-                                                  }
-                                              }
-                                            : undefined
-                                    }
-                                    onClick={
-                                        onRowClick
-                                            ? (event) => {
-                                                  if (
-                                                      event.currentTarget.contains(
-                                                          event.target as Node,
-                                                      ) &&
-                                                      window.getSelection()
-                                                          ?.isCollapsed !==
-                                                          false &&
-                                                      !(
-                                                          event.target as HTMLElement
-                                                      ).closest(
-                                                          'a,button,input,select,textarea,[role="button"]',
-                                                      )
-                                                  )
-                                                      onRowClick(row);
-                                              }
-                                            : undefined
-                                    }
+                                    opensDialog={rowOpensDialog}
+                                    className="even:bg-muted/20 focus-within:bg-muted/40"
                                 >
                                     {bulkActions ? (
-                                        <TableCell>
+                                        <TableCell
+                                            // Missing the checkbox by a few pixels must not open the row.
+                                            className="cursor-default"
+                                            onClick={(event) =>
+                                                event.stopPropagation()
+                                            }
+                                        >
                                             <Checkbox
                                                 aria-label={`Seleziona ${value(row, defaults[0].id)}`}
                                                 checked={selectedIds.includes(
@@ -358,7 +342,7 @@ export function DataTable<
                                             {actions?.(row)}
                                         </div>
                                     </TableCell>
-                                </TableRow>
+                                </ClickableRow>
                             );
                         })}
                         {!sorted.length && (
@@ -393,20 +377,21 @@ export function DataTable<
                     </TableBody>
                 </Table>
             </div>
-            {needsPagination ? (
-                <TablePagination
-                    summary={`${pageRows.length}/${sorted.length}`}
-                    page={page}
-                    pageCount={pageCount}
-                    pageSize={pageSize}
-                    onPageChange={setPage}
-                    onPageSizeChange={setPageSize}
-                />
-            ) : isList ? (
-                <p role="status" className="sr-only">
-                    {sorted.length} risultati
+            {pagination ? (
+                <TablePagination {...pagination} />
+            ) : (
+                <p
+                    role="status"
+                    className={
+                        isList
+                            ? 'sr-only'
+                            : 'text-sm text-muted-foreground tabular-nums'
+                    }
+                >
+                    {sorted.length}{' '}
+                    {sorted.length === 1 ? 'risultato' : 'risultati'}
                 </p>
-            ) : null}
+            )}
         </div>
     );
 }

@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { History } from 'lucide-react';
 import { useState } from 'react';
+import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
@@ -16,7 +17,6 @@ import {
     PopoverTitle,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/companies/settings/integrations/retention';
 
 /**
@@ -67,15 +67,12 @@ export function ObservationRetention({
                 >
                     <Field data-invalid={Boolean(form.errors.observation_retention_days)}>
                         <FieldLabel htmlFor="observation-retention-days">
-                            Libera gli IP non più rilevati dopo
+                            Libera gli IP non più rilevati dopo *
                         </FieldLabel>
                         <InputGroup>
                             <InputGroupInput
                                 id="observation-retention-days"
-                                type="number"
                                 inputMode="numeric"
-                                min={1}
-                                max={365}
                                 required
                                 value={form.data.observation_retention_days}
                                 aria-invalid={Boolean(
@@ -96,15 +93,11 @@ export function ObservationRetention({
                             {form.errors.observation_retention_days}
                         </FieldError>
                     </Field>
-                    <Button
-                        type="submit"
+                    <SaveButton
                         size="sm"
                         className="self-end"
-                        disabled={form.processing}
-                    >
-                        {form.processing ? <Spinner /> : null}
-                        Salva
-                    </Button>
+                        processing={form.processing}
+                    />
                 </form>
             </PopoverContent>
         </Popover>

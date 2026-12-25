@@ -1,4 +1,4 @@
-import { CopyValue } from '@/components/copy-value';
+import { CopyCell, CopyValue } from '@/components/copy-value';
 import { Button } from '@/components/ui/button';
 import {
     Popover,
@@ -14,10 +14,12 @@ export function DeviceIps({
     ips,
     name,
     className,
+    inTable = false,
 }: {
     ips: string[];
     name: string;
     className?: string;
+    inTable?: boolean;
 }) {
     return (
         <div
@@ -26,10 +28,14 @@ export function DeviceIps({
                 className,
             )}
         >
-            <CopyValue
-                value={ips[0]}
-                className="-ml-2 whitespace-nowrap tabular-nums"
-            />
+            {inTable ? (
+                <CopyCell value={ips[0]} />
+            ) : (
+                <CopyValue
+                    value={ips[0]}
+                    className="-ml-2 whitespace-nowrap tabular-nums"
+                />
+            )}
             {ips.length > 1 ? (
                 <Popover>
                     <PopoverTrigger asChild>

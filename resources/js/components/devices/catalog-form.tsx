@@ -1,3 +1,4 @@
+import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
@@ -72,8 +73,11 @@ export function CatalogForm({
     onOpenChange,
     initialName = '',
     onCreated,
+    detail = false,
 }: {
     title: string;
+    /** In the item's own page or panel «Modifica» has its text; in a table row only the icon. */
+    detail?: boolean;
     kind?: 'model' | 'manufacturer' | 'type';
     item?: {
         id: number;
@@ -133,7 +137,9 @@ export function CatalogForm({
         <Dialog open={open} onOpenChange={setOpen}>
             {controlledOpen === undefined && (
                 <DialogTrigger asChild>
-                    {item ? (
+                    {item && detail ? (
+                        <EditButton aria-label={`Modifica ${item.name}`} />
+                    ) : item ? (
                         <IconButton label={`Modifica ${item.name}`}>
                             <Pencil />
                         </IconButton>
@@ -218,7 +224,7 @@ export function CatalogForm({
                                         <FieldLabel
                                             htmlFor={`${id}-manufacturer`}
                                         >
-                                            Produttore
+                                            Produttore *
                                         </FieldLabel>
                                         <CatalogCombobox
                                             id={`${id}-manufacturer`}
@@ -242,7 +248,7 @@ export function CatalogForm({
                                 )}
                                 <Field data-invalid={!!errors.name}>
                                     <FieldLabel htmlFor={`${id}-name`}>
-                                        {types ? 'Modello' : 'Nome'}
+                                        {types ? 'Modello *' : 'Nome *'}
                                     </FieldLabel>
                                     <Input
                                         id={`${id}-name`}
@@ -313,15 +319,12 @@ export function CatalogForm({
                                         <FieldLabel
                                             htmlFor={`${id}-rack-height`}
                                         >
-                                            Altezza (U, facoltativa)
+                                            Altezza (U)
                                         </FieldLabel>
                                         <Input
                                             id={`${id}-rack-height`}
                                             name="rack_height_u"
-                                            type="number"
-                                            min={1}
-                                            max={100}
-                                            step={1}
+                                            inputMode="numeric"
                                             defaultValue={
                                                 item?.rack_height_u ?? ''
                                             }
@@ -425,8 +428,10 @@ export function CatalogForm({
                                     </DialogClose>
                                     <SaveButton
                                         processing={processing}
-                                        disabled={creating || !formAction}
-                                    />
+                                        disabled={creating}
+                                    >
+                                        {item ? 'Salva' : 'Crea'}
+                                    </SaveButton>
                                 </DialogFooter>
                             </FieldGroup>
                         )}

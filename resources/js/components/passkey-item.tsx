@@ -75,7 +75,7 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                     </DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>
-                            <Button variant="secondary">Annulla</Button>
+                            <Button variant="outline">Annulla</Button>
                         </DialogClose>
                         <Button
                             variant="destructive"

@@ -518,7 +518,7 @@ function MikrotikPanel({ connection, ...route }: Props) {
                     <DialogTitle>
                         {connection
                             ? 'Impostazioni connessione'
-                            : 'Configura connessione MikroTik'}
+                            : 'Configura connessione'}
                     </DialogTitle>
                 </DialogHeader>
                 <form
@@ -550,7 +550,7 @@ function MikrotikPanel({ connection, ...route }: Props) {
                     <FieldGroup>
                         <Field data-invalid={!!form.errors.server_url}>
                             <FieldLabel htmlFor="mikrotik-url">
-                                IP o hostname
+                                IP o hostname *
                             </FieldLabel>
                             <Input
                                 id="mikrotik-url"
@@ -585,15 +585,11 @@ function MikrotikPanel({ connection, ...route }: Props) {
                         </Field>
                         <Field data-invalid={!!form.errors.port}>
                             <FieldLabel htmlFor="mikrotik-port">
-                                Porta
+                                Porta *
                             </FieldLabel>
                             <Input
                                 id="mikrotik-port"
-                                type="number"
                                 inputMode="numeric"
-                                min={1}
-                                max={65535}
-                                step={1}
                                 required
                                 value={form.data.port}
                                 disabled={busy}
@@ -631,7 +627,7 @@ function MikrotikPanel({ connection, ...route }: Props) {
                         />
                         <Field data-invalid={!!form.errors.username}>
                             <FieldLabel htmlFor="mikrotik-username">
-                                Username
+                                Username *
                             </FieldLabel>
                             <Input
                                 id="mikrotik-username"
@@ -658,7 +654,7 @@ function MikrotikPanel({ connection, ...route }: Props) {
                         <Field data-invalid={!!form.errors.password}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <FieldLabel htmlFor="mikrotik-password">
-                                    Password
+                                    {connection ? 'Password' : 'Password *'}
                                 </FieldLabel>
                                 {connection?.has_password ? (
                                     <Badge variant="secondary">

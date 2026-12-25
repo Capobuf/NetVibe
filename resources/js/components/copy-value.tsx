@@ -1,4 +1,6 @@
+import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
+import { IconButton } from '@/components/icon-button';
 import { Button } from '@/components/ui/button';
 import {
     Tooltip,
@@ -8,16 +10,15 @@ import {
 import { useClipboard } from '@/hooks/use-clipboard';
 import { cn } from '@/lib/utils';
 
-export function CopyValue({
-    value,
-    className,
-}: {
+type Props = {
     value: string;
     className?: string;
-}) {
+};
+
+function useCopyValue(value: string) {
     const [, copy] = useClipboard();
 
-    async function copyValue() {
+    return async () => {
         if (await copy(value)) {
             toast.success('Valore copiato.');
         } else {
@@ -25,7 +26,11 @@ export function CopyValue({
                 'Copia non riuscita. Seleziona il valore e copialo manualmente.',
             );
         }
-    }
+    };
+}
+
+export function CopyValue({ value, className }: Props) {
+    const copyValue = useCopyValue(value);
 
     return (
         <Tooltip>
@@ -49,5 +54,24 @@ export function CopyValue({
             </TooltipTrigger>
             <TooltipContent>Copia valore</TooltipContent>
         </Tooltip>
+    );
+}
+
+/** Table cell value with its own copy icon: there a click on the value belongs to the row. */
+export function CopyCell({ value, className }: Props) {
+    const copyValue = useCopyValue(value);
+
+    return (
+        <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap">
+            <span className={cn('min-w-0 truncate', className)}>{value}</span>
+            <IconButton
+                label={`Copia ${value}`}
+                variant="ghost"
+                className="-my-1 size-7 text-muted-foreground opacity-0 focus-visible:opacity-100 in-[td:hover]:opacity-100 pointer-coarse:opacity-100"
+                onClick={() => void copyValue()}
+            >
+                <Copy />
+            </IconButton>
+        </span>
     );
 }

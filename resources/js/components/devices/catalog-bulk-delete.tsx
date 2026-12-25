@@ -38,7 +38,6 @@ export function CatalogBulkDelete({
                 </DialogHeader>
                 <DeletionConfirmation
                     action={action}
-                    cancelLabel="Annulla"
                     submitLabel="Elimina selezionati"
                     onCancel={() => setOpen(false)}
                     onSuccess={() => {

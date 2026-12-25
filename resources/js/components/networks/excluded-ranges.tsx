@@ -107,7 +107,7 @@ export default function ExcludedRanges({
                 <DialogTrigger asChild>
                     <Button variant="outline">
                         <SlidersHorizontal data-icon="inline-start" />
-                        Esclusioni
+                        Intervalli esclusi
                         <Badge variant="secondary" className="tabular-nums">
                             {excludedRanges.length}
                         </Badge>
@@ -123,7 +123,7 @@ export default function ExcludedRanges({
                         {mode === 'list'
                             ? 'Intervalli esclusi'
                             : mode === 'add'
-                              ? 'Escludi un intervallo'
+                              ? 'Aggiungi intervallo'
                               : mode === 'edit'
                                 ? 'Modifica intervallo'
                                 : 'Rimuovi esclusione'}
@@ -260,7 +260,7 @@ export default function ExcludedRanges({
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor={`${id}-start`}>
-                                            Da IPv4
+                                            Da IPv4 *
                                         </Label>
                                         <Input
                                             id={`${id}-start`}
@@ -285,7 +285,7 @@ export default function ExcludedRanges({
                                     </div>
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor={`${id}-end`}>
-                                            A IPv4
+                                            A IPv4 *
                                         </Label>
                                         <Input
                                             id={`${id}-end`}
@@ -417,9 +417,7 @@ export default function ExcludedRanges({
                                         </Button>
                                     ) : (
                                         <SaveButton processing={processing}>
-                                            {mode === 'add'
-                                                ? 'Escludi intervallo'
-                                                : 'Salva modifiche'}
+                                            {mode === 'add' ? 'Crea' : 'Salva'}
                                         </SaveButton>
                                     )}
                                 </DialogFooter>

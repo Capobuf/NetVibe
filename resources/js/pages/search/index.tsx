@@ -7,7 +7,6 @@ import { DeviceAssociation } from '@/components/devices/device-association';
 import type { DeviceInterface } from '@/types/device';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    ArrowRight,
     Building2,
     ChevronDown,
     ChevronRight,
@@ -16,16 +15,17 @@ import {
     Search,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { ClickableRow } from '@/components/clickable-row';
 import { DataTable } from '@/components/data-table';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { type TableColumn } from '@/components/table-columns';
 import TextLink from '@/components/text-link';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cableTypes } from '@/lib/rack-cabling';
 import { TableColumns } from '@/components/table-columns';
-import { TableSortHead } from '@/components/table-sort-head';
-import { Card, CardContent } from '@/components/ui/card';
+import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { TablePagination } from '@/components/table-pagination';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,7 +47,6 @@ import {
     Table,
     TableBody,
     TableCell,
-    TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
@@ -55,7 +54,6 @@ import { useTablePreferences } from '@/hooks/use-table-preferences';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/companies/sites/subnets';
 import { index } from '@/routes/companies/sites/search';
-import { show as companyShow } from '@/routes/companies';
 import type { Company, Site } from '@/types/company';
 
 const groupLabels = {
@@ -211,21 +209,19 @@ export default function SearchIndex({
         <>
             <Head title={`Ricerca · ${company.name}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
-                <header className="flex flex-col gap-2">
-                    <h1 className="text-2xl font-medium tracking-tight text-balance">
-                        Ricerca
-                    </h1>
-                    {query.search ? (
-                        <p
-                            role="status"
-                            className="text-sm break-words text-muted-foreground tabular-nums"
-                        >
-                            {total.toLocaleString('it-IT')}{' '}
-                            {total === 1 ? 'risultato' : 'risultati'} per «
-                            {query.search}»
-                        </p>
-                    ) : null}
-                </header>
+                <ListPageHeader
+                    title="Ricerca"
+                    icon={Search}
+                    description={
+                        query.search ? (
+                            <p role="status" className="tabular-nums">
+                                {total.toLocaleString('it-IT')}{' '}
+                                {total === 1 ? 'risultato' : 'risultati'} per «
+                                {query.search}»
+                            </p>
+                        ) : null
+                    }
+                />
                 {activeTab ? (
                     <Tabs
                         value={activeTab}
@@ -394,14 +390,14 @@ export default function SearchIndex({
                             />
                         </TabsContent>
                         <TabsContent value="ip">
-                            <Card className="gap-0 overflow-hidden py-0">
-                                <CardContent className="px-0">
+                            <div className="flex min-w-0 flex-col">
+                                <div className="min-w-0">
                                     <Table
                                         aria-label="Risultati della ricerca nell’azienda"
                                         data-separators={separators}
                                         className="data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
                                     >
-                                        <TableHeader className="bg-muted/50">
+                                        <TableHeader>
                                             <TableRow>
                                                 {visibleColumns.map(
                                                     (column) => (
@@ -430,81 +426,75 @@ export default function SearchIndex({
                                                         />
                                                     ),
                                                 )}
-                                                <TableHead className="w-24 text-right">
-                                                    <div className="flex items-center justify-end gap-1">
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger
-                                                                asChild
+                                                <TableActionsHead>
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger
+                                                            asChild
+                                                        >
+                                                            <IconButton
+                                                                label={`Raggruppamento: ${groupLabels[query.group]}`}
+                                                                variant={
+                                                                    query.group ===
+                                                                    'none'
+                                                                        ? 'ghost'
+                                                                        : 'secondary'
+                                                                }
                                                             >
-                                                                <IconButton
-                                                                    label={`Raggruppamento: ${groupLabels[query.group]}`}
-                                                                    variant={
-                                                                        query.group ===
-                                                                        'none'
-                                                                            ? 'ghost'
-                                                                            : 'secondary'
+                                                                <ListTree />
+                                                            </IconButton>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuGroup>
+                                                                <DropdownMenuLabel>
+                                                                    Raggruppa
+                                                                    per
+                                                                </DropdownMenuLabel>
+                                                                <DropdownMenuRadioGroup
+                                                                    value={
+                                                                        query.group
+                                                                    }
+                                                                    onValueChange={(
+                                                                        group,
+                                                                    ) =>
+                                                                        visit({
+                                                                            group: group as typeof query.group,
+                                                                        })
                                                                     }
                                                                 >
-                                                                    <ListTree />
-                                                                </IconButton>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuGroup>
-                                                                    <DropdownMenuLabel>
-                                                                        Raggruppa
-                                                                        per
-                                                                    </DropdownMenuLabel>
-                                                                    <DropdownMenuRadioGroup
-                                                                        value={
-                                                                            query.group
-                                                                        }
-                                                                        onValueChange={(
-                                                                            group,
-                                                                        ) =>
-                                                                            visit({
-                                                                                group: group as typeof query.group,
-                                                                            })
-                                                                        }
-                                                                    >
-                                                                        {Object.entries(
-                                                                            groupLabels,
-                                                                        ).map(
-                                                                            ([
-                                                                                value,
-                                                                                label,
-                                                                            ]) => (
-                                                                                <DropdownMenuRadioItem
-                                                                                    key={
-                                                                                        value
-                                                                                    }
-                                                                                    value={
-                                                                                        value
-                                                                                    }
-                                                                                >
-                                                                                    {
-                                                                                        label
-                                                                                    }
-                                                                                </DropdownMenuRadioItem>
-                                                                            ),
-                                                                        )}
-                                                                    </DropdownMenuRadioGroup>
-                                                                </DropdownMenuGroup>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                        <TableColumns
-                                                            columns={columns}
-                                                            onChange={
-                                                                setColumns
-                                                            }
-                                                            separators={
-                                                                separators
-                                                            }
-                                                            onSeparatorsChange={
-                                                                setSeparators
-                                                            }
-                                                        />
-                                                    </div>
-                                                </TableHead>
+                                                                    {Object.entries(
+                                                                        groupLabels,
+                                                                    ).map(
+                                                                        ([
+                                                                            value,
+                                                                            label,
+                                                                        ]) => (
+                                                                            <DropdownMenuRadioItem
+                                                                                key={
+                                                                                    value
+                                                                                }
+                                                                                value={
+                                                                                    value
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    label
+                                                                                }
+                                                                            </DropdownMenuRadioItem>
+                                                                        ),
+                                                                    )}
+                                                                </DropdownMenuRadioGroup>
+                                                            </DropdownMenuGroup>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                    <TableColumns
+                                                        columns={columns}
+                                                        onChange={setColumns}
+                                                        separators={separators}
+                                                        onSeparatorsChange={
+                                                            setSeparators
+                                                        }
+                                                    />
+                                                </TableActionsHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -598,9 +588,14 @@ export default function SearchIndex({
                                                                     </TableCell>
                                                                 </TableRow>
                                                             ) : null}
-                                                            <TableRow
+                                                            <ClickableRow
                                                                 hidden={
                                                                     collapsed
+                                                                }
+                                                                onOpen={() =>
+                                                                    router.visit(
+                                                                        href,
+                                                                    )
                                                                 }
                                                             >
                                                                 {visibleColumns.map(
@@ -714,22 +709,8 @@ export default function SearchIndex({
                                                                         </TableCell>
                                                                     ),
                                                                 )}
-                                                                <TableCell className="text-right">
-                                                                    <IconButton
-                                                                        label={`Apri IP ${result.ip} · ${company.name}${result.site ? ` · ${result.site}` : ''}`}
-                                                                        variant="ghost"
-                                                                        asChild
-                                                                    >
-                                                                        <Link
-                                                                            href={
-                                                                                href
-                                                                            }
-                                                                        >
-                                                                            <ArrowRight />
-                                                                        </Link>
-                                                                    </IconButton>
-                                                                </TableCell>
-                                                            </TableRow>
+                                                                <TableCell />
+                                                            </ClickableRow>
                                                         </Fragment>
                                                     );
                                                 },
@@ -760,7 +741,7 @@ export default function SearchIndex({
                                             ) : null}
                                         </TableBody>
                                     </Table>
-                                </CardContent>
+                                </div>
                                 {results.total > 25 ||
                                 results.last_page > 1 ? (
                                     <TablePagination
@@ -774,7 +755,7 @@ export default function SearchIndex({
                                         }
                                     />
                                 ) : null}
-                            </Card>
+                            </div>
                         </TabsContent>
                     </Tabs>
                 ) : (
@@ -837,7 +818,6 @@ function ResultTable<
 
 SearchIndex.layout = ({ company, site }: { company: Company; site: Site }) => ({
     breadcrumbs: [
-        { title: company.name, href: companyShow(company.id) },
         {
             title: 'Ricerca',
             href: index({ company: company.id, site: site.id }),

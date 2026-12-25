@@ -1,8 +1,9 @@
 import { SaveButton } from '@/components/save-button';
+import { NewItemButton } from '@/components/new-item-button';
 import { RackFloorField } from './rack-floor-field';
 import { Form } from '@inertiajs/react';
 import { useId, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/icon-button';
 import {
@@ -27,10 +28,7 @@ export function RackForm({ company, site }: { company: number; site: number }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button>
-                    <Plus />
-                    Nuovo rack
-                </Button>
+                <NewItemButton aria-label="Nuovo: crea rack" />
             </DialogTrigger>
             <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
@@ -44,7 +42,7 @@ export function RackForm({ company, site }: { company: number; site: number }) {
                     {({ processing, errors }) => (
                         <FieldGroup>
                             <Field data-invalid={!!errors.name}>
-                                <FieldLabel htmlFor={id}>Nome</FieldLabel>
+                                <FieldLabel htmlFor={id}>Nome *</FieldLabel>
                                 <Input
                                     id={id}
                                     name="name"
@@ -71,7 +69,7 @@ export function RackForm({ company, site }: { company: number; site: number }) {
                                     </Button>
                                 </DialogClose>
                                 <SaveButton processing={processing}>
-                                    Crea rack
+                                    Crea
                                 </SaveButton>
                             </DialogFooter>
                         </FieldGroup>

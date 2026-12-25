@@ -1,6 +1,7 @@
 import { SaveButton } from '@/components/save-button';
+import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
@@ -44,10 +45,7 @@ export default function IpStatusForm({ status }: { status?: IpStatus }) {
                         <Pencil />
                     </IconButton>
                 ) : (
-                    <Button>
-                        <Plus data-icon="inline-start" />
-                        Nuovo stato
-                    </Button>
+                    <NewItemButton aria-label="Nuovo: crea stato" />
                 )}
             </DialogTrigger>
             <DialogContent
@@ -60,7 +58,7 @@ export default function IpStatusForm({ status }: { status?: IpStatus }) {
                             ? 'Elimina stato'
                             : status
                               ? 'Rinomina stato'
-                              : 'Nuovo stato IP'}
+                              : 'Nuovo stato'}
                     </DialogTitle>
                 </DialogHeader>
                 <div hidden={deleting}>
@@ -75,7 +73,7 @@ export default function IpStatusForm({ status }: { status?: IpStatus }) {
                         {({ processing, errors }) => (
                             <FieldGroup>
                                 <Field data-invalid={Boolean(errors.name)}>
-                                    <FieldLabel htmlFor={id}>Nome</FieldLabel>
+                                    <FieldLabel htmlFor={id}>Nome *</FieldLabel>
                                     <Input
                                         id={id}
                                         name="name"
@@ -114,7 +112,7 @@ export default function IpStatusForm({ status }: { status?: IpStatus }) {
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        {status ? 'Salva stato' : 'Crea stato'}
+                                        {status ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </FieldGroup>

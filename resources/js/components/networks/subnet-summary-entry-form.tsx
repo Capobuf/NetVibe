@@ -70,7 +70,7 @@ export default function SubnetSummaryEntryForm({
             >
                 <DialogHeader>
                     <DialogTitle>
-                        {entry ? 'Modifica voce' : 'Nuova voce del riepilogo'}
+                        {entry ? 'Modifica voce' : 'Nuova voce'}
                     </DialogTitle>
                 </DialogHeader>
                 <Form
@@ -96,7 +96,7 @@ export default function SubnetSummaryEntryForm({
                                 <FieldGroup className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                                     <Field data-invalid={Boolean(errors.name)}>
                                         <FieldLabel htmlFor={`${id}-name`}>
-                                            Nome
+                                            Nome *
                                         </FieldLabel>
                                         <Input
                                             id={`${id}-name`}
@@ -119,7 +119,7 @@ export default function SubnetSummaryEntryForm({
                                         data-invalid={Boolean(valuesError)}
                                     >
                                         <FieldLabel htmlFor={`${id}-values`}>
-                                            Valori
+                                            Valori *
                                         </FieldLabel>
                                         <Combobox
                                             multiple
@@ -230,7 +230,7 @@ export default function SubnetSummaryEntryForm({
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        Salva voce
+                                        {entry ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </>

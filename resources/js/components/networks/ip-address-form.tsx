@@ -14,7 +14,6 @@ import { Form, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Network,
-    Pencil,
     Plus,
     Server,
     Trash2,
@@ -23,6 +22,7 @@ import {
 import { type ComponentProps, useId, useState } from 'react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
 import { CopyValue } from '@/components/copy-value';
+import { EditButton } from '@/components/edit-button';
 import { DeviceAssociation } from '@/components/devices/device-association';
 import { IpAssignmentFields } from '@/components/devices/ip-assignment-fields';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
@@ -188,12 +188,10 @@ export default function IpAddressForm({
                             Indirizzo
                         </h3>
                         {canEdit && (
-                            <IconButton
-                                label={`Modifica IP ${ipAddress.ip}`}
+                            <EditButton
+                                aria-label={`Modifica IP ${ipAddress.ip}`}
                                 onClick={startEditing}
-                            >
-                                <Pencil />
-                            </IconButton>
+                            />
                         )}
                     </div>
                     <dl className="grid gap-5 text-sm">
@@ -541,7 +539,14 @@ export default function IpAddressForm({
                                     />
                                 </div>
                                 <MacConfirmation errors={errors} />
-                                <SheetFooter className="flex-row flex-wrap justify-end px-0 pb-0">
+                                <SheetFooter
+                                    className={
+                                        embedded
+                                            ? 'flex-row flex-wrap justify-end px-0 pb-0'
+                                            : // Stays in view while the sheet scrolls; the margins cancel the sheet padding.
+                                              'sticky bottom-0 -mx-6 -mb-6 flex-row flex-wrap justify-end border-t bg-background px-6 py-4'
+                                    }
+                                >
                                     {ipAddress && canEdit && (
                                         <IconButton
                                             label="Elimina dati IP"
@@ -553,20 +558,18 @@ export default function IpAddressForm({
                                             <Trash2 />
                                         </IconButton>
                                     )}
-                                    {embedded && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled={processing}
-                                            onClick={() =>
-                                                ipAddress
-                                                    ? setEditing(false)
-                                                    : setOpen(false)
-                                            }
-                                        >
-                                            Annulla
-                                        </Button>
-                                    )}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={processing}
+                                        onClick={() =>
+                                            ipAddress
+                                                ? setEditing(false)
+                                                : setOpen(false)
+                                        }
+                                    >
+                                        Annulla
+                                    </Button>
                                     {canEdit &&
                                         (releasing ? (
                                             <Button
@@ -587,7 +590,9 @@ export default function IpAddressForm({
                                             >
                                                 {errors.mac_confirmation
                                                     ? 'Sostituisci MAC'
-                                                    : 'Salva'}
+                                                    : ipAddress
+                                                      ? 'Salva'
+                                                      : 'Crea'}
                                             </SaveButton>
                                         ))}
                                 </SheetFooter>
@@ -676,7 +681,7 @@ export default function IpAddressForm({
                             ? `Libera IP ${ipAddress?.ip}`
                             : ipAddress
                               ? `${editing ? 'Modifica IP' : 'IP'} ${ipAddress.ip}`
-                              : 'Nuovo IP'}
+                              : 'Aggiungi IP'}
                     </SheetTitle>
                     {assignment && (
                         <SheetDescription id={`${id}-assignment`}>

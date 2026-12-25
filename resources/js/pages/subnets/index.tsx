@@ -8,9 +8,10 @@ import {
     NetworkExclusionAction,
     NetworkVisibilityFilter,
 } from '@/components/networks/network-exclusion';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Filter, Layers3, Network, X } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { ClickableRow } from '@/components/clickable-row';
 import { ListPageHeader } from '@/components/list-page-header';
 import { IpamExportMenu } from '@/components/networks/ipam-export-menu';
 import { TableSearch } from '@/components/table-search';
@@ -18,7 +19,7 @@ import { useTablePagination } from '@/hooks/use-table-pagination';
 import SubnetForm from '@/components/networks/subnet-form';
 import { TableColumns } from '@/components/table-columns';
 import { TablePagination } from '@/components/table-pagination';
-import { TableSortHead } from '@/components/table-sort-head';
+import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -188,7 +189,7 @@ function SubnetList({
                             title="Subnet"
                             icon={Network}
                             actions={
-                                <div className="flex flex-wrap gap-2">
+                                <>
                                     <UnifiObservationIndicator
                                         observations={unifiNetworks.filter(
                                             (source) => !source.subnet_id,
@@ -214,7 +215,7 @@ function SubnetList({
                                     {auth.canEditIpam ? (
                                         <SubnetForm {...formContext} />
                                     ) : null}
-                                </div>
+                                </>
                             }
                         />
                         <div className="flex flex-wrap items-center gap-3">
@@ -341,14 +342,14 @@ function SubnetList({
                                             }}
                                         />
                                     ))}
-                                    <TableHead className="w-16 text-right">
+                                    <TableActionsHead>
                                         <TableColumns
                                             columns={columns}
                                             onChange={setColumns}
                                             separators={separators}
                                             onSeparatorsChange={setSeparators}
                                         />
-                                    </TableHead>
+                                    </TableActionsHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -361,6 +362,11 @@ function SubnetList({
                                         (position === 0 ||
                                             pageRows[position - 1].vlan_id !==
                                                 subnet.vlan_id);
+                                    const href = show({
+                                        company: company.id,
+                                        site: site.id,
+                                        subnet: subnet.id,
+                                    });
                                     return (
                                         <Fragment key={subnet.id}>
                                             {startsGroup ? (
@@ -379,7 +385,12 @@ function SubnetList({
                                                     </TableHead>
                                                 </TableRow>
                                             ) : null}
-                                            <TableRow className="even:bg-muted/20 focus-within:bg-muted/50">
+                                            <ClickableRow
+                                                onOpen={() =>
+                                                    router.visit(href)
+                                                }
+                                                className="even:bg-muted/20 focus-within:bg-muted/50"
+                                            >
                                                 {visibleColumns.map(
                                                     (column) => (
                                                         <TableCell
@@ -398,14 +409,9 @@ function SubnetList({
                                                                     ) : null}
                                                                     <div className="flex items-center gap-2">
                                                                         <Link
-                                                                            href={show(
-                                                                                {
-                                                                                    company:
-                                                                                        company.id,
-                                                                                    site: site.id,
-                                                                                    subnet: subnet.id,
-                                                                                },
-                                                                            )}
+                                                                            href={
+                                                                                href
+                                                                            }
                                                                             className="rounded-sm text-sm font-medium whitespace-nowrap tabular-nums transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                                                                         >
                                                                             {
@@ -563,7 +569,7 @@ function SubnetList({
                                                         </div>
                                                     ) : null}
                                                 </TableCell>
-                                            </TableRow>
+                                            </ClickableRow>
                                         </Fragment>
                                     );
                                 })}

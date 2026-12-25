@@ -3,6 +3,7 @@ import { Head, usePage } from '@inertiajs/react';
 import {
     ChevronRight,
     Cloud,
+    Plug,
     Plus,
     Search,
     Server,
@@ -16,6 +17,7 @@ import {
     type IntegrationState,
 } from '@/components/integration-header';
 import { IntegrationTabs } from '@/components/integration-tabs';
+import { ListPageHeader } from '@/components/list-page-header';
 import { index as unifiIndex } from '@/routes/administration/integrations/unifi';
 import { UnifiConnectionForm } from '@/components/unifi/connection-form';
 import {
@@ -53,6 +55,9 @@ import {
     ItemTitle,
 } from '@/components/ui/item';
 import { index as integrations } from '@/routes/administration/integrations';
+import { show as companySettings } from '@/routes/companies/settings';
+import { show as companyIntegrations } from '@/routes/companies/settings/integrations';
+import { index as companyUnifi } from '@/routes/companies/settings/integrations/unifi';
 import { formatDateTime } from '@/lib/utils';
 import type { Company } from '@/types/company';
 
@@ -133,9 +138,7 @@ export default function Unifi({ company, connections, companies = [] }: Props) {
             <Head title={`UniFi · ${company?.name ?? 'Integrazioni'}`} />
             <div className="flex max-w-6xl flex-col gap-6 p-4 md:p-6">
                 {!company ? (
-                    <h1 className="text-2xl font-medium tracking-tight">
-                        Integrazioni
-                    </h1>
+                    <ListPageHeader title="Integrazioni" icon={Plug} />
                 ) : null}
                 <IntegrationTabs value="unifi" company={company}>
                     <div className="flex min-w-0 flex-col gap-6">
@@ -340,7 +343,14 @@ function accessSummary(connection: UnifiConnection) {
 
 Unifi.layout = ({ company }: Props) => ({
     breadcrumbs: company
-        ? []
+        ? [
+              {
+                  title: 'Impostazioni azienda',
+                  href: companySettings(company.id),
+              },
+              { title: 'Integrazioni', href: companyIntegrations(company.id) },
+              { title: 'UniFi', href: companyUnifi(company.id) },
+          ]
         : [
               { title: 'Amministrazione', href: administration() },
               { title: 'Integrazioni', href: integrations() },

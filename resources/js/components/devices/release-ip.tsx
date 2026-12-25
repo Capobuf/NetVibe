@@ -45,7 +45,6 @@ export function ReleaseIp({
                         ipAddress: ip.id,
                     })}
                     submitLabel="Scollega e libera IP"
-                    cancelLabel="Annulla"
                     onCancel={onClose}
                     onSuccess={onClose}
                 >

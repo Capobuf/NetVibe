@@ -1,8 +1,17 @@
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { SaveButton } from '@/components/save-button';
+import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Copy, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+    Copy,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    Tags,
+    Trash2,
+} from 'lucide-react';
 import {
     CompositionPicker,
     LabelEditor,
@@ -118,6 +127,13 @@ export default function Labels({
         if (form.isDirty) setLeave(() => change);
         else change();
     }
+    function createProfile() {
+        guard(() => {
+            setNewWidth(form.data.width);
+            setNewName('');
+            setCreating(true);
+        });
+    }
     const saved = !!form.data.id && !form.isDirty;
     const current: ProfileOption | null = active
         ? {
@@ -152,9 +168,17 @@ export default function Labels({
         <>
             <Head title="Etichette · Amministrazione" />
             <div className="flex min-w-0 flex-col gap-5 p-4 md:p-6">
-                <h1 className="text-2xl font-medium tracking-tight">
-                    Etichette
-                </h1>
+                <ListPageHeader
+                    title="Etichette"
+                    icon={Tags}
+                    actions={
+                        <NewItemButton
+                            aria-label="Nuovo: crea profilo"
+                            disabled={form.processing}
+                            onClick={createProfile}
+                        />
+                    }
+                />
                 <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-background py-2">
                     <Combobox
                         items={groups}
@@ -178,12 +202,7 @@ export default function Labels({
                             if (!open) setSearch(null);
                         }}
                         onValueChange={(option) => {
-                            if (option === newProfileOption)
-                                guard(() => {
-                                    setNewWidth(form.data.width);
-                                    setNewName('');
-                                    setCreating(true);
-                                });
+                            if (option === newProfileOption) createProfile();
                             else if (option?.id && option.id !== form.data.id)
                                 guard(() =>
                                     load(
@@ -301,9 +320,7 @@ export default function Labels({
                                     form="label-template"
                                     processing={form.processing}
                                     saved={saved}
-                                >
-                                    Salva profilo
-                                </SaveButton>
+                                />
                             </div>
                         </>
                     )}
@@ -394,7 +411,7 @@ export default function Labels({
             >
                 <DialogContent aria-describedby={undefined}>
                     <DialogHeader>
-                        <DialogTitle>Nome e formato del profilo</DialogTitle>
+                        <DialogTitle>Nome e formato</DialogTitle>
                     </DialogHeader>
                     {metadata && (
                         <form
@@ -408,7 +425,7 @@ export default function Labels({
                             <FieldGroup className="gap-4">
                                 <Field>
                                     <FieldLabel htmlFor="profile-name">
-                                        Nome del profilo
+                                        Nome del profilo *
                                     </FieldLabel>
                                     <Input
                                         id="profile-name"
@@ -543,7 +560,7 @@ export default function Labels({
                     className="sm:max-w-2xl"
                 >
                     <DialogHeader>
-                        <DialogTitle>Nuovo profilo cavi</DialogTitle>
+                        <DialogTitle>Nuovo profilo</DialogTitle>
                     </DialogHeader>
                     <form
                         className="flex flex-col gap-5"

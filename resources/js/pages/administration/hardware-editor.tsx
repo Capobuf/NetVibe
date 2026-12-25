@@ -5,13 +5,12 @@ import { CatalogForm } from '@/components/devices/catalog-form';
 import type { CatalogModel } from '@/lib/hardware-editor/catalog-storage';
 import { index as modelIndex } from '@/routes/device-models';
 import { update as updateModel } from '@/routes/manufacturers/models';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import {
-    ArrowLeft,
+    BookOpen,
     Crop,
     X,
     Check,
-    PanelsTopLeft,
     PanelRight,
     Trash2,
 } from 'lucide-react';
@@ -29,6 +28,7 @@ import { NumberingPanel } from '@/components/hardware-editor/numbering-panel';
 import { IntegrationPortsPanel } from '@/components/hardware-editor/integration-ports-panel';
 import { useEditor } from '@/components/hardware-editor/use-editor';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { UnifiMark } from '@/components/unifi-mark';
 import { ErrorNotification } from '@/components/error-notification';
@@ -75,11 +75,6 @@ export default function HardwareEditor({
         catalogModel.manufacturer.name.trim().toLowerCase() === 'ubiquiti';
     const currentDocument = useRef(e.doc);
     currentDocument.current = e.doc;
-    // Return to the page that opened the editor; only same-origin paths are accepted.
-    const from = new URLSearchParams(window.location.search).get('from');
-    const returnTo = from && /^\/(?![/\\])/.test(from) ? from : null;
-    const exitRoute =
-        returnTo ?? modelIndex({ query: { model: catalogModel.id } });
     const canvas = useRef<CanvasApi>(null);
     const context = useRef<HTMLDivElement>(null);
     const file = useRef<HTMLInputElement>(null);
@@ -155,15 +150,7 @@ export default function HardwareEditor({
         !!preview ||
         !!e.crop ||
         !!block;
-    function exitEditor() {
-        allowLeave.current = true;
-        router.visit(exitRoute, {
-            onFinish: () => {
-                allowLeave.current = false;
-            },
-        });
-    }
-    async function saveAndExit(afterSave = exitEditor) {
+    async function saveAndExit(afterSave: () => void) {
         if (saveDisabled) return;
         const document = e.doc;
         const succeeded = e.session
@@ -488,56 +475,41 @@ export default function HardwareEditor({
             <Head title={`Editor · ${catalogModel.name}`} />
             <ErrorNotification error={e.error} />
             <div className="flex h-[calc(100dvh-5rem)] min-h-150 min-w-0 flex-col overflow-hidden">
-                <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <IconButton
-                            label={returnTo ? 'Indietro' : 'Catalogo'}
-                            variant="ghost"
-                            asChild
-                        >
-                            <Link href={exitRoute}>
-                                <ArrowLeft />
-                            </Link>
-                        </IconButton>
-                        <div className="min-w-0 space-y-1">
-                            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                <PanelsTopLeft className="size-3.5" />
-                                Editor modello
-                            </p>
-                            <div className="flex min-w-0 items-center gap-2">
-                                <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
-                                    {catalogModel.name}
-                                </h1>
+                <div className="px-4 py-3">
+                    <ListPageHeader
+                        title={catalogModel.name}
+                        icon={BookOpen}
+                        description={catalogModel.manufacturer.name}
+                        actions={
+                            <>
                                 <CatalogForm
-                                    title="Rinomina modello"
+                                    title="Modifica modello"
+                                    detail
                                     item={catalogModel}
                                     action={{
                                         action: renameUrl,
                                         method: 'post',
                                     }}
                                 />
-                            </div>
-                            <p className="truncate text-sm text-muted-foreground">
-                                {catalogModel.manufacturer.name}
-                            </p>
-                        </div>
-                    </div>
-                    <SaveButton
-                        type="button"
-                        processing={e.saving}
-                        saved={
-                            !e.dirty &&
-                            !e.session &&
-                            !e.loading &&
-                            !e.loadFailed
+                                <SaveButton
+                                    type="button"
+                                    processing={e.saving}
+                                    saved={
+                                        !e.dirty &&
+                                        !e.session &&
+                                        !e.loading &&
+                                        !e.loadFailed
+                                    }
+                                    disabled={saveDisabled}
+                                    onClick={() => {
+                                        if (e.session) void finishNumbering();
+                                        else void e.save();
+                                    }}
+                                />
+                            </>
                         }
-                        disabled={saveDisabled}
-                        onClick={() => {
-                            if (e.session) void finishNumbering();
-                            else void e.save();
-                        }}
                     />
-                </header>
+                </div>
                 <EditorToolbar
                     editor={e}
                     blocked={blocked}
@@ -877,7 +849,7 @@ export default function HardwareEditor({
             <Dialog open={shortcuts} onOpenChange={setShortcuts}>
                 <DialogContent aria-describedby={undefined}>
                     <DialogHeader>
-                        <DialogTitle>Scorciatoie dell’editor</DialogTitle>
+                        <DialogTitle>Scorciatoie</DialogTitle>
                     </DialogHeader>
                     <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 text-sm">
                         {[
@@ -929,3 +901,18 @@ export default function HardwareEditor({
         </>
     );
 }
+
+HardwareEditor.layout = ({
+    catalogModel,
+}: {
+    catalogModel: CatalogModel;
+}) => ({
+    breadcrumbs: [
+        { title: 'Catalogo', href: modelIndex() },
+        {
+            title: catalogModel.name,
+            href: modelIndex({ query: { model: catalogModel.id } }),
+        },
+        { title: 'Editor modello', href: '#' },
+    ],
+});

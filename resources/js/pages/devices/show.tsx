@@ -1,6 +1,16 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useId, useRef, useState } from 'react';
-import { ArrowLeft, Cable, Pencil, Unlink, Unplug, X, Zap } from 'lucide-react';
+import {
+    Cable,
+    EthernetPort,
+    Monitor,
+    Network,
+    Pencil,
+    Unlink,
+    Unplug,
+    X,
+    Zap,
+} from 'lucide-react';
 import {
     UnifiDeviceSummary,
     UnifiPorts,
@@ -52,7 +62,16 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import TextLink from '@/components/text-link';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
     Popover,
@@ -155,9 +174,19 @@ export default function DeviceShow({
     cabling,
     sources,
 }: Props) {
-    const page = usePage();
-    const { auth } = page.props;
+    const { auth } = usePage().props;
     const [tab, setTab] = useState(initialTab);
+    const [creating, setCreating] = useState<'interface' | 'ip' | null>(null);
+    const newTrigger = useRef<HTMLButtonElement>(null);
+    const newDialog = {
+        onOpenChange: (open: boolean) => {
+            if (!open) setCreating(null);
+        },
+        onCloseAutoFocus: (event: Event) => {
+            event.preventDefault();
+            newTrigger.current?.focus();
+        },
+    };
     const [releasingIp, setReleasingIp] = useState<{
         id: number;
         ip: string;
@@ -293,13 +322,13 @@ export default function DeviceShow({
                     ? interfaceName(row, ports)
                     : row.label || connectorTypes[row.type].name;
             case 'connector':
-                return connector?.label || '—';
+                return connector?.label || null;
             case 'port_type':
                 return connector?.type === 'rj45'
                     ? 'Ethernet (RJ45)'
                     : connector
                       ? connectorTypes[connector.type].name
-                      : '—';
+                      : null;
             case 'kind':
                 return item?.kind === 'logical' ? 'Logica' : 'Fisica';
             case 'link': {
@@ -409,34 +438,19 @@ export default function DeviceShow({
         <>
             <Head title={`${device.name} · ${context}`} />
             <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
-                <div>
-                    <Button variant="ghost" size="sm" asChild>
-                        <Link href={index(route, { query: { view } })}>
-                            <ArrowLeft data-icon="inline-start" />
-                            Dispositivi
-                        </Link>
-                    </Button>
-                </div>
-                <header className="flex min-w-0 flex-col gap-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex min-w-0 flex-1 flex-col gap-2">
-                            <p className="text-sm text-muted-foreground">
-                                {context}
-                            </p>
-                            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-                                <h1 className="min-w-0 text-3xl font-semibold tracking-tight break-words">
-                                    {device.name}
-                                </h1>
-                                {device.model?.model_type?.name ? (
-                                    <Badge variant="secondary">
-                                        {device.model.model_type.name}
-                                    </Badge>
-                                ) : null}
-                            </div>
+                <ListPageHeader
+                    title={device.name}
+                    icon={Monitor}
+                    extra={
+                        <>
+                            {device.model?.model_type?.name ? (
+                                <Badge variant="secondary">
+                                    {device.model.model_type.name}
+                                </Badge>
+                            ) : null}
                             {sources.length > 0 && (
                                 <AvatarGroup
                                     aria-label={`Fonti per ${device.name}`}
-                                    className="py-1"
                                 >
                                     {sources.map((source) => {
                                         // Superadmins manage MikroTik and Snipe-IT from the device dialog.
@@ -491,23 +505,25 @@ export default function DeviceShow({
                                     })}
                                 </AvatarGroup>
                             )}
-                            <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-                                <span className="text-muted-foreground">
-                                    {device.manufacturer.name}
-                                </span>
-                                {device.model?.name ? (
-                                    <TextLink
-                                        href={modelIndex({
-                                            query: { model: device.model.id },
-                                        })}
-                                        className="min-w-0 break-words"
-                                    >
-                                        {device.model.name}
-                                    </TextLink>
-                                ) : null}
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        </>
+                    }
+                    description={
+                        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                            {device.manufacturer.name}
+                            {device.model?.name ? (
+                                <TextLink
+                                    href={modelIndex({
+                                        query: { model: device.model.id },
+                                    })}
+                                    className="min-w-0 break-words"
+                                >
+                                    {device.model.name}
+                                </TextLink>
+                            ) : null}
+                        </p>
+                    }
+                    actions={
+                        <>
                             <DeviceForm
                                 view={view}
                                 company={company.id}
@@ -519,33 +535,61 @@ export default function DeviceShow({
                                 mikrotik={mikrotik}
                                 initialManagementTab={initialManagementTab}
                             />
-                        </div>
-                    </div>
-                    {device.serial_number || device.asset_tag ? (
-                        <dl className="flex min-w-0 flex-wrap gap-x-10 gap-y-3 border-t pt-4">
-                            {device.serial_number ? (
-                                <div className="flex min-w-0 flex-col gap-1">
-                                    <dt className="text-xs text-muted-foreground">
-                                        Seriale
-                                    </dt>
-                                    <dd className="text-sm font-medium break-all">
-                                        {device.serial_number}
-                                    </dd>
-                                </div>
-                            ) : null}
-                            {device.asset_tag ? (
-                                <div className="flex min-w-0 flex-col gap-1">
-                                    <dt className="text-xs text-muted-foreground">
-                                        Asset tag
-                                    </dt>
-                                    <dd className="text-sm font-medium break-all">
-                                        {device.asset_tag}
-                                    </dd>
-                                </div>
-                            ) : null}
-                        </dl>
-                    ) : null}
-                </header>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <NewItemButton ref={newTrigger} />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="end"
+                                    onCloseAutoFocus={(event) => {
+                                        if (creating) event.preventDefault();
+                                    }}
+                                >
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuItem
+                                            onSelect={() =>
+                                                setCreating('interface')
+                                            }
+                                        >
+                                            <EthernetPort />
+                                            Interfaccia
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            onSelect={() => setCreating('ip')}
+                                        >
+                                            <Network />
+                                            IP
+                                        </DropdownMenuItem>
+                                    </DropdownMenuGroup>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </>
+                    }
+                />
+                {device.serial_number || device.asset_tag ? (
+                    <dl className="flex min-w-0 flex-wrap gap-x-10 gap-y-3 border-t pt-4">
+                        {device.serial_number ? (
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <dt className="text-xs text-muted-foreground">
+                                    Seriale
+                                </dt>
+                                <dd className="text-sm font-medium break-all">
+                                    {device.serial_number}
+                                </dd>
+                            </div>
+                        ) : null}
+                        {device.asset_tag ? (
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <dt className="text-xs text-muted-foreground">
+                                    Asset tag
+                                </dt>
+                                <dd className="text-sm font-medium break-all">
+                                    {device.asset_tag}
+                                </dd>
+                            </div>
+                        ) : null}
+                    </dl>
+                ) : null}
                 {device.unifi ? (
                     <UnifiDeviceSummary source={device.unifi} />
                 ) : null}
@@ -558,14 +602,11 @@ export default function DeviceShow({
                     <PanelViewer
                         editHref={
                             auth.user.is_superadmin && device.model
-                                ? editModel.url(
-                                      {
-                                          manufacturer:
-                                              device.model.manufacturer_id,
-                                          model: device.model.id,
-                                      },
-                                      { query: { from: page.url } },
-                                  )
+                                ? editModel.url({
+                                      manufacturer:
+                                          device.model.manufacturer_id,
+                                      model: device.model.id,
+                                  })
                                 : undefined
                         }
                         initialPortId={initialPort?.id}
@@ -616,44 +657,27 @@ export default function DeviceShow({
                     onValueChange={setTab}
                     className="min-w-0"
                 >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <TabsList>
+                    <TabsList>
+                        <TabsTrigger
+                            value="interfaces"
+                            className="flex-none px-3"
+                        >
+                            Porte e interfacce ({interfaceRows.length})
+                        </TabsTrigger>
+                        {ips.length > 0 && (
+                            <TabsTrigger value="ips" className="flex-none px-3">
+                                IP ({ips.length})
+                            </TabsTrigger>
+                        )}
+                        {observed.length > 0 && (
                             <TabsTrigger
-                                value="interfaces"
+                                value="observed"
                                 className="flex-none px-3"
                             >
-                                Porte e interfacce ({interfaceRows.length})
+                                Rilevati a valle ({observed.length})
                             </TabsTrigger>
-                            {ips.length > 0 && (
-                                <TabsTrigger
-                                    value="ips"
-                                    className="flex-none px-3"
-                                >
-                                    IP ({ips.length})
-                                </TabsTrigger>
-                            )}
-                            {observed.length > 0 && (
-                                <TabsTrigger
-                                    value="observed"
-                                    className="flex-none px-3"
-                                >
-                                    Rilevati a valle ({observed.length})
-                                </TabsTrigger>
-                            )}
-                        </TabsList>
-                        <div className="flex flex-wrap gap-2">
-                            <InterfaceForm {...route} ports={ports} />
-                            <AddIpForm
-                                {...route}
-                                device={device}
-                                ports={ports}
-                                ips={availableIps}
-                                subnets={subnets}
-                                statuses={statuses}
-                                tags={tags}
-                            />
-                        </div>
-                    </div>
+                        )}
+                    </TabsList>
                     <TabsContent value="interfaces" className="pt-4">
                         <DataTable
                             name="device-interfaces"
@@ -808,6 +832,8 @@ export default function DeviceShow({
                                     ip[c] || '—'
                                 )
                             }
+                            onRowClick={(ip) => router.visit(ipUrl(ip))}
+                            rowOpensDialog={false}
                             actions={(ip) => (
                                 <IconButton
                                     label={`Scollega e libera ${ip.ip}`}
@@ -831,6 +857,25 @@ export default function DeviceShow({
                     </TabsContent>
                 </Tabs>
             </div>
+            <InterfaceForm
+                {...route}
+                {...newDialog}
+                ports={ports}
+                open={creating === 'interface'}
+            />
+            {creating === 'ip' && (
+                <AddIpForm
+                    {...route}
+                    {...newDialog}
+                    device={device}
+                    ports={ports}
+                    ips={availableIps}
+                    subnets={subnets}
+                    statuses={statuses}
+                    tags={tags}
+                    open
+                />
+            )}
             {editingInterface && (
                 <InterfaceForm
                     {...route}

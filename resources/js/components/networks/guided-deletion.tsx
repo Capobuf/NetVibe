@@ -176,7 +176,7 @@ export function GuidedDeletion({
                 )}
                 <div className="flex justify-end gap-2">
                     <Button variant="outline" onClick={onCancel}>
-                        Torna alla modifica
+                        Annulla
                     </Button>
                     {error ? <Button onClick={refresh}>Riprova</Button> : null}
                 </div>

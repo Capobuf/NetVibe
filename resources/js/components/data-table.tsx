@@ -243,7 +243,7 @@ export function DataTable<
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {(isList ? pageRows : sorted).map((row) => {
+                        {pageRows.map((row) => {
                             const onRowClick =
                                 isRowClickable?.(row) === false
                                     ? undefined
@@ -393,21 +393,19 @@ export function DataTable<
                     </TableBody>
                 </Table>
             </div>
-            {isList ? (
-                needsPagination ? (
-                    <TablePagination
-                        summary={`${pageRows.length}/${sorted.length}`}
-                        page={page}
-                        pageCount={pageCount}
-                        pageSize={pageSize}
-                        onPageChange={setPage}
-                        onPageSizeChange={setPageSize}
-                    />
-                ) : (
-                    <p role="status" className="sr-only">
-                        {sorted.length} risultati
-                    </p>
-                )
+            {needsPagination ? (
+                <TablePagination
+                    summary={`${pageRows.length}/${sorted.length}`}
+                    page={page}
+                    pageCount={pageCount}
+                    pageSize={pageSize}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                />
+            ) : isList ? (
+                <p role="status" className="sr-only">
+                    {sorted.length} risultati
+                </p>
             ) : null}
         </div>
     );

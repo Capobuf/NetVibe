@@ -188,7 +188,7 @@ function SubnetList({
                             title="Subnet"
                             icon={Network}
                             actions={
-                                <div className="flex flex-wrap gap-2">
+                                <>
                                     <UnifiObservationIndicator
                                         observations={unifiNetworks.filter(
                                             (source) => !source.subnet_id,
@@ -214,7 +214,7 @@ function SubnetList({
                                     {auth.canEditIpam ? (
                                         <SubnetForm {...formContext} />
                                     ) : null}
-                                </div>
+                                </>
                             }
                         />
                         <div className="flex flex-wrap items-center gap-3">

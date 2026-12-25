@@ -5,6 +5,7 @@ import {
     FolderOpen,
     MoreHorizontal,
     Pencil,
+    Plug,
     Plus,
     RefreshCw,
     Settings2,
@@ -36,6 +37,7 @@ import {
     type IntegrationState,
 } from '@/components/integration-header';
 import { IntegrationTabs } from '@/components/integration-tabs';
+import { ListPageHeader } from '@/components/list-page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -75,6 +77,8 @@ import {
     index as driveIndex,
     sync as runSync,
 } from '@/routes/administration/integrations/google-drive';
+import { show as companySettings } from '@/routes/companies/settings';
+import { show as companyIntegrations } from '@/routes/companies/settings/integrations';
 import { index as companyDrive } from '@/routes/companies/settings/integrations/google-drive';
 import type { Company } from '@/types/company';
 
@@ -216,9 +220,7 @@ export default function GoogleDrive(props: Props) {
             <Head title={`Google Drive · ${company?.name ?? 'Integrazioni'}`} />
             <div className="flex max-w-5xl flex-col gap-6 p-4 md:p-6">
                 {!company ? (
-                    <h1 className="text-2xl font-medium tracking-tight">
-                        Integrazioni
-                    </h1>
+                    <ListPageHeader title="Integrazioni" icon={Plug} />
                 ) : null}
                 <IntegrationTabs value="google-drive" company={company}>
                     <IntegrationHeader
@@ -604,7 +606,14 @@ function SyncActions({
 
 GoogleDrive.layout = ({ company }: Props) => ({
     breadcrumbs: company
-        ? []
+        ? [
+              {
+                  title: 'Impostazioni azienda',
+                  href: companySettings(company.id),
+              },
+              { title: 'Integrazioni', href: companyIntegrations(company.id) },
+              { title: 'Google Drive', href: companyDrive(company.id) },
+          ]
         : [
               { title: 'Amministrazione', href: administration() },
               { title: 'Integrazioni', href: integrations() },

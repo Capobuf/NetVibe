@@ -3,6 +3,7 @@ import { ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { TableColumns } from '@/components/table-columns';
 import { TablePagination } from '@/components/table-pagination';
 import { TableSearch } from '@/components/table-search';
@@ -40,7 +41,7 @@ import { useTablePreferences } from '@/hooks/use-table-preferences';
 import type { TableSort } from '@/lib/table-sort';
 import { index as administration } from '@/routes/administration';
 import { index, destroy } from '@/routes/administration/users';
-import { show as companyShow } from '@/routes/companies';
+import { show as companySettings } from '@/routes/companies/settings';
 import {
     index as companyIndex,
     destroy as companyDestroy,
@@ -83,7 +84,6 @@ export default function UserIndex({
 }: Props) {
     const { auth, errors } = usePage().props;
     const [search, setSearch] = useState(query.search);
-    const Title = company ? 'h2' : 'h1';
     const [deleting, setDeleting] = useState<ManagedUser | null>(null);
     const deleteOpener = useRef<HTMLButtonElement | null>(null);
     const { columns, setColumns, separators, setSeparators } =
@@ -129,19 +129,15 @@ export default function UserIndex({
         <>
             <Head title={`Utenti · ${company?.name ?? 'Amministrazione'}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6">
-                <header className="flex flex-wrap items-center justify-between gap-4">
-                    <Title
+                {/* In the company settings the shared layout holds the header. */}
+                {company ? null : (
+                    <ListPageHeader
                         id="users-heading"
-                        tabIndex={-1}
-                        className="text-2xl font-medium tracking-tight"
-                    >
-                        Utenti
-                    </Title>
-                    <InviteUser
-                        key={company?.id ?? 'global'}
-                        company={company}
+                        title="Utenti"
+                        icon={Users}
+                        actions={<InviteUser company={null} />}
                     />
-                </header>
+                )}
                 <Card className="gap-0 overflow-hidden py-0">
                     <CardHeader className="py-4">
                         <TableSearch
@@ -325,7 +321,11 @@ export default function UserIndex({
                         event.preventDefault();
                         (deleteOpener.current?.isConnected
                             ? deleteOpener.current
-                            : document.getElementById('users-heading')
+                            : document.getElementById(
+                                  company
+                                      ? 'company-settings-heading'
+                                      : 'users-heading',
+                              )
                         )?.focus();
                     }}
                 >
@@ -379,11 +379,11 @@ export default function UserIndex({
 UserIndex.layout = ({ company }: Props) => ({
     breadcrumbs: company
         ? [
-              { title: company.name, href: companyShow(company.id) },
               {
-                  title: 'Impostazioni · Utenti',
-                  href: companyIndex(company.id),
+                  title: 'Impostazioni azienda',
+                  href: companySettings(company.id),
               },
+              { title: 'Utenti', href: companyIndex(company.id) },
           ]
         : [
               { title: 'Amministrazione', href: administration() },

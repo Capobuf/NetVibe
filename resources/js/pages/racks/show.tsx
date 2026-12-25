@@ -5,7 +5,6 @@ import { SaveButton } from '@/components/save-button';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import {
-    ArrowLeft,
     ArrowDown,
     ArrowUp,
     Archive,
@@ -44,6 +43,7 @@ import {
     Choice,
 } from '@/components/hardware-editor/editor-fields';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { PrintMenu } from '@/components/print/print-menu';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -746,75 +746,63 @@ function RackEditor({
         <>
             <Head title={`${data.name} · Rack · ${context}`} />
             <div className="flex min-w-0 flex-col gap-4 p-4 md:p-6">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                        <IconButton label="Torna ai rack" asChild>
-                            <Link href={index(route)}>
-                                <ArrowLeft />
-                            </Link>
-                        </IconButton>
-                        <div className="min-w-0">
-                            <p className="truncate text-sm text-muted-foreground">
-                                {context}
-                            </p>
-                            <h1 className="truncate text-2xl font-medium tracking-tight">
-                                {data.name}
-                            </h1>
-                        </div>
-                        <Badge variant="secondary">{data.height_u}U</Badge>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <PrintMenu
-                            disabled={processing}
-                            documents={[
-                                {
-                                    label: 'Piano di Installazione',
-                                    icon: FileText,
-                                    onSelect: () => {
-                                        setPrintingDocument(true);
-                                        router.visit(documentation(route));
+                <ListPageHeader
+                    title={data.name}
+                    icon={Server}
+                    actions={
+                        <>
+                            <PrintMenu
+                                disabled={processing}
+                                documents={[
+                                    {
+                                        label: 'Piano di Installazione',
+                                        icon: FileText,
+                                        onSelect: () => {
+                                            setPrintingDocument(true);
+                                            router.visit(documentation(route));
+                                        },
                                     },
-                                },
-                            ]}
-                        />
-                        <ToggleGroup
-                            type="single"
-                            variant="outline"
-                            value={editing ? 'edit' : 'view'}
-                            onValueChange={changeMode}
-                            disabled={processing}
-                            aria-label="Modalità workspace"
-                        >
-                            <ToggleGroupItem value="view">
-                                <Eye />
-                                Visualizza
-                            </ToggleGroupItem>
-                            <ToggleGroupItem value="edit">
-                                <Pencil />
-                                Modifica
-                            </ToggleGroupItem>
-                        </ToggleGroup>
-                        {editing && (
-                            <>
-                                <Button
-                                    variant="outline"
-                                    disabled={processing}
-                                    onClick={() => changeMode('view')}
-                                >
-                                    <Undo2 />
-                                    Annulla
-                                </Button>
-                                <SaveButton
-                                    type="button"
-                                    processing={form.processing}
-                                    saved={!isDirty}
-                                    disabled={processing}
-                                    onClick={() => save()}
-                                />
-                            </>
-                        )}
-                    </div>
-                </header>
+                                ]}
+                            />
+                            <ToggleGroup
+                                type="single"
+                                variant="outline"
+                                value={editing ? 'edit' : 'view'}
+                                onValueChange={changeMode}
+                                disabled={processing}
+                                aria-label="Modalità workspace"
+                            >
+                                <ToggleGroupItem value="view">
+                                    <Eye />
+                                    Visualizza
+                                </ToggleGroupItem>
+                                <ToggleGroupItem value="edit">
+                                    <Pencil />
+                                    Modifica
+                                </ToggleGroupItem>
+                            </ToggleGroup>
+                            {editing && (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        disabled={processing}
+                                        onClick={() => changeMode('view')}
+                                    >
+                                        <Undo2 />
+                                        Annulla
+                                    </Button>
+                                    <SaveButton
+                                        type="button"
+                                        processing={form.processing}
+                                        saved={!isDirty}
+                                        disabled={processing}
+                                        onClick={() => save()}
+                                    />
+                                </>
+                            )}
+                        </>
+                    }
+                />
                 {feedback && (
                     <Alert variant="destructive">
                         <AlertDescription>{feedback}</AlertDescription>
@@ -1683,15 +1671,6 @@ function RackEditor({
                                                 </>
                                             )}
                                         </dl>
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => setTab('cables')}
-                                        >
-                                            <CableIcon />
-                                            {selectedDevice
-                                                ? 'Porte e cavi'
-                                                : 'Esplora porte'}
-                                        </Button>
                                         {selectedDevice && (
                                             <Button variant="outline" asChild>
                                                 <Link

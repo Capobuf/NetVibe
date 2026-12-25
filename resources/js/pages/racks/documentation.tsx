@@ -6,6 +6,7 @@ import {
     PanelTop,
     RectangleHorizontal,
     RectangleVertical,
+    Server,
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import {
@@ -45,7 +46,6 @@ function InstallationPlan(props: RackDocumentProps) {
     const [options, setOptions] = useState<PlanOptions>(defaults);
     // Part of the document the last change touched: the preview reopens there.
     const [focus, setFocus] = useState('cover');
-    const route = { company: company.id, site: site.id };
     const generate = useCallback(
         () =>
             import('@/lib/rack-document-pdf').then(({ rackDocumentPdf }) =>
@@ -156,17 +156,8 @@ function InstallationPlan(props: RackDocumentProps) {
             <Head title={`${PLAN_TITLE} · ${company.name}`} />
             <PrintWorkspace
                 title={PLAN_TITLE}
-                context={[company.name, site.name, rack?.name ?? 'Intera sede']
-                    .filter(Boolean)
-                    .join(' · ')}
-                back={
-                    rack
-                        ? {
-                              href: show({ ...route, rack: rack.id }).url,
-                              label: 'Torna al rack',
-                          }
-                        : { href: index(route).url, label: 'Torna ai rack' }
-                }
+                icon={Server}
+                scope={rack?.name ?? 'Intera sede'}
                 generate={generate}
                 problem={planProblem(options)}
                 notice={(preview) =>

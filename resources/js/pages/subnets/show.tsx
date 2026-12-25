@@ -24,16 +24,17 @@ import {
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import {
-    ArrowLeft,
     ArrowUpRight,
     Search,
     Eye,
     EyeOff,
     MoreHorizontal,
+    Network,
     Pencil,
     SlidersHorizontal,
 } from 'lucide-react';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { TableColumns } from '@/components/table-columns';
 import { TableSearch } from '@/components/table-search';
 import { TablePagination } from '@/components/table-pagination';
@@ -56,12 +57,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -295,215 +291,203 @@ export default function SubnetShow({
         <>
             <Head title={`${subnet.cidr} · ${context}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="-mb-3 self-start"
-                    asChild
-                >
-                    <Link href={index({ company: company.id, site: site.id })}>
-                        <ArrowLeft data-icon="inline-start" />
-                        Subnet
-                    </Link>
-                </Button>
+                <ListPageHeader
+                    id="subnet-title"
+                    icon={Network}
+                    title={
+                        <>
+                            {subnet.name ? (
+                                <span className="block text-base tracking-normal">
+                                    {subnet.name}
+                                </span>
+                            ) : null}
+                            <span className="tabular-nums">{subnet.cidr}</span>
+                        </>
+                    }
+                    extra={
+                        <>
+                            <MikrotikIndicator
+                                sources={mikrotikSources.filter(
+                                    (source) => source.kind === 'subnet',
+                                )}
+                            />
+                            <UnifiObservationIndicator
+                                company={company.id}
+                                site={site.id}
+                                observations={unifiObservations.filter(
+                                    (observation) =>
+                                        observation.kind === 'network',
+                                )}
+                                documented={
+                                    vlan
+                                        ? `VLAN ${vlan.tag}${vlan.name ? ` · ${vlan.name}` : ''}`
+                                        : 'Senza VLAN'
+                                }
+                            />
+                            {vlan?.excluded_at ? (
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link
+                                        href={vlanShow({
+                                            company: company.id,
+                                            site: site.id,
+                                            vlan: vlan.id,
+                                        })}
+                                    >
+                                        Esclusa tramite VLAN {vlan.tag}
+                                    </Link>
+                                </Button>
+                            ) : subnet.excluded_at ? (
+                                <Badge variant="outline">
+                                    Esclusa ·{' '}
+                                    {new Date(
+                                        subnet.excluded_at,
+                                    ).toLocaleDateString('it-IT')}
+                                </Badge>
+                            ) : null}
+                        </>
+                    }
+                    description={
+                        <>
+                            {vlan ? (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="-ml-3 h-auto max-w-full justify-start py-2 text-foreground"
+                                    asChild
+                                >
+                                    <Link
+                                        href={vlanShow({
+                                            company: company.id,
+                                            site: site.id,
+                                            vlan: vlan.id,
+                                        })}
+                                    >
+                                        <span className="flex flex-col items-start gap-1">
+                                            <span className="text-xs text-muted-foreground">
+                                                VLAN ID
+                                            </span>
+                                            <span className="text-base font-medium tabular-nums">
+                                                {vlan.tag}
+                                            </span>
+                                        </span>
+                                        {vlan.name ? (
+                                            <span className="min-w-0 truncate">
+                                                {vlan.name}
+                                            </span>
+                                        ) : null}
+                                    </Link>
+                                </Button>
+                            ) : (
+                                'Senza VLAN'
+                            )}
+                            {subnet.description ? (
+                                <p className="max-w-3xl pt-1">
+                                    {subnet.description}
+                                </p>
+                            ) : null}
+                        </>
+                    }
+                    actions={
+                        <>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        ref={menuTrigger}
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Azioni per ${subnet.cidr}`}
+                                    >
+                                        <MoreHorizontal />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="end"
+                                    onCloseAutoFocus={(event) => {
+                                        if (actionDialog)
+                                            event.preventDefault();
+                                    }}
+                                >
+                                    <DropdownMenuGroup>
+                                        {auth.canEditIpam ? (
+                                            <DropdownMenuItem
+                                                onSelect={() =>
+                                                    setActionDialog('edit')
+                                                }
+                                            >
+                                                <Pencil /> Modifica subnet
+                                            </DropdownMenuItem>
+                                        ) : null}
+                                        <DropdownMenuItem
+                                            onSelect={() =>
+                                                setActionDialog('ranges')
+                                            }
+                                        >
+                                            <SlidersHorizontal /> Intervalli
+                                            esclusi
+                                            <Badge
+                                                variant="secondary"
+                                                className="ml-auto tabular-nums"
+                                            >
+                                                {excludedRanges.length}
+                                            </Badge>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuGroup>
+                                    <DropdownMenuSeparator />
+                                    <ExportFormatItems
+                                        label="Esporta"
+                                        href={(format) =>
+                                            download.url(
+                                                {
+                                                    company: company.id,
+                                                    site: site.id,
+                                                    subnet: subnet.id,
+                                                },
+                                                { query: { format } },
+                                            )
+                                        }
+                                    />
+                                    {auth.canEditIpam ? (
+                                        <>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuGroup>
+                                                <DropdownMenuItem
+                                                    onSelect={() =>
+                                                        setActionDialog(
+                                                            'visibility',
+                                                        )
+                                                    }
+                                                >
+                                                    {subnet.excluded_at ||
+                                                    vlan?.excluded_at ? (
+                                                        <Eye />
+                                                    ) : (
+                                                        <EyeOff />
+                                                    )}
+                                                    {subnet.excluded_at ||
+                                                    vlan?.excluded_at
+                                                        ? 'Reincludi'
+                                                        : 'Escludi'}
+                                                </DropdownMenuItem>
+                                            </DropdownMenuGroup>
+                                        </>
+                                    ) : null}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            {auth.canEditIpam ? (
+                                <IpAddressForm
+                                    key={`ip-${subnet.id}`}
+                                    {...formContext}
+                                />
+                            ) : null}
+                        </>
+                    }
+                />
                 <Card
                     className="gap-0 overflow-hidden py-0 motion-safe:animate-in motion-safe:duration-500 motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2"
                     role="region"
                     aria-labelledby="subnet-title"
                 >
-                    <CardHeader className="gap-3 px-5 pt-5 pb-4 sm:px-7 sm:pt-7">
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="flex min-w-0 flex-col gap-2">
-                                {subnet.name ? (
-                                    <p className="text-base font-medium break-words">
-                                        {subnet.name}
-                                    </p>
-                                ) : null}
-                                <h1
-                                    id="subnet-title"
-                                    tabIndex={-1}
-                                    className="text-2xl font-medium tracking-tight break-all tabular-nums"
-                                >
-                                    {subnet.cidr}
-                                    <MikrotikIndicator
-                                        sources={mikrotikSources.filter(
-                                            (source) =>
-                                                source.kind === 'subnet',
-                                        )}
-                                    />
-                                    <UnifiObservationIndicator
-                                        company={company.id}
-                                        site={site.id}
-                                        observations={unifiObservations.filter(
-                                            (observation) =>
-                                                observation.kind === 'network',
-                                        )}
-                                        documented={
-                                            vlan
-                                                ? `VLAN ${vlan.tag}${vlan.name ? ` · ${vlan.name}` : ''}`
-                                                : 'Senza VLAN'
-                                        }
-                                    />
-                                </h1>
-                                {vlan ? (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="-ml-2 h-auto max-w-full justify-start py-2"
-                                        asChild
-                                    >
-                                        <Link
-                                            href={vlanShow({
-                                                company: company.id,
-                                                site: site.id,
-                                                vlan: vlan.id,
-                                            })}
-                                        >
-                                            <span className="flex flex-col items-start gap-1">
-                                                <span className="text-xs text-muted-foreground">
-                                                    VLAN ID
-                                                </span>
-                                                <span className="text-base font-medium tabular-nums">
-                                                    {vlan.tag}
-                                                </span>
-                                            </span>
-                                            {vlan.name ? (
-                                                <span className="min-w-0 truncate">
-                                                    {vlan.name}
-                                                </span>
-                                            ) : null}
-                                        </Link>
-                                    </Button>
-                                ) : (
-                                    <span className="text-sm text-muted-foreground">
-                                        Senza VLAN
-                                    </span>
-                                )}
-                            </div>
-                            <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button
-                                            ref={menuTrigger}
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label={`Azioni per ${subnet.cidr}`}
-                                        >
-                                            <MoreHorizontal />
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent
-                                        align="end"
-                                        onCloseAutoFocus={(event) => {
-                                            if (actionDialog)
-                                                event.preventDefault();
-                                        }}
-                                    >
-                                        <DropdownMenuGroup>
-                                            {auth.canEditIpam ? (
-                                                <DropdownMenuItem
-                                                    onSelect={() =>
-                                                        setActionDialog('edit')
-                                                    }
-                                                >
-                                                    <Pencil /> Modifica subnet
-                                                </DropdownMenuItem>
-                                            ) : null}
-                                            <DropdownMenuItem
-                                                onSelect={() =>
-                                                    setActionDialog('ranges')
-                                                }
-                                            >
-                                                <SlidersHorizontal /> Intervalli
-                                                esclusi
-                                                <Badge
-                                                    variant="secondary"
-                                                    className="ml-auto tabular-nums"
-                                                >
-                                                    {excludedRanges.length}
-                                                </Badge>
-                                            </DropdownMenuItem>
-                                        </DropdownMenuGroup>
-                                        <DropdownMenuSeparator />
-                                        <ExportFormatItems
-                                            label="Esporta"
-                                            href={(format) =>
-                                                download.url(
-                                                    {
-                                                        company: company.id,
-                                                        site: site.id,
-                                                        subnet: subnet.id,
-                                                    },
-                                                    { query: { format } },
-                                                )
-                                            }
-                                        />
-                                        {auth.canEditIpam ? (
-                                            <>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuGroup>
-                                                    <DropdownMenuItem
-                                                        onSelect={() =>
-                                                            setActionDialog(
-                                                                'visibility',
-                                                            )
-                                                        }
-                                                    >
-                                                        {subnet.excluded_at ||
-                                                        vlan?.excluded_at ? (
-                                                            <Eye />
-                                                        ) : (
-                                                            <EyeOff />
-                                                        )}
-                                                        {subnet.excluded_at ||
-                                                        vlan?.excluded_at
-                                                            ? 'Reincludi'
-                                                            : 'Escludi'}
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuGroup>
-                                            </>
-                                        ) : null}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                                {auth.canEditIpam ? (
-                                    <IpAddressForm
-                                        key={`ip-${subnet.id}`}
-                                        {...formContext}
-                                    />
-                                ) : null}
-                            </div>
-                        </div>
-                        {subnet.excluded_at || vlan?.excluded_at ? (
-                            <div className="flex flex-wrap items-center gap-3">
-                                {vlan?.excluded_at ? (
-                                    <Button variant="outline" size="sm" asChild>
-                                        <Link
-                                            href={vlanShow({
-                                                company: company.id,
-                                                site: site.id,
-                                                vlan: vlan.id,
-                                            })}
-                                        >
-                                            Esclusa tramite VLAN {vlan.tag}
-                                        </Link>
-                                    </Button>
-                                ) : subnet.excluded_at ? (
-                                    <Badge variant="outline">
-                                        Esclusa ·{' '}
-                                        {new Date(
-                                            subnet.excluded_at,
-                                        ).toLocaleDateString('it-IT')}
-                                    </Badge>
-                                ) : null}
-                            </div>
-                        ) : null}
-                        {subnet.description ? (
-                            <CardDescription className="max-w-3xl break-words">
-                                {subnet.description}
-                            </CardDescription>
-                        ) : null}
-                    </CardHeader>
-                    <CardContent className="grid items-start gap-6 px-5 pb-5 sm:px-7 sm:pb-7 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10">
+                    <CardContent className="grid items-start gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10">
                         <SubnetSummary
                             key={subnet.id}
                             route={route}

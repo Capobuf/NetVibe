@@ -104,7 +104,7 @@ export function EditorToolbar({
         <div className="flex flex-wrap items-center gap-2 border-y bg-background px-3 py-2">
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button disabled={blocked || e.loading}>
+                    <Button variant="outline" disabled={blocked || e.loading}>
                         <Plus />
                         Aggiungi
                         <ChevronDown />

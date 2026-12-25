@@ -1,10 +1,11 @@
 import { SaveButton } from '@/components/save-button';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
+import { UserRound } from 'lucide-react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { ListPageHeader } from '@/components/list-page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
@@ -26,13 +27,11 @@ export default function Profile({
 
     return (
         <>
-            <Head title="Impostazioni del profilo" />
+            <Head title="Profilo · Impostazioni personali" />
 
-            <h1 className="sr-only">Impostazioni del profilo</h1>
+            <ListPageHeader title="Profilo" icon={UserRound} />
 
             <div className="space-y-6">
-                <Heading variant="small" title="Profilo" />
-
                 <Form
                     {...ProfileController.update.form()}
                     options={{
@@ -128,9 +127,7 @@ export default function Profile({
 
 Profile.layout = {
     breadcrumbs: [
-        {
-            title: 'Impostazioni del profilo',
-            href: edit(),
-        },
+        { title: 'Impostazioni personali', href: edit() },
+        { title: 'Profilo', href: edit() },
     ],
 };

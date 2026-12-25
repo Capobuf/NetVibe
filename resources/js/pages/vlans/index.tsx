@@ -8,7 +8,7 @@ import {
     ArrowRight,
     ChevronDown,
     ChevronRight,
-    Layers,
+    Layers3,
     Network,
 } from 'lucide-react';
 import {
@@ -132,7 +132,7 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                 <div className="flex flex-col gap-5 pb-4">
                     <ListPageHeader
                         title="VLAN"
-                        icon={Layers}
+                        icon={Layers3}
                         actions={
                             auth.canEditIpam ? (
                                 <VlanForm {...formContext} />
@@ -408,7 +408,7 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                         <Empty>
                                             <EmptyHeader>
                                                 <EmptyMedia variant="icon">
-                                                    <Layers />
+                                                    <Layers3 />
                                                 </EmptyMedia>
                                                 <EmptyTitle>
                                                     {search

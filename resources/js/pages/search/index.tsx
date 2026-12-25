@@ -18,6 +18,7 @@ import {
 import { Fragment, useState } from 'react';
 import { DataTable } from '@/components/data-table';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { type TableColumn } from '@/components/table-columns';
 import TextLink from '@/components/text-link';
 import { Badge } from '@/components/ui/badge';
@@ -55,7 +56,6 @@ import { useTablePreferences } from '@/hooks/use-table-preferences';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/companies/sites/subnets';
 import { index } from '@/routes/companies/sites/search';
-import { show as companyShow } from '@/routes/companies';
 import type { Company, Site } from '@/types/company';
 
 const groupLabels = {
@@ -211,21 +211,19 @@ export default function SearchIndex({
         <>
             <Head title={`Ricerca · ${company.name}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
-                <header className="flex flex-col gap-2">
-                    <h1 className="text-2xl font-medium tracking-tight text-balance">
-                        Ricerca
-                    </h1>
-                    {query.search ? (
-                        <p
-                            role="status"
-                            className="text-sm break-words text-muted-foreground tabular-nums"
-                        >
-                            {total.toLocaleString('it-IT')}{' '}
-                            {total === 1 ? 'risultato' : 'risultati'} per «
-                            {query.search}»
-                        </p>
-                    ) : null}
-                </header>
+                <ListPageHeader
+                    title="Ricerca"
+                    icon={Search}
+                    description={
+                        query.search ? (
+                            <p role="status" className="tabular-nums">
+                                {total.toLocaleString('it-IT')}{' '}
+                                {total === 1 ? 'risultato' : 'risultati'} per «
+                                {query.search}»
+                            </p>
+                        ) : null
+                    }
+                />
                 {activeTab ? (
                     <Tabs
                         value={activeTab}
@@ -837,7 +835,6 @@ function ResultTable<
 
 SearchIndex.layout = ({ company, site }: { company: Company; site: Site }) => ({
     breadcrumbs: [
-        { title: company.name, href: companyShow(company.id) },
         {
             title: 'Ricerca',
             href: index({ company: company.id, site: site.id }),

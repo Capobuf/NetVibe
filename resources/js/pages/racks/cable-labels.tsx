@@ -1,6 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Download, Printer } from 'lucide-react';
+import { Download, Printer, Server } from 'lucide-react';
 import {
     LabelLengthSettings,
     LabelPhysicalSettings,
@@ -10,7 +10,7 @@ import {
     LabelPreviews,
 } from '@/components/labels/label-preview';
 import { Choice } from '@/components/hardware-editor/editor-fields';
-import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ import {
     type LabelWidth,
 } from '@/lib/cable-labels';
 import { cableTypes } from '@/lib/rack-cabling';
-import { show } from '@/routes/companies/sites/racks';
+import { index, show } from '@/routes/companies/sites/racks';
 
 type Props = {
     company: { id: number; name: string };
@@ -48,14 +48,7 @@ type Props = {
     ends: Pick<LabelData, 'a' | 'b'>;
     templates: LabelTemplate[];
 };
-export default function CableLabels({
-    company,
-    site,
-    rack,
-    cable,
-    ends,
-    templates,
-}: Props) {
+export default function CableLabels({ cable, ends, templates }: Props) {
     const [width, setWidth] = useState<LabelWidth>(12);
     const [profileId, setProfileId] = useState('');
     // Tape the chosen profile was designed on; its text scales to the tape being printed.
@@ -89,28 +82,23 @@ export default function CableLabels({
         setDocumentUrl(null);
         setError('');
     }
-    const route = { company: company.id, site: site.id, rack: rack.id };
     return (
         <>
             <Head title="Etichette cavo" />
             <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
-                <header className="flex flex-wrap items-center gap-3">
-                    <IconButton label="Torna al rack" asChild>
-                        <Link href={show(route)}>
-                            <ArrowLeft />
-                        </Link>
-                    </IconButton>
-                    <div>
-                        <h1 className="text-2xl font-medium tracking-tight">
-                            Etichette cavo
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            {cable.name ||
-                                `${ends.a.dispositivo ?? 'A'} ↔ ${ends.b.dispositivo ?? 'B'}`}
-                        </p>
-                    </div>
-                    <Badge variant="outline">{cableTypes[cable.type]}</Badge>
-                </header>
+                <ListPageHeader
+                    title="Etichette cavo"
+                    icon={Server}
+                    extra={
+                        <Badge variant="outline">
+                            {cableTypes[cable.type]}
+                        </Badge>
+                    }
+                    description={
+                        cable.name ||
+                        `${ends.a.dispositivo ?? 'A'} ↔ ${ends.b.dispositivo ?? 'B'}`
+                    }
+                />
                 <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
                     <form
                         className="flex flex-col gap-6"
@@ -324,10 +312,11 @@ export default function CableLabels({
 }
 CableLabels.layout = ({ company, site, rack }: Props) => ({
     breadcrumbs: [
+        { title: 'Rack', href: index({ company: company.id, site: site.id }) },
         {
             title: rack.name,
             href: show({ company: company.id, site: site.id, rack: rack.id }),
         },
-        { title: 'Etichette', href: '#' },
+        { title: 'Etichette cavo', href: '#' },
     ],
 });

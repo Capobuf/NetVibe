@@ -94,9 +94,12 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { show as companySettings } from '@/routes/companies/settings';
+import { show as companyIntegrations } from '@/routes/companies/settings/integrations';
 import {
     bulk,
     confirm,
+    edit,
     records,
 } from '@/routes/companies/settings/integrations/snipe-it';
 import type { Company, Site } from '@/types/company';
@@ -1515,4 +1518,10 @@ function Records({
     );
 }
 
-SnipeItRecords.layout = () => ({ breadcrumbs: [] });
+SnipeItRecords.layout = ({ company }: Props) => ({
+    breadcrumbs: [
+        { title: 'Impostazioni azienda', href: companySettings(company.id) },
+        { title: 'Integrazioni', href: companyIntegrations(company.id) },
+        { title: 'Snipe-IT', href: edit(company.id) },
+    ],
+});

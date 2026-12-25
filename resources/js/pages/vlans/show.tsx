@@ -8,12 +8,12 @@ import {
     type MikrotikSource,
 } from '@/components/networks/mikrotik-source';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowRight, Layers3 } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { show as subnetShow } from '@/routes/companies/sites/subnets';
 import { index, show } from '@/routes/companies/sites/vlans';
@@ -53,29 +53,25 @@ export default function VlanShow({
         <>
             <Head title={`VLAN ${vlan.tag} · ${context}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
-                <header className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 flex-col gap-2">
-                        <h1 className="text-2xl font-medium tracking-tight text-balance">
-                            VLAN {vlan.tag}
+                <ListPageHeader
+                    title={`VLAN ${vlan.tag}`}
+                    icon={Layers3}
+                    extra={
+                        <>
                             <MikrotikIndicator sources={mikrotikSources} />
-                        </h1>
-                        {vlan.excluded_at ? (
-                            <Badge variant="outline">
-                                Esclusa ·{' '}
-                                {new Date(vlan.excluded_at).toLocaleDateString(
-                                    'it-IT',
-                                )}
-                            </Badge>
-                        ) : null}
-                        {vlan.name ? (
-                            <p className="text-base break-words">{vlan.name}</p>
-                        ) : null}
-                        <p className="text-sm text-muted-foreground">
-                            {context}
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {auth.canEditIpam ? (
+                            {vlan.excluded_at ? (
+                                <Badge variant="outline">
+                                    Esclusa ·{' '}
+                                    {new Date(
+                                        vlan.excluded_at,
+                                    ).toLocaleDateString('it-IT')}
+                                </Badge>
+                            ) : null}
+                        </>
+                    }
+                    description={vlan.name}
+                    actions={
+                        auth.canEditIpam ? (
                             <NetworkExclusionAction
                                 company={company.id}
                                 site={site.id}
@@ -85,20 +81,9 @@ export default function VlanShow({
                                 excluded={Boolean(vlan.excluded_at)}
                                 compact={!vlan.excluded_at}
                             />
-                        ) : null}
-                        <Button variant="outline" asChild>
-                            <Link
-                                href={index({
-                                    company: company.id,
-                                    site: site.id,
-                                })}
-                            >
-                                <ArrowLeft data-icon="inline-start" />
-                                Elenco VLAN
-                            </Link>
-                        </Button>
-                    </div>
-                </header>
+                        ) : null
+                    }
+                />
                 <section
                     className="flex flex-col gap-4"
                     aria-labelledby="vlan-subnets-heading"

@@ -1,6 +1,7 @@
 import { SaveButton } from '@/components/save-button';
+import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
@@ -55,10 +56,7 @@ export default function SiteForm({
                         <Pencil />
                     </IconButton>
                 ) : (
-                    <Button>
-                        <Plus />
-                        Aggiungi sede
-                    </Button>
+                    <NewItemButton aria-label="Nuovo: crea sede" />
                 )}
             </DialogTrigger>
             <DialogContent
@@ -73,7 +71,7 @@ export default function SiteForm({
                             ? 'Elimina sede'
                             : site
                               ? 'Modifica sede'
-                              : 'Aggiungi sede'}
+                              : 'Nuova sede'}
                     </DialogTitle>
                     {nameExistingSite ? (
                         <DialogDescription id={`${id}-description`}>

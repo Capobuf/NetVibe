@@ -29,7 +29,11 @@ export function RackCableTable({
         <section className="flex flex-col gap-4" aria-label="Cablaggi del rack">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="text-base font-medium">Cablaggi</h2>
-                <Button disabled={createDisabled} onClick={onCreate}>
+                <Button
+                    variant="outline"
+                    disabled={createDisabled}
+                    onClick={onCreate}
+                >
                     <Plus />
                     Nuovo
                 </Button>

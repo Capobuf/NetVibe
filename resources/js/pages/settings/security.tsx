@@ -1,11 +1,14 @@
 import { SaveButton } from '@/components/save-button';
 import { Form, Head } from '@inertiajs/react';
+import { ShieldCheck } from 'lucide-react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { ListPageHeader } from '@/components/list-page-header';
 import PasswordInput from '@/components/password-input';
 import { Label } from '@/components/ui/label';
+import { edit as editProfile } from '@/routes/profile';
 import { edit } from '@/routes/security';
 import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
 import ManagePasskeys from '@/components/manage-passkeys';
@@ -24,9 +27,9 @@ export default function Security(props: Props) {
 
     return (
         <>
-            <Head title="Impostazioni di sicurezza" />
+            <Head title="Sicurezza · Impostazioni personali" />
 
-            <h1 className="sr-only">Impostazioni di sicurezza</h1>
+            <ListPageHeader title="Sicurezza" icon={ShieldCheck} />
 
             <div className="space-y-6">
                 <Heading variant="small" title="Aggiorna password" />
@@ -132,9 +135,7 @@ export default function Security(props: Props) {
 
 Security.layout = {
     breadcrumbs: [
-        {
-            title: 'Impostazioni di sicurezza',
-            href: edit(),
-        },
+        { title: 'Impostazioni personali', href: editProfile() },
+        { title: 'Sicurezza', href: edit() },
     ],
 };

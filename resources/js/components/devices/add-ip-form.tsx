@@ -1,7 +1,7 @@
 import { SaveButton } from '@/components/save-button';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
 import { Form, WhenVisible } from '@inertiajs/react';
-import { useId, useState } from 'react';
+import { useId, useState, type ComponentProps } from 'react';
 import { Plus } from 'lucide-react';
 import IpAddressForm from '@/components/networks/ip-address-form';
 import { ipv4IsHost, ipv4Number } from '@/lib/ipv4';
@@ -50,6 +50,9 @@ export function AddIpForm({
     subnets,
     statuses,
     tags,
+    open: controlledOpen,
+    onOpenChange,
+    onCloseAutoFocus,
 }: {
     company: number;
     site: number;
@@ -60,10 +63,15 @@ export function AddIpForm({
     subnets: (Subnet & { excludedRanges: ExcludedRange[] })[];
     statuses: IpStatus[];
     tags: Tag[];
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
 }) {
     const interfaces = device.interfaces;
     const id = useId();
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
+    const setOpen = onOpenChange ?? setInternalOpen;
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [creating, setCreating] = useState(false);
     const [subnetId, setSubnetId] = useState('');
@@ -106,15 +114,18 @@ export function AddIpForm({
     }
     return (
         <Dialog open={open} onOpenChange={changeOpen}>
-            <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
-                    <Plus data-icon="inline-start" />
-                    Aggiungi IP
-                </Button>
-            </DialogTrigger>
+            {controlledOpen === undefined && (
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="sm">
+                        <Plus data-icon="inline-start" />
+                        Aggiungi IP
+                    </Button>
+                </DialogTrigger>
+            )}
             <DialogContent
                 aria-describedby={undefined}
                 className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+                onCloseAutoFocus={onCloseAutoFocus}
             >
                 <DialogHeader>
                     <DialogTitle>

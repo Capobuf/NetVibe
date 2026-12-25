@@ -56,6 +56,7 @@ import {
 } from '@/components/floor-plans/floor-plan-canvas';
 import type { QuickDeviceCallbacks } from '@/components/racks/quick-device-dialog';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { SaveButton } from '@/components/save-button';
 import TextLink from '@/components/text-link';
 import { LinkSwatch } from '@/components/topology/link-swatch';
@@ -197,33 +198,6 @@ export default function Floors(props: Props) {
         />
     ) : (
         <FloorWithoutPlan key={props.floor.id} {...props} floor={props.floor} />
-    );
-}
-
-function Header({
-    context,
-    children,
-}: {
-    context: string;
-    children?: ReactNode;
-}) {
-    return (
-        <header className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-                    <MapIcon className="size-5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                    <p className="truncate text-sm text-muted-foreground">
-                        {context}
-                    </p>
-                    <h1 className="truncate text-2xl font-medium tracking-tight">
-                        Planimetrie
-                    </h1>
-                </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">{children}</div>
-        </header>
     );
 }
 
@@ -374,7 +348,7 @@ function NoFloor({ company, site, floors }: Props) {
         <>
             <Head title={`Planimetrie · ${context}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6">
-                <Header context={context} />
+                <ListPageHeader title="Planimetrie" icon={MapIcon} />
                 <Empty className="min-h-[60vh] rounded-xl border">
                     <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -415,15 +389,19 @@ function FloorWithoutPlan({ company, site, floors, floor }: FloorProps) {
         <>
             <Head title={`${floor.code} · Planimetrie · ${context}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6">
-                <Header context={context}>
-                    <FloorMenu
-                        company={company}
-                        site={site}
-                        floors={floors}
-                        floor={floor}
-                        onAction={setAction}
-                    />
-                </Header>
+                <ListPageHeader
+                    title={`Piano ${floor.code}`}
+                    icon={MapIcon}
+                    actions={
+                        <FloorMenu
+                            company={company}
+                            site={site}
+                            floors={floors}
+                            floor={floor}
+                            onAction={setAction}
+                        />
+                    }
+                />
                 <Empty className="min-h-[60vh] rounded-xl border">
                     <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -1245,52 +1223,56 @@ function FloorEditor({
         <>
             <Head title={`${floor.code} · Planimetrie · ${context}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
-                <Header context={context}>
-                    <FloorMenu
-                        company={company}
-                        site={site}
-                        floors={floors}
-                        floor={floor}
-                        editing={editing}
-                        onAction={setAction}
-                    >
-                        <ToggleGroup
-                            type="single"
-                            variant="outline"
-                            value={editing ? 'edit' : 'view'}
-                            onValueChange={changeMode}
-                            disabled={processing}
-                            aria-label="Modalità planimetria"
+                <ListPageHeader
+                    title={`Piano ${floor.code}`}
+                    icon={MapIcon}
+                    actions={
+                        <FloorMenu
+                            company={company}
+                            site={site}
+                            floors={floors}
+                            floor={floor}
+                            editing={editing}
+                            onAction={setAction}
                         >
-                            <ToggleGroupItem value="view">
-                                <Eye />
-                                Esplora
-                            </ToggleGroupItem>
-                            <ToggleGroupItem value="edit">
-                                <Pencil />
-                                Modifica
-                            </ToggleGroupItem>
-                        </ToggleGroup>
-                        {editing && (
-                            <>
-                                <Button
-                                    variant="outline"
-                                    disabled={processing}
-                                    onClick={() => changeMode('view')}
-                                >
-                                    <Undo2 />
-                                    Annulla
-                                </Button>
-                                <SaveButton
-                                    type="button"
-                                    processing={processing}
-                                    saved={!isDirty}
-                                    onClick={() => save()}
-                                />
-                            </>
-                        )}
-                    </FloorMenu>
-                </Header>
+                            <ToggleGroup
+                                type="single"
+                                variant="outline"
+                                value={editing ? 'edit' : 'view'}
+                                onValueChange={changeMode}
+                                disabled={processing}
+                                aria-label="Modalità planimetria"
+                            >
+                                <ToggleGroupItem value="view">
+                                    <Eye />
+                                    Esplora
+                                </ToggleGroupItem>
+                                <ToggleGroupItem value="edit">
+                                    <Pencil />
+                                    Modifica
+                                </ToggleGroupItem>
+                            </ToggleGroup>
+                            {editing && (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        disabled={processing}
+                                        onClick={() => changeMode('view')}
+                                    >
+                                        <Undo2 />
+                                        Annulla
+                                    </Button>
+                                    <SaveButton
+                                        type="button"
+                                        processing={processing}
+                                        saved={!isDirty}
+                                        onClick={() => save()}
+                                    />
+                                </>
+                            )}
+                        </FloorMenu>
+                    }
+                />
                 {feedback && (
                     <Alert variant="destructive">
                         <AlertDescription>{feedback}</AlertDescription>

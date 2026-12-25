@@ -1,6 +1,9 @@
 import { router, usePage } from '@inertiajs/react';
-import { MapPin, Users, Plug } from 'lucide-react';
+import { MapPin, Users, Plug, Settings2 } from 'lucide-react';
 import CompanyForm from '@/components/companies/company-form';
+import SiteForm from '@/components/companies/site-form';
+import { ListPageHeader } from '@/components/list-page-header';
+import InviteUser from '@/components/users/invite-user';
 import type { PropsWithChildren } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -15,6 +18,7 @@ export default function CompanySettingsLayout({
 }: PropsWithChildren<{ company: Company }>) {
     const { auth, companyNavigation } = usePage().props;
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const sites = companyNavigation?.sites ?? [];
     const tab = isCurrentOrParentUrl(integrations(company.id))
         ? 'integrations'
         : isCurrentOrParentUrl(users(company.id))
@@ -26,27 +30,29 @@ export default function CompanySettingsLayout({
             className="flex min-w-0 flex-1 flex-col gap-6 pt-4 md:pt-6"
             aria-labelledby="company-settings-heading"
         >
-            <header className="flex flex-wrap items-start justify-between gap-4 px-4 md:px-6">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <h1
-                        id="company-settings-heading"
-                        className="text-2xl font-medium tracking-tight"
-                    >
-                        Impostazioni azienda
-                    </h1>
-                    <p className="text-sm break-words text-muted-foreground">
-                        {company.name}
-                    </p>
-                </div>
-                {auth.user.is_superadmin ? (
-                    <CompanyForm
-                        company={{
-                            ...company,
-                            sites: companyNavigation?.sites ?? [],
-                        }}
-                    />
-                ) : null}
-            </header>
+            <div className="px-4 md:px-6">
+                <ListPageHeader
+                    id="company-settings-heading"
+                    title="Impostazioni azienda"
+                    icon={Settings2}
+                    actions={
+                        <>
+                            {auth.user.is_superadmin ? (
+                                <CompanyForm company={{ ...company, sites }} />
+                            ) : null}
+                            {tab === 'sites' ? (
+                                <SiteForm
+                                    key={company.id}
+                                    company={company}
+                                    sites={sites}
+                                />
+                            ) : tab === 'users' ? (
+                                <InviteUser key={company.id} company={company} />
+                            ) : null}
+                        </>
+                    }
+                />
+            </div>
             <Tabs
                 value={tab}
                 activationMode="manual"

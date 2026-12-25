@@ -1,8 +1,9 @@
 import { SaveButton } from '@/components/save-button';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Send } from 'lucide-react';
+import { Mail, Send } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { ListPageHeader } from '@/components/list-page-header';
 import PasswordInput from '@/components/password-input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -109,16 +110,17 @@ export default function Email({
         <>
             <Head title="Email · Amministrazione" />
             <div className="flex max-w-3xl flex-col gap-6 p-4 md:p-6">
-                <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl font-medium tracking-tight">
-                        Email
-                    </h1>
-                    <Badge variant="secondary">
-                        {settings
-                            ? 'SMTP configurato'
-                            : 'Configurazione di sistema'}
-                    </Badge>
-                </div>
+                <ListPageHeader
+                    title="Email"
+                    icon={Mail}
+                    extra={
+                        <Badge variant="secondary">
+                            {settings
+                                ? 'SMTP configurato'
+                                : 'Configurazione di sistema'}
+                        </Badge>
+                    }
+                />
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();

@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Factory, LayoutTemplate, Shapes } from 'lucide-react';
+import { BookOpen, Factory, LayoutTemplate, Shapes } from 'lucide-react';
 import { ListPageHeader } from '@/components/list-page-header';
 import { Badge } from '@/components/ui/badge';
 import { CatalogForm } from '@/components/devices/catalog-form';
@@ -126,7 +126,7 @@ export default function Models({
             <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6">
                 <ListPageHeader
                     title="Catalogo"
-                    icon={LayoutTemplate}
+                    icon={BookOpen}
                     actions={
                         canManage ? (
                             <CatalogForm

@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { ArrowRight, Filter } from 'lucide-react';
+import { ArrowRight, Filter, Monitor } from 'lucide-react';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { UnifiMark } from '@/components/unifi-mark';
 import { MikrotikMark } from '@/components/mikrotik-mark';
@@ -142,13 +142,9 @@ function DeviceList({
             <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6">
                 <ListPageHeader
                     title="Dispositivi"
+                    icon={Monitor}
                     actions={
-                        <div className="flex items-center gap-2">
-                            <DeviceForm
-                                {...route}
-                                manufacturers={manufacturers}
-                                view={view}
-                            />
+                        <>
                             {snipeIt ? (
                                 <SnipeItImport
                                     company={company}
@@ -156,7 +152,12 @@ function DeviceList({
                                     data={snipeItImport}
                                 />
                             ) : null}
-                        </div>
+                            <DeviceForm
+                                {...route}
+                                manufacturers={manufacturers}
+                                view={view}
+                            />
+                        </>
                     }
                 />
                 <Tabs

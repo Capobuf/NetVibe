@@ -104,7 +104,7 @@ export function AppSidebar() {
                 >
                     {inSettings ? (
                         <NavMain
-                            label="Impostazioni"
+                            label="Impostazioni personali"
                             items={[
                                 {
                                     title: 'Profilo',

@@ -1,13 +1,12 @@
-import { Link } from '@inertiajs/react';
 import {
-    ArrowLeft,
     Download,
     LoaderCircle,
     Printer,
     RotateCcw,
+    type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,16 +28,17 @@ type Preview = Omit<PdfDocument, 'blob'> & { url: string };
  */
 export function PrintWorkspace({
     title,
-    context,
-    back,
+    icon,
+    scope,
     generate,
     problem,
     notice,
     children,
 }: {
     title: string;
-    context: string;
-    back: { href: string; label: string };
+    icon: LucideIcon;
+    /** What the document covers. */
+    scope: string;
     generate: () => Promise<PdfDocument>;
     problem: string | null;
     notice?: (preview: Preview) => ReactNode;
@@ -106,48 +106,47 @@ export function PrintWorkspace({
     const ready = preview && !pending && !problem && !error;
     return (
         <div className="flex min-w-0 flex-col gap-4 p-4 md:p-6 lg:h-[calc(100dvh-4rem)] lg:min-h-150">
-            <header className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-3">
-                    <IconButton label={back.label} asChild>
-                        <Link href={back.href}>
-                            <ArrowLeft />
-                        </Link>
-                    </IconButton>
-                    <div className="min-w-0">
-                        <p className="truncate text-sm text-muted-foreground">
-                            {context}
-                        </p>
-                        <h1 className="truncate text-2xl font-medium tracking-tight">
-                            {title}
-                        </h1>
-                    </div>
-                    {preview && (
+            <ListPageHeader
+                title={title}
+                icon={icon}
+                description={scope}
+                extra={
+                    preview && (
                         <Badge variant="secondary">
                             {preview.pages}{' '}
                             {preview.pages === 1 ? 'pagina' : 'pagine'}
                         </Badge>
-                    )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" disabled={!ready} onClick={print}>
-                        <Printer data-icon="inline-start" />
-                        Stampa
-                    </Button>
-                    {ready ? (
-                        <Button asChild>
-                            <a href={preview.url} download={preview.filename}>
+                    )
+                }
+                actions={
+                    <>
+                        <Button
+                            variant="outline"
+                            disabled={!ready}
+                            onClick={print}
+                        >
+                            <Printer data-icon="inline-start" />
+                            Stampa
+                        </Button>
+                        {ready ? (
+                            <Button asChild>
+                                <a
+                                    href={preview.url}
+                                    download={preview.filename}
+                                >
+                                    <Download data-icon="inline-start" />
+                                    Scarica PDF
+                                </a>
+                            </Button>
+                        ) : (
+                            <Button disabled>
                                 <Download data-icon="inline-start" />
                                 Scarica PDF
-                            </a>
-                        </Button>
-                    ) : (
-                        <Button disabled>
-                            <Download data-icon="inline-start" />
-                            Scarica PDF
-                        </Button>
-                    )}
-                </div>
-            </header>
+                            </Button>
+                        )}
+                    </>
+                }
+            />
             {(problem || error) && (
                 <Alert variant="destructive">
                     <AlertTitle>

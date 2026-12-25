@@ -10,6 +10,7 @@ import {
     Clock,
     ExternalLink,
     Link2,
+    Plug,
     Server,
     ShieldCheck,
     RefreshCw,
@@ -20,6 +21,7 @@ import {
 import AlertError from '@/components/alert-error';
 import { requestFailure, type RequestFailure } from '@/lib/http';
 import { IntegrationTabs } from '@/components/integration-tabs';
+import { ListPageHeader } from '@/components/list-page-header';
 import {
     IntegrationHeader,
     intervalLabel,
@@ -84,6 +86,8 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import * as globalRoutes from '@/routes/administration/integrations/snipe-it';
+import { show as companySettings } from '@/routes/companies/settings';
+import { show as companyIntegrations } from '@/routes/companies/settings/integrations';
 import * as companyRoutes from '@/routes/companies/settings/integrations/snipe-it';
 import type { Company } from '@/types/company';
 
@@ -981,9 +985,7 @@ function SnipeItForm({
             <>
                 <Head title="Snipe-IT · Amministrazione" />
                 <div className="flex max-w-5xl flex-col gap-6 p-4 md:p-6">
-                    <h1 className="text-2xl font-medium tracking-tight">
-                        Integrazioni
-                    </h1>
+                    <ListPageHeader title="Integrazioni" icon={Plug} />
                     <IntegrationTabs value="snipe-it" company={null}>
                         <IntegrationHeader
                             mark={<SnipeItMark className="size-5" />}
@@ -1378,7 +1380,14 @@ function SnipeItForm({
 
 SnipeIt.layout = ({ company }: Props) => ({
     breadcrumbs: company
-        ? []
+        ? [
+              {
+                  title: 'Impostazioni azienda',
+                  href: companySettings(company.id),
+              },
+              { title: 'Integrazioni', href: companyIntegrations(company.id) },
+              { title: 'Snipe-IT', href: companyRoutes.edit(company.id) },
+          ]
         : [
               { title: 'Amministrazione', href: administration() },
               { title: 'Integrazioni', href: integrationIndex() },

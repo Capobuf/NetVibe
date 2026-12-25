@@ -1,5 +1,7 @@
 import { Head } from '@inertiajs/react';
+import { CircleDot } from 'lucide-react';
 import { DataTable } from '@/components/data-table';
+import { ListPageHeader } from '@/components/list-page-header';
 import IpStatusForm from '@/components/networks/ip-status-form';
 import { index } from '@/routes/administration/ip-statuses';
 import { index as administration } from '@/routes/administration';
@@ -12,12 +14,11 @@ export default function IpStatusIndex({ statuses }: Props) {
         <>
             <Head title="Stati IP" />
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
-                <header className="flex flex-wrap items-center justify-between gap-4">
-                    <h1 className="text-2xl font-medium tracking-tight text-balance">
-                        Stati IP
-                    </h1>
-                    <IpStatusForm />
-                </header>
+                <ListPageHeader
+                    title="Stati IP"
+                    icon={CircleDot}
+                    actions={<IpStatusForm />}
+                />
                 <DataTable
                     name="ip-statuses"
                     variant="list"

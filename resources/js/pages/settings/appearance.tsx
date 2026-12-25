@@ -1,28 +1,25 @@
 import { Head } from '@inertiajs/react';
+import { Palette } from 'lucide-react';
 import AppearanceTabs from '@/components/appearance-tabs';
-import Heading from '@/components/heading';
+import { ListPageHeader } from '@/components/list-page-header';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editProfile } from '@/routes/profile';
 
 export default function Appearance() {
     return (
         <>
-            <Head title="Impostazioni dell’aspetto" />
+            <Head title="Aspetto · Impostazioni personali" />
 
-            <h1 className="sr-only">Impostazioni dell’aspetto</h1>
+            <ListPageHeader title="Aspetto" icon={Palette} />
 
-            <div className="space-y-6">
-                <Heading variant="small" title="Impostazioni dell’aspetto" />
-                <AppearanceTabs />
-            </div>
+            <AppearanceTabs />
         </>
     );
 }
 
 Appearance.layout = {
     breadcrumbs: [
-        {
-            title: 'Impostazioni dell’aspetto',
-            href: editAppearance(),
-        },
+        { title: 'Impostazioni personali', href: editProfile() },
+        { title: 'Aspetto', href: editAppearance() },
     ],
 };

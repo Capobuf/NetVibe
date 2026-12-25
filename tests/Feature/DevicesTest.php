@@ -421,6 +421,12 @@ class DevicesTest extends TestCase
         $withoutFree['faces']['front']['ports'] = [$panel['faces']['front']['ports'][0]];
         $this->postJson($url, ['document' => json_encode($withoutFree), 'revision' => 1])->assertOk();
         $this->assertSame([$documented->id], $device->interfaces()->pluck('id')->all());
+
+        // A port added to the model reaches every device of it, next to the interfaces already there.
+        $second = $site->devices()->create(['name' => 'SW-02', 'manufacturer_id' => $manufacturer->id, 'device_model_id' => $model->id]);
+        $this->postJson($url, ['document' => json_encode($panel), 'revision' => 2])->assertOk();
+        $this->assertSame([2, 2], [$device->interfaces()->count(), $second->interfaces()->count()]);
+        $this->assertModelExists($documented);
     }
 
     public function test_model_deletion_requires_current_global_impact_and_removes_only_its_devices(): void

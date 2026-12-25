@@ -232,6 +232,23 @@ class UnifiTest extends TestCase
         $this->assertNull($offline->fresh()->last_synced_at);
     }
 
+    public function test_an_invalid_or_oversized_optional_read_does_not_fail_the_site(): void
+    {
+        $connection = $this->connection();
+        $source = $this->source($connection, [
+            'site_id' => Company::create(['name' => 'Alfa'])->sites()->create(['name' => 'Sede'])->id, 'confirmed_at' => now(),
+        ]);
+        $client = $this->mock(UnifiClient::class);
+        $client->shouldReceive('devices', 'networkDetails', 'clients')->andReturn([]);
+        $client->shouldReceive('sites')->andReturn([['id' => $source->external_site_id, 'name' => 'Default', 'reference' => 'default']]);
+        $client->shouldReceive('reservations')->once()->andThrow(new UnifiException('format'));
+        $client->shouldReceive('wiredPorts')->once()->andThrow(new UnifiException('limit'));
+
+        app(UnifiSync::class)->refresh($connection->fresh());
+
+        $this->assertSame('ok', $source->fresh()->sync_status);
+    }
+
     private function connection(): UnifiConnection
     {
         return UnifiConnection::create([

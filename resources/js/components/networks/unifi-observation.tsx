@@ -47,6 +47,8 @@ export type UnifiObservation = {
     vlan_id: number | null;
     ip_address_id: number | null;
     decision: 'keep' | null;
+    /** Which documented value differs from UniFi, when the problem is such a difference. */
+    difference: 'name' | 'vlan' | null;
     can_update: boolean;
     edit_mode?: 'planned' | 'manual' | null;
     matched_at?: string | null;
@@ -405,9 +407,6 @@ function ObservationReview({
     const { auth } = usePage().props;
     const form = useForm({ decision: 'keep' });
     const data = observation.data;
-    const differs =
-        observation.problem === 'Nome VLAN diverso dalla fonte.' ||
-        observation.problem === 'VLAN documentata diversa dalla fonte.';
     const submit = (decision: 'update' | 'keep') => {
         form.transform(() => ({ decision }));
         form.submit(update({ company, site, observation: observation.id }), {
@@ -416,12 +415,11 @@ function ObservationReview({
     };
     return (
         <div className="flex flex-col gap-3 border-t px-4 py-3">
-            {differs ? (
+            {observation.difference ? (
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1">
                     <dt className="text-muted-foreground">Dato NetVibe</dt>
                     <dd>
-                        {observation.problem ===
-                        'Nome VLAN diverso dalla fonte.'
+                        {observation.difference === 'name'
                             ? (observation.local_values.vlan_name ?? '—')
                             : observation.local_values.subnet_vlan_tag === null
                               ? 'Senza VLAN'
@@ -429,8 +427,7 @@ function ObservationReview({
                     </dd>
                     <dt className="text-muted-foreground">Rilevato da UniFi</dt>
                     <dd>
-                        {observation.problem ===
-                        'Nome VLAN diverso dalla fonte.'
+                        {observation.difference === 'name'
                             ? (data.name ?? '—')
                             : data.tag === null || data.tag === undefined
                               ? 'Senza VLAN'

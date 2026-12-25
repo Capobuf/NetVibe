@@ -134,6 +134,8 @@ class SnipeItTest extends TestCase
         $connection = $this->globalConnection();
         Http::fake([
             'https://192.168.10.21/api/v1/companies*' => function (Request $request, array $options) {
+                // Only the transaction of the test itself is open: no lock is held while Snipe-IT answers.
+                $this->assertSame(1, DB::transactionLevel());
                 $this->assertFalse($options['allow_redirects']);
                 $this->assertTrue($options['verify']);
                 $this->assertSame('', $options['proxy']);
@@ -219,6 +221,7 @@ class SnipeItTest extends TestCase
         $company = Company::create(['name' => 'Alfa']);
         $connection = $this->globalConnection();
         Http::fake(['https://192.168.10.20/api/v1/companies*' => function (Request $request) {
+            $this->assertSame(1, DB::transactionLevel());
             $rows = (int) $request['offset'] === 0 ? [['id' => 7, 'name' => 'Beta']] : [['id' => 8, 'name' => 'Alfa']];
 
             return Http::response(['total' => 2, 'rows' => $rows]);

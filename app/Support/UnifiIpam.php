@@ -149,7 +149,7 @@ class UnifiIpam
         $rules = [
             'id' => ['required', 'string', 'max:80'], 'name' => ['nullable', 'string', 'max:255'],
             'management' => ['required', 'in:GATEWAY,SWITCH,UNMANAGED'],
-            'vlanId' => ['nullable', 'integer', 'between:1,4094'], 'default' => ['sometimes', 'boolean'],
+            'vlanId' => ['required', 'integer', 'between:1,4094'], 'default' => ['sometimes', 'boolean'],
             'enabled' => ['sometimes', 'boolean'], 'deviceId' => ['nullable', 'string', 'max:80'],
             'ipv4Configuration' => ['nullable', 'array'],
             'ipv4Configuration.hostIpAddress' => ['required_with:ipv4Configuration', 'ipv4'],
@@ -241,7 +241,7 @@ class UnifiIpam
         $source->anchor ??= ['cidr' => $data['cidr'], 'tag' => $data['tag']];
         $source->vlan_id = $vlan?->id;
         if ($vlan && $vlan->name !== $data['name'] && $data['name'] !== null) {
-            $source->problem = 'Nome VLAN diverso dalla fonte.';
+            $source->problem = UnifiObservation::VLAN_NAME_DIFFERS;
         }
         if (! $data['cidr']) {
             $source->linked = true;
@@ -269,7 +269,7 @@ class UnifiIpam
         $source->subnet_id = $subnet->id;
         $source->linked = true;
         if ($subnet->vlan_id !== $vlan?->id) {
-            $source->problem = 'VLAN documentata diversa dalla fonte.';
+            $source->problem = UnifiObservation::SUBNET_VLAN_DIFFERS;
         }
         $source->address = $data['host_ip'] ? ip2long($data['host_ip']) : null;
         if ($source->address === null || $source->problem) {

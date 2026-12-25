@@ -24,7 +24,7 @@ class UnifiIpamController extends Controller
             }
             if ($data['decision'] === 'update') {
                 $vlan = $source->vlan_id ? $site->vlans()->visible()->lockForUpdate()->findOrFail($source->vlan_id) : null;
-                if ($source->problem === 'VLAN documentata diversa dalla fonte.') {
+                if ($source->problem === UnifiObservation::SUBNET_VLAN_DIFFERS) {
                     $subnet = $site->subnets()->visible()->lockForUpdate()->findOrFail($source->subnet_id);
                     if ($subnet->cidr !== $source->data['cidr']) {
                         throw ValidationException::withMessages(['decision' => 'La subnet è cambiata. Ricarica la pagina.']);

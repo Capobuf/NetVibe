@@ -98,12 +98,15 @@ class UnifiIpamTest extends TestCase
         $this->assertDatabaseCount('subnets', 1);
         $this->assertSame('198.51.100.0/24', $source->site->subnets()->sole()->cidr);
         $this->assertNotNull(UnifiObservation::sole()->problem);
-        $network['ipv4Configuration']['additionalHostIpSubnets'] = ['invalid'];
-        try {
-            DB::transaction(fn () => (new UnifiIpam)->capture($source, [$network], []));
-            $this->fail('Malformed snapshot accepted.');
-        } catch (UnifiException $exception) {
-            $this->assertSame('format', $exception->status);
+        $invalidSubnet = $network;
+        $invalidSubnet['ipv4Configuration']['additionalHostIpSubnets'] = ['invalid'];
+        foreach ([$invalidSubnet, array_diff_key($network, ['vlanId' => true])] as $malformed) {
+            try {
+                DB::transaction(fn () => (new UnifiIpam)->capture($source, [$malformed], []));
+                $this->fail('Malformed snapshot accepted.');
+            } catch (UnifiException $exception) {
+                $this->assertSame('format', $exception->status);
+            }
         }
         $this->assertSame('current', UnifiObservation::sole()->state);
         Http::assertNothingSent();

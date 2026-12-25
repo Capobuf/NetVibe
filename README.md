@@ -93,7 +93,7 @@ Rollback: `ln -sfn ~/netvibe/releases/<release-precedente> ~/htdocs/netvibe.bydo
 
 ## Sincronizzazione Snipe-IT e cron
 
-Il Superadmin acquisisce l’anteprima da **Azienda → Impostazioni → Integrazioni → Snipe-IT**, conferma i dispositivi (produttori, tipologie e modelli necessari vengono creati o riutilizzati durante l’importazione) e attiva la sincronizzazione oraria. Gli asset rimandati nella prima acquisizione restano in attesa di una scelta esplicita. «Sincronizza ora» usa la stessa logica del comando `php artisan snipe-it:sync` (quest’ultimo riguarda solo le aziende già attivate).
+Il Superadmin acquisisce l’anteprima da **Azienda → Impostazioni → Integrazioni → Snipe-IT**, conferma i dispositivi (produttori, tipologie e modelli necessari vengono creati o riutilizzati durante l’importazione) e attiva la sincronizzazione periodica. Gli asset rimandati nella prima acquisizione restano in attesa di una scelta esplicita. «Sincronizza ora» usa la stessa logica del comando `php artisan snipe-it:sync` (quest’ultimo riguarda solo le aziende già attivate).
 
 Su hosting condiviso configura il cron dell’hosting ogni minuto, sostituendo i percorsi con quelli effettivi:
 
@@ -101,7 +101,7 @@ Su hosting condiviso configura il cron dell’hosting ogni minuto, sostituendo i
 * * * * * cd /percorso/netvibe && /percorso/php artisan schedule:run >> /percorso/netvibe/storage/logs/scheduler.log 2>&1
 ```
 
-Laravel avvia Snipe-IT all’inizio di ogni ora e impedisce esecuzioni sovrapposte. Non occorrono altri container, queue worker, Redis o processi Node. In sviluppo il cron dell’host può richiamare `docker compose exec -T --user sail laravel.test php artisan schedule:run` dalla directory del progetto. Una lettura incompleta o un errore API conserva l’ultima copia valida; la pagina mostra l’errore e l’ultimo aggiornamento riuscito.
+Laravel avvia il comando Snipe-IT ogni 15 minuti, sincronizza le aziende per cui è trascorso l’intervallo scelto dal Superadmin e impedisce esecuzioni sovrapposte. Non occorrono altri container, queue worker, Redis o processi Node. In sviluppo il cron dell’host può richiamare `docker compose exec -T --user sail laravel.test php artisan schedule:run` dalla directory del progetto. Una lettura incompleta o un errore API conserva l’ultima copia valida; la pagina mostra l’errore e l’ultimo aggiornamento riuscito.
 
 ## Test isolati — solo dopo approvazione manuale
 

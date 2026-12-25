@@ -3,13 +3,10 @@ import { useId, useRef, useState } from 'react';
 import { IconButton } from '@/components/icon-button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Separator } from '@/components/ui/separator';
@@ -46,21 +43,22 @@ export function TableColumns<Id extends string>({
         setAnnouncement(`${column.label}: posizione ${target + 1}.`);
     }
 
+    // Nothing to show, hide or reorder with a single column.
+    if (columns.length < 2) return null;
+
     return (
-        <Dialog>
-            <DialogTrigger asChild>
+        <Popover>
+            <PopoverTrigger asChild>
                 <IconButton label="Configura colonne">
                     <Columns3 />
                 </IconButton>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Colonne della tabella</DialogTitle>
-                    <DialogDescription className="sr-only">
-                        Scegli quali mostrare. Trascina la maniglia o usa le
-                        frecce per cambiarne l’ordine.
-                    </DialogDescription>
-                </DialogHeader>
+            </PopoverTrigger>
+            {/* A popover keeps the table visible while its columns change. */}
+            <PopoverContent
+                align="end"
+                aria-label="Colonne della tabella"
+                className="flex max-h-(--radix-popover-content-available-height) w-80 flex-col gap-3 overflow-y-auto"
+            >
                 <fieldset className="flex flex-col gap-2">
                     <legend className="sr-only">
                         Visibilità e ordine delle colonne
@@ -163,7 +161,7 @@ export function TableColumns<Id extends string>({
                 <p role="status" className="sr-only">
                     {announcement}
                 </p>
-            </DialogContent>
-        </Dialog>
+            </PopoverContent>
+        </Popover>
     );
 }

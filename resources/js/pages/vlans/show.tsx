@@ -117,7 +117,9 @@ export default function VlanShow({
                         filterKey={visibility}
                         activeFilters={Number(visibility === 'excluded')}
                         filters={
-                            !vlan.excluded_at ? (
+                            // The filter renders nothing when no subnet is excluded: no empty popover.
+                            !vlan.excluded_at &&
+                            (excludedCount > 0 || visibility !== 'active') ? (
                                 <NetworkVisibilityFilter
                                     value={visibility}
                                     onChange={setVisibility}

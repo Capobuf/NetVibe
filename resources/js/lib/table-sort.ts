@@ -21,6 +21,10 @@ export function sortTableRows<Row, Id extends string>(
     return rows.toSorted((a, b) => {
         const left = value(a, sort.column);
         const right = value(b, sort.column);
+        const leftEmpty = left === null || left === '';
+        // Empty values stay last in both directions: sorting is for finding rows that have a value.
+        if (leftEmpty !== (right === null || right === ''))
+            return leftEmpty ? 1 : -1;
         const comparison =
             typeof left === 'number' && typeof right === 'number'
                 ? left - right

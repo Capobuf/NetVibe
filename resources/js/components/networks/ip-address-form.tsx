@@ -541,7 +541,14 @@ export default function IpAddressForm({
                                     />
                                 </div>
                                 <MacConfirmation errors={errors} />
-                                <SheetFooter className="flex-row flex-wrap justify-end px-0 pb-0">
+                                <SheetFooter
+                                    className={
+                                        embedded
+                                            ? 'flex-row flex-wrap justify-end px-0 pb-0'
+                                            : // Stays in view while the sheet scrolls; the margins cancel the sheet padding.
+                                              'sticky bottom-0 -mx-6 -mb-6 flex-row flex-wrap justify-end border-t bg-background px-6 py-4'
+                                    }
+                                >
                                     {ipAddress && canEdit && (
                                         <IconButton
                                             label="Elimina dati IP"

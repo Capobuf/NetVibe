@@ -21,6 +21,17 @@ export function PrintMenu({
     documents: PrintDocument[];
     disabled?: boolean;
 }) {
+    // A menu with a single entry is one click too many.
+    if (documents.length === 1) {
+        const [{ label, onSelect }] = documents;
+        return (
+            <Button variant="outline" disabled={disabled} onClick={onSelect}>
+                <Printer data-icon="inline-start" />
+                {label}
+            </Button>
+        );
+    }
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>

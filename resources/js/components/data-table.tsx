@@ -136,7 +136,10 @@ export function DataTable<
                 {bulkActions && selected.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-2">
                         <span role="status" className="text-sm tabular-nums">
-                            {selected.length} selezionati
+                            {selected.length}{' '}
+                            {selected.length === 1
+                                ? 'selezionato'
+                                : 'selezionati'}
                         </span>
                         {bulkActions(selected, clearSelection)}
                         <Button
@@ -147,11 +150,6 @@ export function DataTable<
                             Annulla selezione
                         </Button>
                     </div>
-                ) : null}
-                {!isList ? (
-                    <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                        {sorted.length} risultati
-                    </span>
                 ) : null}
             </div>
             <div
@@ -208,7 +206,7 @@ export function DataTable<
                                                 <IconButton
                                                     label={
                                                         activeFilters
-                                                            ? `Filtri, ${activeFilters} attivi`
+                                                            ? `Filtri, ${activeFilters} ${activeFilters === 1 ? 'attivo' : 'attivi'}`
                                                             : 'Filtri'
                                                     }
                                                     className="relative"
@@ -402,11 +400,19 @@ export function DataTable<
                     onPageChange={setPage}
                     onPageSizeChange={setPageSize}
                 />
-            ) : isList ? (
-                <p role="status" className="sr-only">
-                    {sorted.length} risultati
+            ) : (
+                <p
+                    role="status"
+                    className={
+                        isList
+                            ? 'sr-only'
+                            : 'text-sm text-muted-foreground tabular-nums'
+                    }
+                >
+                    {sorted.length}{' '}
+                    {sorted.length === 1 ? 'risultato' : 'risultati'}
                 </p>
-            ) : null}
+            )}
         </div>
     );
 }

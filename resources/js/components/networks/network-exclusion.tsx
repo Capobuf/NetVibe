@@ -1,7 +1,8 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { Eye, EyeOff, MoreHorizontal } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,13 +14,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
@@ -120,31 +114,13 @@ export function NetworkExclusionAction({
     return (
         <>
             {controlledOpen !== undefined ? null : compact && !excluded ? (
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            ref={trigger}
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Azioni per ${label}`}
-                        >
-                            <MoreHorizontal />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        align="end"
-                        onCloseAutoFocus={(event) => {
-                            if (open) event.preventDefault();
-                        }}
-                    >
-                        <DropdownMenuGroup>
-                            <DropdownMenuItem onSelect={() => setOpen(true)}>
-                                <EyeOff />
-                                {actionLabel}
-                            </DropdownMenuItem>
-                        </DropdownMenuGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <IconButton
+                    ref={trigger}
+                    label={`${actionLabel} ${label}`}
+                    onClick={() => setOpen(true)}
+                >
+                    <EyeOff />
+                </IconButton>
             ) : (
                 <Button
                     ref={trigger}

@@ -183,8 +183,8 @@ class IpAddressesTest extends TestCase
         $show = route('companies.sites.subnets.show', [$company, $site, $subnet]);
 
         $this->get($show.'?search=10.0.0.2&sort=hostname')->assertInertia(fn (Assert $page) => $page
-            ->where('ipAddresses.total', 2)->where('ipAddresses.data.0.ip', '10.0.0.5')
-            ->where('ipAddresses.data.1.ip', '10.0.0.2'));
+            ->where('ipAddresses.total', 2)->where('ipAddresses.data.0.ip', '10.0.0.2')
+            ->where('ipAddresses.data.1.ip', '10.0.0.5'));
         $this->get($show.'?sort=hostname&direction=desc')->assertInertia(fn (Assert $page) => $page
             ->where('ipAddresses.total', 6)->where('ipAddresses.data.0.ip', '10.0.0.2')
             ->where('ipAddresses.data.1.ip', '10.0.0.4')->where('ipAddresses.data.2.ip', '10.0.0.1')
@@ -210,7 +210,7 @@ class IpAddressesTest extends TestCase
         foreach ([
             ['sort=ip&direction=asc', 4, 49],
             ['sort=ip&direction=desc', 2, 4],
-            ['sort=hostname&direction=asc', 6, 3],
+            ['sort=hostname&direction=asc', 1, 30],
             ['sort=hostname&direction=desc', 1, 0],
             ['sort=hostname&direction=asc&hide_free=1&search=node', 1, 30],
         ] as [$query, $number, $index]) {

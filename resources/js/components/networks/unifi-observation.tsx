@@ -92,7 +92,6 @@ export function UnifiObservationIndicator({
     documented,
     children,
     avatar = false,
-    showIndicator = true,
     macConflict,
 }: {
     observations: UnifiObservation[];
@@ -101,7 +100,6 @@ export function UnifiObservationIndicator({
     documented?: string | null;
     children?: ReactNode;
     avatar?: boolean;
-    showIndicator?: boolean;
     macConflict?: string[];
 }) {
     if (!observations.length) return null;
@@ -156,11 +154,9 @@ export function UnifiObservationIndicator({
                                   )
                         }
                     >
-                        {showIndicator ? (
-                            <SourceMark state={state}>
-                                <UnifiMark />
-                            </SourceMark>
-                        ) : null}
+                        <SourceMark state={state}>
+                            <UnifiMark />
+                        </SourceMark>
                         {children}
                     </Button>
                 )}
@@ -478,14 +474,15 @@ export function UnifiObservedValue({
     site,
     value,
     field,
-    showIndicator = true,
+    opensSources = true,
 }: {
     observations: UnifiObservation[];
     company: number;
     site: number;
     value: string | null;
     field: 'mac' | 'hostname_observed';
-    showIndicator?: boolean;
+    /** False where the row already has a sources column: the value is then plain text. */
+    opensSources?: boolean;
 }) {
     const relevant = observations.filter(
         (observation) => observation.data[field],
@@ -504,14 +501,8 @@ export function UnifiObservedValue({
     ];
     if (!values.length) return null;
     const warning = `${field === 'mac' ? 'MAC' : 'Hostname'} discordanti per lo stesso IP`;
-    return (
-        <UnifiObservationIndicator
-            observations={relevant}
-            company={company}
-            site={site}
-            documented={value}
-            showIndicator={showIndicator}
-        >
+    const content = (
+        <>
             <span className="flex flex-col items-start gap-1">
                 {values.map((observed) => (
                     <Tooltip key={observed}>
@@ -529,7 +520,7 @@ export function UnifiObservedValue({
                     <TooltipTrigger asChild>
                         <span>
                             <TriangleAlert
-                                data-icon="inline-end"
+                                className="size-4"
                                 aria-hidden="true"
                             />
                             <span className="sr-only">{warning}</span>
@@ -543,6 +534,18 @@ export function UnifiObservedValue({
                     Differente
                 </span>
             ) : null}
+        </>
+    );
+    return opensSources ? (
+        <UnifiObservationIndicator
+            observations={relevant}
+            company={company}
+            site={site}
+            documented={value}
+        >
+            {content}
         </UnifiObservationIndicator>
+    ) : (
+        <span className="inline-flex items-center gap-2">{content}</span>
     );
 }

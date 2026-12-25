@@ -30,7 +30,6 @@ import {
     EyeOff,
     MoreHorizontal,
     Network,
-    Pencil,
     SlidersHorizontal,
 } from 'lucide-react';
 import { IconButton } from '@/components/icon-button';
@@ -38,7 +37,7 @@ import { ListPageHeader } from '@/components/list-page-header';
 import { TableColumns } from '@/components/table-columns';
 import { TableSearch } from '@/components/table-search';
 import { TablePagination } from '@/components/table-pagination';
-import { TableSortHead } from '@/components/table-sort-head';
+import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { useDelayedVisit } from '@/hooks/use-delayed-visit';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
 import IpAddressForm from '@/components/networks/ip-address-form';
@@ -57,7 +56,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -139,7 +138,7 @@ export default function SubnetShow({
     const [search, setSearch] = useState(query.search);
     const [suggestionOpen, setSuggestionOpen] = useState(false);
     const [actionDialog, setActionDialog] = useState<
-        'edit' | 'ranges' | 'visibility' | null
+        'ranges' | 'visibility' | null
     >(null);
     const menuTrigger = useRef<HTMLButtonElement>(null);
     const closeActionDialog = (open: boolean) => {
@@ -389,6 +388,16 @@ export default function SubnetShow({
                     }
                     actions={
                         <>
+                            {auth.canEditIpam ? (
+                                <SubnetForm
+                                    companyId={company.id}
+                                    siteId={site.id}
+                                    context={context}
+                                    subnet={subnet}
+                                    vlans={vlans}
+                                    detail
+                                />
+                            ) : null}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button
@@ -408,15 +417,6 @@ export default function SubnetShow({
                                     }}
                                 >
                                     <DropdownMenuGroup>
-                                        {auth.canEditIpam ? (
-                                            <DropdownMenuItem
-                                                onSelect={() =>
-                                                    setActionDialog('edit')
-                                                }
-                                            >
-                                                <Pencil /> Modifica subnet
-                                            </DropdownMenuItem>
-                                        ) : null}
                                         <DropdownMenuItem
                                             onSelect={() =>
                                                 setActionDialog('ranges')
@@ -540,33 +540,29 @@ export default function SubnetShow({
                         </div>
                     </CardContent>
                 </Card>
-                <Card className="gap-0 overflow-hidden py-0">
-                    <CardHeader className="gap-4 py-4">
-                        <div className="flex items-center justify-between gap-3">
-                            <TableSearch
-                                value={search}
-                                maxLength={255}
-                                error={errors.search}
-                                total={Object.values(addressCounts).reduce(
-                                    (sum, value) => sum + value,
-                                    0,
-                                )}
-                                label="Cerca IP, hostname, MAC, stato, tag"
-                                onChange={(value) => {
-                                    setSearch(value);
-                                    // The search runs on the server: wait for a pause in typing.
-                                    updateTable({ search: value }, 200);
-                                }}
-                            />
-                        </div>
-                    </CardHeader>
-                    <CardContent className="px-0">
+                <div className="flex min-w-0 flex-col gap-4">
+                    <TableSearch
+                        value={search}
+                        maxLength={255}
+                        error={errors.search}
+                        total={Object.values(addressCounts).reduce(
+                            (sum, value) => sum + value,
+                            0,
+                        )}
+                        label="Cerca IP, hostname, MAC, stato, tag"
+                        onChange={(value) => {
+                            setSearch(value);
+                            // The search runs on the server: wait for a pause in typing.
+                            updateTable({ search: value }, 200);
+                        }}
+                    />
+                    <div className="min-w-0">
                         <Table
-                            className="text-left [&_td]:h-10 [&_td]:px-3 [&_td]:py-1 data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
+                            className="text-left [&_td]:h-10 [&_td]:py-1 data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
                             data-separators={separators}
                             aria-label={`Indirizzi nella subnet ${subnet.cidr}`}
                         >
-                            <TableHeader className="bg-muted/50">
+                            <TableHeader>
                                 <TableRow>
                                     <TableHead className="w-12" scope="col">
                                         <IconButton
@@ -632,14 +628,14 @@ export default function SubnetShow({
                                             />
                                         ),
                                     )}
-                                    <TableHead className="w-12 text-right">
+                                    <TableActionsHead>
                                         <TableColumns
                                             columns={columns}
                                             onChange={setColumns}
                                             separators={separators}
                                             onSeparatorsChange={saveSeparators}
                                         />
-                                    </TableHead>
+                                    </TableActionsHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -686,7 +682,7 @@ export default function SubnetShow({
                                 ) : null}
                             </TableBody>
                         </Table>
-                    </CardContent>
+                    </div>
                     {ipAddresses.total > 25 || ipAddresses.last_page > 1 ? (
                         <TablePagination
                             summary={`${ipAddresses.from ?? 0}–${ipAddresses.to ?? 0} di ${ipAddresses.total.toLocaleString('it-IT')} indirizzi`}
@@ -699,20 +695,8 @@ export default function SubnetShow({
                             }
                         />
                     ) : null}
-                </Card>
+                </div>
             </div>
-            {actionDialog === 'edit' && auth.canEditIpam ? (
-                <SubnetForm
-                    companyId={company.id}
-                    siteId={site.id}
-                    context={context}
-                    subnet={subnet}
-                    vlans={vlans}
-                    open
-                    onOpenChange={closeActionDialog}
-                    onCloseAutoFocus={restoreMenuFocus}
-                />
-            ) : null}
             {actionDialog === 'ranges' ? (
                 <ExcludedRanges
                     {...formContext}

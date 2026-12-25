@@ -7,12 +7,12 @@ import {
     MikrotikIndicator,
     type MikrotikSource,
 } from '@/components/networks/mikrotik-source';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, Layers3 } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Layers3 } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
-import { IconButton } from '@/components/icon-button';
 import { ListPageHeader } from '@/components/list-page-header';
+import VlanForm from '@/components/networks/vlan-form';
 import TextLink from '@/components/text-link';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { show as subnetShow } from '@/routes/companies/sites/subnets';
@@ -72,15 +72,25 @@ export default function VlanShow({
                     description={vlan.name}
                     actions={
                         auth.canEditIpam ? (
-                            <NetworkExclusionAction
-                                company={company.id}
-                                site={site.id}
-                                kind="vlan"
-                                id={vlan.id}
-                                label={`VLAN ${vlan.tag}`}
-                                excluded={Boolean(vlan.excluded_at)}
-                                compact={!vlan.excluded_at}
-                            />
+                            <>
+                                {!vlan.excluded_at ? (
+                                    <VlanForm
+                                        companyId={company.id}
+                                        siteId={site.id}
+                                        context={context}
+                                        vlan={vlan}
+                                        detail
+                                    />
+                                ) : null}
+                                <NetworkExclusionAction
+                                    company={company.id}
+                                    site={site.id}
+                                    kind="vlan"
+                                    id={vlan.id}
+                                    label={`VLAN ${vlan.tag}`}
+                                    excluded={Boolean(vlan.excluded_at)}
+                                />
+                            </>
                         ) : null
                     }
                 />
@@ -131,32 +141,23 @@ export default function VlanShow({
                                 (subnet[column] ?? '—')
                             )
                         }
-                        actions={(subnet) => (
-                            <>
-                                {auth.canEditIpam ? (
-                                    <NetworkExclusionAction
-                                        company={company.id}
-                                        site={site.id}
-                                        kind="subnet"
-                                        id={subnet.id}
-                                        label={subnet.cidr}
-                                        excluded={Boolean(
-                                            subnet.excluded_at ||
-                                            vlan.excluded_at,
-                                        )}
-                                        compact
-                                    />
-                                ) : null}
-                                <IconButton
-                                    label={`Apri subnet ${subnet.cidr}`}
-                                    asChild
-                                >
-                                    <Link href={subnetUrl(subnet)}>
-                                        <ArrowRight />
-                                    </Link>
-                                </IconButton>
-                            </>
-                        )}
+                        onRowClick={(subnet) => router.visit(subnetUrl(subnet))}
+                        rowOpensDialog={false}
+                        actions={(subnet) =>
+                            auth.canEditIpam ? (
+                                <NetworkExclusionAction
+                                    company={company.id}
+                                    site={site.id}
+                                    kind="subnet"
+                                    id={subnet.id}
+                                    label={subnet.cidr}
+                                    excluded={Boolean(
+                                        subnet.excluded_at || vlan.excluded_at,
+                                    )}
+                                    compact
+                                />
+                            ) : null
+                        }
                         empty="Nessuna subnet associata"
                     />
                 </section>

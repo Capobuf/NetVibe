@@ -9,6 +9,7 @@ import {
     Unlink,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { IconButton } from '@/components/icon-button';
 import { CatalogCombobox } from '@/components/devices/catalog-combobox';
 import { store as storeCompany } from '@/routes/administration/companies';
 import type { CreatedCompany } from '@/types/company';
@@ -644,47 +645,55 @@ function SiteRow({
                 )}
             </TableCell>
             <TableCell className="text-right">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8"
-                            aria-label={`Azioni per ${source.name}`}
-                        >
-                            <MoreHorizontal />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                            disabled={!source.preview}
-                            onSelect={onPreview}
-                        >
-                            <Eye />
-                            Anteprima
-                        </DropdownMenuItem>
-                        {editable && source.site ? (
-                            <>
-                                <DropdownMenuItem
-                                    disabled={busy}
-                                    onSelect={() => setEditing(true)}
-                                >
-                                    <Pencil />
-                                    Cambia sede…
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    variant="destructive"
-                                    disabled={form.processing}
-                                    onSelect={() => setConfirm('revoke')}
-                                >
-                                    <Unlink />
-                                    Scollega
-                                </DropdownMenuItem>
-                            </>
-                        ) : null}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                {editable && source.site ? (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8"
+                                aria-label={`Azioni per ${source.name}`}
+                            >
+                                <MoreHorizontal />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                disabled={!source.preview}
+                                onSelect={onPreview}
+                            >
+                                <Eye />
+                                Anteprima
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                disabled={busy}
+                                onSelect={() => setEditing(true)}
+                            >
+                                <Pencil />
+                                Cambia sede…
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                variant="destructive"
+                                disabled={form.processing}
+                                onSelect={() => setConfirm('revoke')}
+                            >
+                                <Unlink />
+                                Scollega
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                ) : (
+                    <IconButton
+                        label={`Anteprima di ${source.name}`}
+                        variant="ghost"
+                        className="size-8"
+                        disabled={!source.preview}
+                        onClick={onPreview}
+                    >
+                        <Eye />
+                    </IconButton>
+                )}
                 <Dialog
                     open={confirm !== null}
                     onOpenChange={(open) => {

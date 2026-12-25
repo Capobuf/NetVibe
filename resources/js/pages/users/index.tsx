@@ -2,18 +2,10 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
+import { DataTable } from '@/components/data-table';
 import { IconButton } from '@/components/icon-button';
 import { ListPageHeader } from '@/components/list-page-header';
-import { TableColumns } from '@/components/table-columns';
-import { TablePagination } from '@/components/table-pagination';
-import { TableSearch } from '@/components/table-search';
-import { TableSortHead } from '@/components/table-sort-head';
 import { Badge } from '@/components/ui/badge';
-import {
-    Card,
-    CardContent,
-    CardHeader,
-} from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -21,24 +13,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import InviteUser from '@/components/users/invite-user';
 import { useDelayedVisit } from '@/hooks/use-delayed-visit';
-import { useTablePreferences } from '@/hooks/use-table-preferences';
-import type { TableSort } from '@/lib/table-sort';
 import { index as administration } from '@/routes/administration';
 import { index, destroy } from '@/routes/administration/users';
 import { show as companySettings } from '@/routes/companies/settings';
@@ -86,17 +62,6 @@ export default function UserIndex({
     const [search, setSearch] = useState(query.search);
     const [deleting, setDeleting] = useState<ManagedUser | null>(null);
     const deleteOpener = useRef<HTMLButtonElement | null>(null);
-    const { columns, setColumns, separators, setSeparators } =
-        useTablePreferences<UserColumn>(company ? 'company-users' : 'users', [
-            { id: 'name', label: 'Nome', visible: true },
-            { id: 'email', label: 'Email', visible: true },
-            { id: 'is_superadmin', label: 'Tipo account', visible: !company },
-            { id: 'companies_count', label: 'Aziende', visible: true },
-        ]);
-    const visibleColumns = columns.filter((column) => column.visible);
-    const sort: TableSort<UserColumn> = query.sort
-        ? { column: query.sort, direction: query.direction }
-        : null;
 
     const visit = useDelayedVisit();
     function updateTable(
@@ -138,177 +103,123 @@ export default function UserIndex({
                         actions={<InviteUser company={null} />}
                     />
                 )}
-                <Card className="gap-0 overflow-hidden py-0">
-                    <CardHeader className="py-4">
-                        <TableSearch
-                            value={search}
-                            maxLength={255}
-                            error={errors.search}
-                            total={users.total}
-                            label="Cerca nome, email o azienda"
-                            onChange={(value) => {
-                                setSearch(value);
-                                // The search runs on the server: wait for a pause in typing.
-                                updateTable({ search: value }, 200);
-                            }}
-                        />
-                    </CardHeader>
-                    <CardContent className="px-0">
-                        <Table
-                            aria-label="Utenti"
-                            data-separators={separators}
-                            className="data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
-                        >
-                            <TableHeader>
-                                <TableRow>
-                                    {visibleColumns.map((column) => (
-                                        <TableSortHead
-                                            key={column.id}
-                                            column={column}
-                                            sort={sort}
-                                            onSort={(next) =>
-                                                updateTable({
-                                                    sort: next?.column ?? null,
-                                                    direction:
-                                                        next?.direction ??
-                                                        'asc',
-                                                })
-                                            }
-                                        />
-                                    ))}
-                                    <TableHead className="w-12 text-right">
-                                        <TableColumns
-                                            columns={columns}
-                                            onChange={setColumns}
-                                            separators={separators}
-                                            onSeparatorsChange={setSeparators}
-                                        />
-                                    </TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {users.data.map((user) => (
-                                    <TableRow key={user.id}>
-                                        {visibleColumns.map((column) => (
-                                            <TableCell
-                                                key={column.id}
-                                                className="max-w-md break-words whitespace-normal"
-                                            >
-                                                {column.id ===
-                                                'is_superadmin' ? (
-                                                    <Badge
-                                                        variant={
-                                                            user.is_superadmin
-                                                                ? 'default'
-                                                                : 'secondary'
-                                                        }
-                                                    >
-                                                        {user.is_superadmin ? (
-                                                            <ShieldCheck data-icon="inline-start" />
-                                                        ) : null}
-                                                        {user.is_superadmin
-                                                            ? 'Superadmin'
-                                                            : 'Utente aziendale'}
-                                                    </Badge>
-                                                ) : column.id ===
-                                                  'companies_count' ? (
-                                                    user.is_superadmin ? (
-                                                        'Tutte le aziende'
-                                                    ) : (
-                                                        <div className="flex flex-wrap gap-1">
-                                                            {user.companies
-                                                                .length
-                                                                ? user.companies.map(
-                                                                      (
-                                                                          item,
-                                                                      ) => (
-                                                                          <Badge
-                                                                              key={
-                                                                                  item.id
-                                                                              }
-                                                                              variant="outline"
-                                                                          >
-                                                                              {
-                                                                                  item.name
-                                                                              }
-                                                                          </Badge>
-                                                                      ),
-                                                                  )
-                                                                : 'Nessuna azienda'}
-                                                        </div>
-                                                    )
-                                                ) : (
-                                                    <>
-                                                        {user[column.id]}
-                                                        {column.id === 'name' &&
-                                                        user.id ===
-                                                            auth.user.id ? (
-                                                            <span className="ml-2 text-xs text-muted-foreground">
-                                                                Tu
-                                                            </span>
-                                                        ) : null}
-                                                    </>
-                                                )}
-                                            </TableCell>
-                                        ))}
-                                        <TableCell className="text-right">
-                                            {user.is_superadmin &&
-                                            superadminCount === 1 ? (
-                                                <Badge variant="outline">
-                                                    Ultimo Superadmin
-                                                </Badge>
-                                            ) : (
-                                                <IconButton
-                                                    label={`Elimina utente ${user.email}`}
-                                                    onClick={(event) => {
-                                                        deleteOpener.current =
-                                                            event.currentTarget;
-                                                        setDeleting(user);
-                                                    }}
-                                                >
-                                                    <Trash2 />
-                                                </IconButton>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                                {users.data.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell
-                                            colSpan={visibleColumns.length + 1}
-                                            className="h-40"
-                                        >
-                                            <Empty>
-                                                <EmptyHeader>
-                                                    <EmptyMedia variant="icon">
-                                                        <Users />
-                                                    </EmptyMedia>
-                                                    <EmptyTitle>
-                                                        {query.search
-                                                            ? 'Nessun utente trovato'
-                                                            : 'Nessun utente'}
-                                                    </EmptyTitle>
-                                                </EmptyHeader>
-                                            </Empty>
-                                        </TableCell>
-                                    </TableRow>
+                <DataTable<ManagedUser, UserColumn>
+                    name={company ? 'company-users' : 'users'}
+                    variant="list"
+                    searchLabel="Cerca nome, email o azienda"
+                    total={users.total}
+                    rows={users.data}
+                    columns={[
+                        { id: 'name', label: 'Nome', visible: true },
+                        { id: 'email', label: 'Email', visible: true },
+                        {
+                            id: 'is_superadmin',
+                            label: 'Tipo account',
+                            visible: !company,
+                        },
+                        {
+                            id: 'companies_count',
+                            label: 'Aziende',
+                            visible: true,
+                        },
+                    ]}
+                    server={{
+                        search,
+                        searchError: errors.search,
+                        onSearch: (value) => {
+                            setSearch(value);
+                            // The search runs on the server: wait for a pause in typing.
+                            updateTable({ search: value }, 200);
+                        },
+                        sort: query.sort
+                            ? { column: query.sort, direction: query.direction }
+                            : null,
+                        onSort: (next) =>
+                            updateTable({
+                                sort: next?.column ?? null,
+                                direction: next?.direction ?? 'asc',
+                            }),
+                        pagination:
+                            users.total > 25 || users.last_page > 1
+                                ? {
+                                      summary: `${users.from ?? 0}–${users.to ?? 0} di ${users.total} utenti`,
+                                      page: users.current_page,
+                                      pageCount: users.last_page,
+                                      pageSize: users.per_page,
+                                      onPageChange: (page) =>
+                                          updateTable({ page }),
+                                      onPageSizeChange: (per_page) =>
+                                          updateTable({ per_page }),
+                                  }
+                                : null,
+                    }}
+                    value={(user, column) =>
+                        column === 'is_superadmin'
+                            ? user.is_superadmin
+                                ? 'Superadmin'
+                                : 'Utente aziendale'
+                            : user[column]
+                    }
+                    render={(user, column) =>
+                        column === 'is_superadmin' ? (
+                            <Badge
+                                variant={
+                                    user.is_superadmin ? 'default' : 'secondary'
+                                }
+                            >
+                                {user.is_superadmin ? (
+                                    <ShieldCheck data-icon="inline-start" />
                                 ) : null}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                    {users.total > 25 || users.last_page > 1 ? (
-                        <TablePagination
-                            summary={`${users.from ?? 0}–${users.to ?? 0} di ${users.total} utenti`}
-                            page={users.current_page}
-                            pageCount={users.last_page}
-                            pageSize={users.per_page}
-                            onPageChange={(page) => updateTable({ page })}
-                            onPageSizeChange={(per_page) =>
-                                updateTable({ per_page })
-                            }
-                        />
-                    ) : null}
-                </Card>
+                                {user.is_superadmin
+                                    ? 'Superadmin'
+                                    : 'Utente aziendale'}
+                            </Badge>
+                        ) : column === 'companies_count' ? (
+                            user.is_superadmin ? (
+                                'Tutte le aziende'
+                            ) : (
+                                <div className="flex flex-wrap gap-1">
+                                    {user.companies.length
+                                        ? user.companies.map((item) => (
+                                              <Badge
+                                                  key={item.id}
+                                                  variant="outline"
+                                              >
+                                                  {item.name}
+                                              </Badge>
+                                          ))
+                                        : 'Nessuna azienda'}
+                                </div>
+                            )
+                        ) : (
+                            <>
+                                {user[column]}
+                                {column === 'name' &&
+                                user.id === auth.user.id ? (
+                                    <span className="ml-2 text-xs text-muted-foreground">
+                                        Tu
+                                    </span>
+                                ) : null}
+                            </>
+                        )
+                    }
+                    actions={(user) =>
+                        user.is_superadmin && superadminCount === 1 ? (
+                            <Badge variant="outline">Ultimo Superadmin</Badge>
+                        ) : (
+                            <IconButton
+                                label={`Elimina utente ${user.email}`}
+                                onClick={(event) => {
+                                    deleteOpener.current = event.currentTarget;
+                                    setDeleting(user);
+                                }}
+                            >
+                                <Trash2 />
+                            </IconButton>
+                        )
+                    }
+                    empty="Nessun utente"
+                />
             </div>
             <Dialog
                 open={deleting !== null}

@@ -322,13 +322,13 @@ export default function DeviceShow({
                     ? interfaceName(row, ports)
                     : row.label || connectorTypes[row.type].name;
             case 'connector':
-                return connector?.label || '—';
+                return connector?.label || null;
             case 'port_type':
                 return connector?.type === 'rj45'
                     ? 'Ethernet (RJ45)'
                     : connector
                       ? connectorTypes[connector.type].name
-                      : '—';
+                      : null;
             case 'kind':
                 return item?.kind === 'logical' ? 'Logica' : 'Fisica';
             case 'link': {
@@ -832,6 +832,8 @@ export default function DeviceShow({
                                     ip[c] || '—'
                                 )
                             }
+                            onRowClick={(ip) => router.visit(ipUrl(ip))}
+                            rowOpensDialog={false}
                             actions={(ip) => (
                                 <IconButton
                                     label={`Scollega e libera ${ip.ip}`}

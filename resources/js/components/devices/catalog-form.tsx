@@ -1,3 +1,4 @@
+import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
@@ -72,8 +73,11 @@ export function CatalogForm({
     onOpenChange,
     initialName = '',
     onCreated,
+    detail = false,
 }: {
     title: string;
+    /** In the item's own page or panel «Modifica» has its text; in a table row only the icon. */
+    detail?: boolean;
     kind?: 'model' | 'manufacturer' | 'type';
     item?: {
         id: number;
@@ -133,7 +137,9 @@ export function CatalogForm({
         <Dialog open={open} onOpenChange={setOpen}>
             {controlledOpen === undefined && (
                 <DialogTrigger asChild>
-                    {item ? (
+                    {item && detail ? (
+                        <EditButton aria-label={`Modifica ${item.name}`} />
+                    ) : item ? (
                         <IconButton label={`Modifica ${item.name}`}>
                             <Pencil />
                         </IconButton>

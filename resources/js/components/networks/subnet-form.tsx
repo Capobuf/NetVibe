@@ -1,8 +1,9 @@
+import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
-import { type ComponentProps, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
@@ -41,22 +42,17 @@ export default function SubnetForm({
     context,
     vlans,
     subnet,
-    open: controlledOpen,
-    onOpenChange,
-    onCloseAutoFocus,
+    detail = false,
 }: {
     companyId: number;
     siteId: number;
     context: string;
     vlans: Vlan[];
     subnet?: Subnet;
-    open?: boolean;
-    onOpenChange?: (open: boolean) => void;
-    onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
+    /** In the subnet's own page «Modifica» has its text; in a table row only the icon. */
+    detail?: boolean;
 }) {
-    const [internalOpen, setInternalOpen] = useState(false);
-    const open = controlledOpen ?? internalOpen;
-    const setOpen = onOpenChange ?? setInternalOpen;
+    const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [vlanChoice, setVlanChoice] = useState(
         String(subnet?.vlan_id ?? 'none'),
@@ -73,21 +69,18 @@ export default function SubnetForm({
                 if (value) setVlanChoice(String(subnet?.vlan_id ?? 'none'));
             }}
         >
-            {controlledOpen === undefined ? (
-                <DialogTrigger asChild>
-                    {subnet ? (
-                        <IconButton label={`Modifica subnet ${subnet.cidr}`}>
-                            <Pencil />
-                        </IconButton>
-                    ) : (
-                        <NewItemButton aria-label="Nuovo: crea subnet" />
-                    )}
-                </DialogTrigger>
-            ) : null}
-            <DialogContent
-                className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
-                onCloseAutoFocus={onCloseAutoFocus}
-            >
+            <DialogTrigger asChild>
+                {subnet && detail ? (
+                    <EditButton aria-label={`Modifica subnet ${subnet.cidr}`} />
+                ) : subnet ? (
+                    <IconButton label={`Modifica subnet ${subnet.cidr}`}>
+                        <Pencil />
+                    </IconButton>
+                ) : (
+                    <NewItemButton aria-label="Nuovo: crea subnet" />
+                )}
+            </DialogTrigger>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>
                         {deleting

@@ -9,6 +9,7 @@ import { ManufacturerTable } from '@/components/devices/manufacturer-table';
 import { DataTable } from '@/components/data-table';
 import { ModelSheet, type ModelDevice } from '@/components/devices/model-sheet';
 import { PanelViewer } from '@/components/devices/panel-viewer';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -48,6 +49,8 @@ type Props = {
 };
 const ALL = 'all';
 const NONE = 'none';
+/** What the server sends again when a model opens. */
+const modelProps = ['modelId', 'modelDevices'];
 
 export default function Models({
     manufacturers,
@@ -81,38 +84,36 @@ export default function Models({
     const filtering =
         manufacturerId !== null || typeFilter !== ALL || panelFilter !== ALL;
 
-    function visit(
-        query: {
-            tab?: Props['tab'];
-            manufacturer?: number | null;
-            model?: number | null;
-        },
-        only?: string[],
-    ) {
+    type Query = {
+        tab?: Props['tab'];
+        manufacturer?: number | null;
+        model?: number | null;
+    };
+    function catalogUrl(query: Query) {
         const next = {
             tab: tab === 'models' ? null : tab,
             manufacturer: manufacturerId,
             model: openId,
             ...query,
         };
+        return index.url({
+            query: {
+                tab: next.tab === 'models' ? null : next.tab,
+                manufacturer: next.manufacturer,
+                model: next.model,
+            },
+        });
+    }
+    function visit(query: Query, only?: string[]) {
         router.get(
-            index.url({
-                query: {
-                    tab: next.tab === 'models' ? null : next.tab,
-                    manufacturer: next.manufacturer,
-                    model: next.model,
-                },
-            }),
+            catalogUrl(query),
             {},
             { preserveState: true, preserveScroll: true, only },
         );
     }
     function openModel(id: number | null) {
         setOpenId(id);
-        visit(
-            { model: id },
-            id === null ? ['modelId'] : ['modelId', 'modelDevices'],
-        );
+        visit({ model: id }, id === null ? ['modelId'] : modelProps);
     }
     function clearFilters() {
         setTypeFilter(ALL);
@@ -322,7 +323,7 @@ export default function Models({
                         c === 'rack_height_u'
                             ? (m.rack_height_u ?? 'Non rackmount')
                             : c === 'type'
-                              ? (m.model_type?.name ?? '—')
+                              ? (m.model_type?.name ?? null)
                               : c === 'manufacturer'
                                 ? m.manufacturer.name
                                 : c === 'panel'
@@ -367,7 +368,15 @@ export default function Models({
                                 </span>
                             )
                         ) : c === 'name' ? (
-                            <span className="font-medium">{m.name}</span>
+                            <TextLink
+                                href={catalogUrl({ model: m.id })}
+                                only={modelProps}
+                                preserveState
+                                preserveScroll
+                                onStart={() => setOpenId(m.id)}
+                            >
+                                {m.name}
+                            </TextLink>
                         ) : (
                             <span className="tabular-nums">
                                 {m.devices_count}

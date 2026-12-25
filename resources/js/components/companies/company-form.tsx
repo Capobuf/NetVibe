@@ -1,6 +1,7 @@
+import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { Form } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
@@ -54,9 +55,7 @@ export default function CompanyForm({
             {controlledOpen === undefined ? (
                 <DialogTrigger asChild>
                     {company ? (
-                        <IconButton label={`Modifica ${company.name}`}>
-                            <Pencil />
-                        </IconButton>
+                        <EditButton aria-label={`Modifica ${company.name}`} />
                     ) : (
                         <Button>
                             <Plus />

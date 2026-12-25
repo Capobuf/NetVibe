@@ -1,3 +1,4 @@
+import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
@@ -32,11 +33,14 @@ export default function VlanForm({
     siteId,
     context,
     vlan,
+    detail = false,
 }: {
     companyId: number;
     siteId: number;
     context: string;
     vlan?: Vlan;
+    /** In the VLAN's own page «Modifica» has its text; in a table row only the icon. */
+    detail?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -52,7 +56,9 @@ export default function VlanForm({
             }}
         >
             <DialogTrigger asChild>
-                {vlan ? (
+                {vlan && detail ? (
+                    <EditButton aria-label={`Modifica VLAN ${vlan.tag}`} />
+                ) : vlan ? (
                     <IconButton label={`Modifica VLAN ${vlan.tag}`}>
                         <Pencil />
                     </IconButton>

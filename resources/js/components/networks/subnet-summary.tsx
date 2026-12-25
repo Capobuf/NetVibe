@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { NotebookPen, Pencil, Plus } from 'lucide-react';
+import { NotebookPen, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { CopyValue } from '@/components/copy-value';
 import { IconButton } from '@/components/icon-button';
@@ -7,14 +7,6 @@ import SubnetSummaryEntryForm, {
     type SummaryRoute,
 } from '@/components/networks/subnet-summary-entry-form';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
     Empty,
     EmptyHeader,
@@ -35,8 +27,14 @@ export default function SubnetSummary({
     const [editing, setEditing] = useState<SubnetSummaryEntry | 'new' | null>(
         null,
     );
-    const menuTrigger = useRef<HTMLButtonElement>(null);
+    // Beside the title when there are entries, inside the empty state otherwise.
+    const newTrigger = useRef<HTMLButtonElement>(null);
     const dialogOpener = useRef<HTMLElement | null>(null);
+
+    function createEntry() {
+        dialogOpener.current = newTrigger.current;
+        setEditing('new');
+    }
 
     return (
         <section
@@ -47,60 +45,17 @@ export default function SubnetSummary({
                 <h2 id="subnet-summary-title" className="text-base font-medium">
                     Riepilogo
                 </h2>
-                {auth.canEditIpam ? (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <IconButton
-                                ref={menuTrigger}
-                                label="Modifica riepilogo"
-                                variant="ghost"
-                                className="size-8"
-                            >
-                                <Pencil />
-                            </IconButton>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="start"
-                            className="max-h-80 max-w-xs overflow-y-auto"
-                            onCloseAutoFocus={(event) => {
-                                if (editing) event.preventDefault();
-                            }}
-                        >
-                            <DropdownMenuGroup>
-                                <DropdownMenuItem
-                                    onSelect={() => {
-                                        dialogOpener.current =
-                                            menuTrigger.current;
-                                        setEditing('new');
-                                    }}
-                                >
-                                    <Plus />
-                                    Nuova voce
-                                </DropdownMenuItem>
-                            </DropdownMenuGroup>
-                            {entries.length ? (
-                                <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuGroup>
-                                        {entries.map((entry) => (
-                                            <DropdownMenuItem
-                                                key={entry.id}
-                                                onSelect={() => {
-                                                    dialogOpener.current =
-                                                        menuTrigger.current;
-                                                    setEditing(entry);
-                                                }}
-                                            >
-                                                <span className="break-words">
-                                                    {entry.name}
-                                                </span>
-                                            </DropdownMenuItem>
-                                        ))}
-                                    </DropdownMenuGroup>
-                                </>
-                            ) : null}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                {auth.canEditIpam && entries.length ? (
+                    <IconButton
+                        ref={newTrigger}
+                        label="Nuova voce"
+                        variant="ghost"
+                        className="size-8"
+                        aria-haspopup="dialog"
+                        onClick={createEntry}
+                    >
+                        <Plus />
+                    </IconButton>
                 ) : null}
             </header>
             {entries.length ? (
@@ -164,6 +119,18 @@ export default function SubnetSummary({
                         </EmptyMedia>
                         <EmptyTitle>Nessuna voce nel riepilogo</EmptyTitle>
                     </EmptyHeader>
+                    {auth.canEditIpam ? (
+                        <Button
+                            ref={newTrigger}
+                            type="button"
+                            variant="outline"
+                            aria-haspopup="dialog"
+                            onClick={createEntry}
+                        >
+                            <Plus data-icon="inline-start" />
+                            Nuova voce
+                        </Button>
+                    ) : null}
                 </Empty>
             )}
             {editing !== null ? (
@@ -179,7 +146,7 @@ export default function SubnetSummary({
                         const opener = dialogOpener.current;
                         (opener?.isConnected
                             ? opener
-                            : menuTrigger.current
+                            : newTrigger.current
                         )?.focus();
                     }}
                 />

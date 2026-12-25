@@ -1,8 +1,8 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { MapPin } from 'lucide-react';
 import SiteForm from '@/components/companies/site-form';
 import { DataTable } from '@/components/data-table';
-import { IconButton } from '@/components/icon-button';
+import TextLink from '@/components/text-link';
 import {
     Empty,
     EmptyHeader,
@@ -20,6 +20,9 @@ export default function CompanyShow({
     company: Company;
     sites: Site[];
 }) {
+    const siteUrl = (site: Site) =>
+        siteShow({ company: company.id, site: site.id });
+
     return (
         <>
             <Head
@@ -37,38 +40,22 @@ export default function CompanyShow({
                         ]}
                         value={(site, column) => site[column]}
                         render={(site) => (
-                            <Link
-                                href={siteShow({
-                                    company: company.id,
-                                    site: site.id,
-                                })}
-                                className="flex items-center gap-3 rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            <TextLink
+                                href={siteUrl(site)}
+                                className="flex w-fit items-center gap-3"
                             >
                                 <MapPin className="size-4 shrink-0 text-muted-foreground" />
                                 {site.name}
-                            </Link>
+                            </TextLink>
                         )}
+                        onRowClick={(site) => router.visit(siteUrl(site))}
+                        rowOpensDialog={false}
                         actions={(site) => (
-                            <>
-                                <SiteForm
-                                    company={company}
-                                    sites={sites}
-                                    site={site}
-                                />
-                                <IconButton
-                                    label={'Apri subnet di ' + site.name}
-                                    asChild
-                                >
-                                    <Link
-                                        href={siteShow({
-                                            company: company.id,
-                                            site: site.id,
-                                        })}
-                                    >
-                                        <ArrowRight />
-                                    </Link>
-                                </IconButton>
-                            </>
+                            <SiteForm
+                                company={company}
+                                sites={sites}
+                                site={site}
+                            />
                         )}
                         empty="Nessuna sede"
                     />

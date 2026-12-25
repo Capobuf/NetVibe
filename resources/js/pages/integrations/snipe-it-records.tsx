@@ -23,13 +23,12 @@ import {
 import { TableColumns, type TableColumn } from '@/components/table-columns';
 import { TablePagination } from '@/components/table-pagination';
 import { TableSearch } from '@/components/table-search';
-import { TableSortHead } from '@/components/table-sort-head';
+import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import TextLink from '@/components/text-link';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
 import type { TableSort } from '@/lib/table-sort';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Combobox,
@@ -714,8 +713,8 @@ function Records({
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
                     ) : null}
-                    <Card className="gap-0 overflow-hidden py-0">
-                        <CardHeader className="gap-3 py-4">
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <div className="flex flex-col gap-3">
                             <ToggleGroup
                                 type="single"
                                 variant="outline"
@@ -928,14 +927,14 @@ function Records({
                                     </div>
                                 </div>
                             ) : null}
-                        </CardHeader>
-                        <CardContent className="px-0">
+                        </div>
+                        <div className="min-w-0">
                             <Table
                                 className="text-left data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
                                 data-separators={separators}
                                 aria-label="Asset Snipe-IT"
                             >
-                                <TableHeader className="bg-muted/50">
+                                <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-12" scope="col">
                                             <Checkbox
@@ -981,7 +980,7 @@ function Records({
                                                 }
                                             />
                                         ))}
-                                        <TableHead className="w-12 text-right">
+                                        <TableActionsHead>
                                             <TableColumns
                                                 columns={columns}
                                                 onChange={setColumns}
@@ -990,7 +989,7 @@ function Records({
                                                     setSeparators
                                                 }
                                             />
-                                        </TableHead>
+                                        </TableActionsHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1084,7 +1083,7 @@ function Records({
                                     ) : null}
                                 </TableBody>
                             </Table>
-                        </CardContent>
+                        </div>
                         {rows.total > 10 ? (
                             <TablePagination
                                 summary={`${rows.from ?? 0}–${rows.to ?? 0} di ${rows.total} asset`}
@@ -1097,7 +1096,7 @@ function Records({
                                 }
                             />
                         ) : null}
-                    </Card>
+                    </div>
                 </IntegrationTabs>
             </div>
 

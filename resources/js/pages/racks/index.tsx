@@ -21,7 +21,7 @@ export default function Racks({ company, site, racks }: Props) {
         column: 'name' | 'floor' | 'height_u' | 'numbering' | 'devices_count',
     ) =>
         column === 'floor'
-            ? (rack.floor ?? '—')
+            ? rack.floor
             : column === 'numbering'
               ? rack.numbering === 'bottom-up'
                   ? 'Dal basso verso l’alto'
@@ -79,7 +79,7 @@ export default function Racks({ company, site, racks }: Props) {
                                 <span>{rack.name}</span>
                             </TextLink>
                         ) : (
-                            value(rack, column)
+                            (value(rack, column) ?? '—')
                         )
                     }
                     onRowClick={(rack) =>

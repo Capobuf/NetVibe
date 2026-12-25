@@ -479,30 +479,34 @@ export default function HardwareEditor({
                     <ListPageHeader
                         title={catalogModel.name}
                         icon={BookOpen}
-                        extra={
-                            <CatalogForm
-                                title="Rinomina modello"
-                                item={catalogModel}
-                                action={{ action: renameUrl, method: 'post' }}
-                            />
-                        }
                         description={catalogModel.manufacturer.name}
                         actions={
-                            <SaveButton
-                                type="button"
-                                processing={e.saving}
-                                saved={
-                                    !e.dirty &&
-                                    !e.session &&
-                                    !e.loading &&
-                                    !e.loadFailed
-                                }
-                                disabled={saveDisabled}
-                                onClick={() => {
-                                    if (e.session) void finishNumbering();
-                                    else void e.save();
-                                }}
-                            />
+                            <>
+                                <CatalogForm
+                                    title="Modifica modello"
+                                    detail
+                                    item={catalogModel}
+                                    action={{
+                                        action: renameUrl,
+                                        method: 'post',
+                                    }}
+                                />
+                                <SaveButton
+                                    type="button"
+                                    processing={e.saving}
+                                    saved={
+                                        !e.dirty &&
+                                        !e.session &&
+                                        !e.loading &&
+                                        !e.loadFailed
+                                    }
+                                    disabled={saveDisabled}
+                                    onClick={() => {
+                                        if (e.session) void finishNumbering();
+                                        else void e.save();
+                                    }}
+                                />
+                            </>
                         }
                     />
                 </div>

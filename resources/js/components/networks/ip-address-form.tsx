@@ -14,7 +14,6 @@ import { Form, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Network,
-    Pencil,
     Plus,
     Server,
     Trash2,
@@ -23,6 +22,7 @@ import {
 import { type ComponentProps, useId, useState } from 'react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
 import { CopyValue } from '@/components/copy-value';
+import { EditButton } from '@/components/edit-button';
 import { DeviceAssociation } from '@/components/devices/device-association';
 import { IpAssignmentFields } from '@/components/devices/ip-assignment-fields';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
@@ -188,12 +188,10 @@ export default function IpAddressForm({
                             Indirizzo
                         </h3>
                         {canEdit && (
-                            <IconButton
-                                label={`Modifica IP ${ipAddress.ip}`}
+                            <EditButton
+                                aria-label={`Modifica IP ${ipAddress.ip}`}
                                 onClick={startEditing}
-                            >
-                                <Pencil />
-                            </IconButton>
+                            />
                         )}
                     </div>
                     <dl className="grid gap-5 text-sm">

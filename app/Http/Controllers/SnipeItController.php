@@ -67,15 +67,11 @@ class SnipeItController extends Controller
     public function update(SnipeItRequest $request, ?Company $company = null): RedirectResponse
     {
         $data = $request->connectionData();
-        $this->locked($request, $company, function ($setting, $global) use ($data, $company) {
+        $this->locked($request, $company, function ($setting, $global, $companies) use ($data, $company) {
             $previous = $setting->use_global ? $global->connection : $setting->connection;
             $draft = $this->draft($data, $company, $setting, $global);
-            if ($draft['changed']) {
-                try {
-                    $this->check($draft);
-                } catch (SnipeItException $exception) {
-                    throw ValidationException::withMessages(['connection' => $exception->getMessage()]);
-                }
+            if ($draft['changed'] && ! $this->linksVisible($draft, $companies)) {
+                throw ValidationException::withMessages(['connection' => SnipeItException::messageFor('missing_company')]);
             }
             $useGlobal = $company !== null && $data['use_global'];
             if (! $useGlobal) {
@@ -98,6 +94,13 @@ class SnipeItController extends Controller
             }
             $setting->revision++;
             $setting->save();
+        }, function ($setting, $global) use ($data, $company) {
+            $draft = $this->draft($data, $company, $setting, $global);
+            try {
+                return $draft['changed'] ? $this->client->verify($draft['candidate']) : null;
+            } catch (SnipeItException $exception) {
+                throw ValidationException::withMessages(['connection' => $exception->getMessage()]);
+            }
         });
 
         return $this->saved($company, 'Connessione salvata.');
@@ -130,10 +133,8 @@ class SnipeItController extends Controller
 
     public function fields(Request $request, ?Company $company = null): JsonResponse
     {
-        return $this->locked($request, $company, function ($setting, $global) {
-            $connection = $this->activeConnection($setting, $global);
-            $fields = $this->availableFields($connection);
-            $mapping = $connection->mapping();
+        return $this->locked($request, $company, function ($setting, $global, $fields) {
+            $mapping = $this->activeConnection($setting, $global)->mapping();
             foreach ($mapping as $key => $value) {
                 if ($value !== null && str_starts_with($value, 'label:')) {
                     $mapping[$key] = collect($fields)->firstWhere('label', substr($value, 6))['value'] ?? $value;
@@ -141,7 +142,7 @@ class SnipeItController extends Controller
             }
 
             return response()->json(['fields' => $fields, 'mapping' => $mapping]);
-        });
+        }, fn ($setting, $global) => $this->availableFields($this->activeConnection($setting, $global)));
     }
 
     public function mapFields(Request $request, ?Company $company = null): RedirectResponse
@@ -153,9 +154,9 @@ class SnipeItController extends Controller
             'field_mapping.name' => ['required', 'string', 'max:262'],
             'field_mapping.description' => ['present', 'nullable', 'string', 'max:262'],
         ]);
-        $this->locked($request, $company, function ($setting, $global) use ($data) {
+        $this->locked($request, $company, function ($setting, $global, $fields) use ($data) {
             $connection = $this->activeConnection($setting, $global);
-            $available = array_column($this->availableFields($connection), 'value');
+            $available = array_column($fields, 'value');
             $saved = $connection->mapping();
             foreach ($data['field_mapping'] as $key => $value) {
                 // An unchanged choice stays saved even if Snipe-IT no longer offers it: the sync then reads it as empty.
@@ -174,7 +175,7 @@ class SnipeItController extends Controller
             }
             $setting->revision++;
             $setting->save();
-        });
+        }, fn ($setting, $global) => $this->availableFields($this->activeConnection($setting, $global)));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Mappatura salvata. Sarà usata dalla prossima sincronizzazione.']);
 
@@ -195,14 +196,10 @@ class SnipeItController extends Controller
     {
         $data = $request->connectionData();
 
-        return $this->locked($request, $company, function ($setting, $global) use ($data, $company) {
+        return $this->locked($request, $company, function ($setting, $global, $result) use ($data, $company) {
             $draft = $this->draft($data, $company, $setting, $global);
-            try {
-                $this->check($draft);
-                $status = 'ok';
-            } catch (SnipeItException $exception) {
-                $status = $exception->status;
-            }
+            // The remote check returns the visible companies, or the status of its failure.
+            $status = is_string($result) ? $result : ($this->linksVisible($draft, $result) ? 'ok' : 'missing_company');
             $checkedAt = now();
             if (! $draft['changed']) {
                 $draft['target']->fill(['checked_at' => $checkedAt, 'check_status' => $status])->save();
@@ -212,32 +209,37 @@ class SnipeItController extends Controller
                 'status' => $status, 'message' => SnipeItException::messageFor($status),
                 'checked_at' => $checkedAt, 'draft' => $draft['changed'],
             ]);
+        }, function ($setting, $global) use ($data, $company) {
+            try {
+                return $this->client->verify($this->draft($data, $company, $setting, $global)['candidate']);
+            } catch (SnipeItException $exception) {
+                return $exception->status;
+            }
         });
     }
 
     public function companies(Request $request, Company $company): JsonResponse
     {
-        return $this->locked($request, $company, function ($setting, $global) use ($company) {
+        return $this->locked($request, $company, function ($setting, $global, $companies) use ($company) {
             $connection = $this->activeConnection($setting, $global);
-            $companies = $this->visibleCompanies($connection);
             $matches = array_values(array_filter($companies, fn ($item) => mb_strtolower(trim($item['name'])) === mb_strtolower(trim($company->name))));
 
             return response()->json([
                 'companies' => $companies, 'connection_id' => $connection->id,
                 'suggested_id' => count($matches) === 1 ? $matches[0]['id'] : null,
             ]);
-        });
+        }, fn ($setting, $global) => $this->visibleCompanies($this->activeConnection($setting, $global)));
     }
 
     public function associate(Request $request, Company $company): RedirectResponse
     {
         $data = $request->validate(['connection_id' => ['required', 'integer'], 'external_company_id' => ['required', 'integer', 'min:1']]);
-        $this->locked($request, $company, function ($setting, $global) use ($data, $company) {
+        $this->locked($request, $company, function ($setting, $global, $companies) use ($data, $company) {
             $connection = $this->activeConnection($setting, $global);
             if ($connection->id !== (int) $data['connection_id']) {
                 throw ValidationException::withMessages(['connection' => 'La sorgente è cambiata. Ricarica le aziende e riconferma.']);
             }
-            $external = collect($this->visibleCompanies($connection))->firstWhere('id', $data['external_company_id']);
+            $external = collect($companies)->firstWhere('id', $data['external_company_id']);
             if (! $external) {
                 throw ValidationException::withMessages(['external_company_id' => 'L’azienda non è visibile con questa connessione. Ricarica l’elenco.']);
             }
@@ -248,7 +250,7 @@ class SnipeItController extends Controller
             ]);
             $setting->revision++;
             $setting->save();
-        });
+        }, fn ($setting, $global) => $this->visibleCompanies($this->activeConnection($setting, $global)));
 
         return $this->saved($company, 'Azienda associata.');
     }
@@ -300,17 +302,16 @@ class SnipeItController extends Controller
         return array_any($attributes, fn ($attribute) => $candidate->{$attribute} !== $target->{$attribute});
     }
 
-    /** Verifies a draft; a saved connection keeps its links only while every linked company stays visible. */
-    private function check(array $draft): void
+    /** A saved connection keeps its links only while every linked company stays visible to the verified draft. */
+    private function linksVisible(array $draft, array $companies): bool
     {
-        $companies = $this->client->verify($draft['candidate']);
         $target = $draft['target'];
-        if ($target && $this->differs($draft['candidate'], $target, ['server_url', 'api_key'])) {
-            $linked = SnipeItCompanyLink::where('connection_id', $target->id)->whereNotNull('confirmed_at')->pluck('external_company_id');
-            if ($linked->diff(array_column($companies, 'id'))->isNotEmpty()) {
-                throw new SnipeItException('missing_company');
-            }
+        if (! $target || ! $this->differs($draft['candidate'], $target, ['server_url', 'api_key'])) {
+            return true;
         }
+        $linked = SnipeItCompanyLink::where('connection_id', $target->id)->whereNotNull('confirmed_at')->pluck('external_company_id');
+
+        return $linked->diff(array_column($companies, 'id'))->isEmpty();
     }
 
     private function activeConnection(SnipeItSetting $setting, SnipeItSetting $global): SnipeItConnection
@@ -343,20 +344,33 @@ class SnipeItController extends Controller
         $query->update(['confirmed_at' => null]);
     }
 
-    private function locked(Request $request, ?Company $company, Closure $action): mixed
+    /**
+     * Runs the action under the common lock. A remote call would hold that lock for as long as Snipe-IT takes to
+     * answer, so it runs before, on the settings whose revisions the lock then confirms unchanged.
+     */
+    private function locked(Request $request, ?Company $company, Closure $action, ?Closure $remote = null): mixed
     {
         $data = $request->validate(['revision' => ['required', 'integer', 'min:0'], 'global_revision' => ['required', 'integer', 'min:0']]);
-
-        return DB::transaction(function () use ($data, $company, $action) {
-            // A common lock orders global changes, key rotations and company confirmations consistently.
-            $global = SnipeItSetting::whereKey('global')->lockForUpdate()->firstOrFail();
+        $current = function (SnipeItSetting $global) use ($data, $company) {
             $setting = $company ? SnipeItSetting::forCompany($company) : $global;
             if ($setting->revision !== (int) $data['revision'] || $global->revision !== (int) $data['global_revision']) {
                 // Its own key lets the page offer a reload only when reloading is what fixes the error.
                 throw ValidationException::withMessages(['revision' => 'Le impostazioni sono state modificate da un’altra sessione. Ricarica la pagina per continuare.']);
             }
 
-            return $action($setting, $global);
+            return $setting;
+        };
+        $fetched = null;
+        if ($remote) {
+            $global = SnipeItSetting::forCompany(null);
+            $fetched = $remote($current($global), $global);
+        }
+
+        return DB::transaction(function () use ($current, $action, $fetched) {
+            // A common lock orders global changes, key rotations and company confirmations consistently.
+            $global = SnipeItSetting::whereKey('global')->lockForUpdate()->firstOrFail();
+
+            return $action($current($global), $global, $fetched);
         });
     }
 

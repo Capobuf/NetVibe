@@ -29,7 +29,7 @@ export function NewIpMenu<
             <DropdownMenuTrigger asChild>
                 <Button ref={trigger} variant="outline" size="sm">
                     <Network data-icon="inline-start" />
-                    Nuovo IP
+                    Aggiungi IP
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

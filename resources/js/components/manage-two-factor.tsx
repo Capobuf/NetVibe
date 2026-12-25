@@ -46,11 +46,7 @@ export default function ManageTwoFactor(props: Props) {
 
     return (
         <div className="space-y-6">
-            <Heading
-                variant="small"
-                title="Autenticazione a due fattori"
-                description="Gestisci l’autenticazione a due fattori"
-            />
+            <Heading variant="small" title="Autenticazione a due fattori" />
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">

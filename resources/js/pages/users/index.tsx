@@ -344,7 +344,6 @@ export default function UserIndex({
                                     : destroy.form(deleting.id)
                             }
                             submitLabel="Elimina utente"
-                            cancelLabel="Annulla eliminazione"
                             onCancel={() => setDeleting(null)}
                             onSuccess={() => setDeleting(null)}
                         >

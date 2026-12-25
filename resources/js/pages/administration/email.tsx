@@ -145,7 +145,7 @@ export default function Email({
                                 <FieldGroup>
                                     <Field data-invalid={!!form.errors.host}>
                                         <FieldLabel htmlFor="host">
-                                            Host
+                                            Host *
                                         </FieldLabel>
                                         <Input
                                             id="host"
@@ -177,14 +177,12 @@ export default function Email({
                                             data-invalid={!!form.errors.port}
                                         >
                                             <FieldLabel htmlFor="port">
-                                                Porta
+                                                Porta *
                                             </FieldLabel>
                                             <Input
                                                 id="port"
                                                 name="port"
-                                                type="number"
-                                                min={1}
-                                                max={65535}
+                                                inputMode="numeric"
                                                 required
                                                 value={form.data.port}
                                                 onChange={(event) =>
@@ -269,7 +267,7 @@ export default function Email({
                                                 }
                                             >
                                                 <FieldLabel htmlFor="username">
-                                                    Nome utente (facoltativo)
+                                                    Nome utente
                                                 </FieldLabel>
                                                 <Input
                                                     id="username"
@@ -304,7 +302,7 @@ export default function Email({
                                                 <FieldLabel htmlFor="password">
                                                     {hasPassword
                                                         ? 'Nuova password'
-                                                        : 'Password (facoltativa)'}
+                                                        : 'Password'}
                                                 </FieldLabel>
                                                 <PasswordInput
                                                     id="password"
@@ -346,7 +344,7 @@ export default function Email({
                                                 }
                                             >
                                                 <FieldLabel htmlFor="from_name">
-                                                    Nome
+                                                    Nome *
                                                 </FieldLabel>
                                                 <Input
                                                     id="from_name"
@@ -380,7 +378,7 @@ export default function Email({
                                                 }
                                             >
                                                 <FieldLabel htmlFor="from_address">
-                                                    Indirizzo email
+                                                    Indirizzo email *
                                                 </FieldLabel>
                                                 <Input
                                                     id="from_address"
@@ -422,9 +420,7 @@ export default function Email({
                                 processing={form.processing}
                                 saved={settings !== null && !form.isDirty}
                                 disabled={busy}
-                            >
-                                Salva impostazioni
-                            </SaveButton>
+                            />
                             {testBlocked ? (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
@@ -461,7 +457,7 @@ export default function Email({
                                     >
                                         <DialogHeader>
                                             <DialogTitle>
-                                                Email di prova
+                                                Invia prova
                                             </DialogTitle>
                                         </DialogHeader>
                                         <form
@@ -476,7 +472,7 @@ export default function Email({
                                         >
                                             <Field>
                                                 <FieldLabel htmlFor="recipient">
-                                                    Destinatario
+                                                    Destinatario *
                                                 </FieldLabel>
                                                 <Input
                                                     id="recipient"

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { IconButton } from '@/components/icon-button';
 import { intervalLabel } from '@/components/integration-header';
+import { SaveButton } from '@/components/save-button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -36,7 +37,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
 import { pickFolder, type DriveFolder } from '@/lib/google-picker';
 import { cn } from '@/lib/utils';
 import {
@@ -85,10 +85,16 @@ export function SyncEditor({
     );
     const [picking, setPicking] = useState(false);
     const selected = Object.entries(folders);
-    const complete =
-        form.data.account_id !== '' &&
-        selected.length > 0 &&
-        selected.every(([, folder]) => folder !== null);
+    const [submitted, setSubmitted] = useState(false);
+    const problem = !form.data.account_id
+        ? 'Scegli un account Google.'
+        : !selected.length
+          ? 'Seleziona almeno un’azienda.'
+          : selected.every(([, folder]) => folder !== null)
+            ? null
+            : single
+              ? 'Scegli una cartella.'
+              : 'Scegli una cartella per ogni azienda selezionata.';
 
     async function choose(companyId: number) {
         if (!picker || !form.data.account_id) return;
@@ -129,6 +135,8 @@ export function SyncEditor({
 
     function submit(event: FormEvent) {
         event.preventDefault();
+        setSubmitted(true);
+        if (problem) return;
         const payload = {
             account_id: Number(form.data.account_id),
             interval: Number(form.data.interval),
@@ -158,6 +166,7 @@ export function SyncEditor({
     const errors = Object.entries(form.errors)
         .filter(([key]) => key !== 'account_id' && key !== 'interval')
         .map(([, message]) => message);
+    if (submitted && problem) errors.unshift(problem);
 
     return (
         <Dialog
@@ -187,7 +196,7 @@ export function SyncEditor({
                     <FieldGroup>
                         <Field data-invalid={!!form.errors.account_id}>
                             <FieldLabel htmlFor="drive-account">
-                                Account Google
+                                Account Google *
                             </FieldLabel>
                             <div className="flex gap-2">
                                 <Select
@@ -250,7 +259,7 @@ export function SyncEditor({
                         </Field>
                         {single ? (
                             <Field>
-                                <FieldLabel>Cartella</FieldLabel>
+                                <FieldLabel>Cartella *</FieldLabel>
                                 <FolderButton
                                     wide
                                     folder={folders[single[0].id] ?? null}
@@ -261,7 +270,7 @@ export function SyncEditor({
                         ) : (
                             <FieldSet>
                                 <FieldLegend variant="label">
-                                    Aziende e cartelle
+                                    Aziende e cartelle *
                                 </FieldLegend>
                                 <ItemGroup className="max-h-72 gap-2 overflow-y-auto">
                                     {options.map((option) => {
@@ -347,13 +356,9 @@ export function SyncEditor({
                         >
                             Annulla
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={!complete || form.processing}
-                        >
-                            {form.processing ? <Spinner /> : null}
-                            {existing ? 'Salva' : 'Conferma'}
-                        </Button>
+                        <SaveButton processing={form.processing}>
+                            {existing ? 'Salva' : 'Crea'}
+                        </SaveButton>
                     </DialogFooter>
                 </form>
             </DialogContent>

@@ -70,7 +70,10 @@ export function ProjectSheet({
     ) => (
         <Field data-invalid={!!form.errors[key]}>
             <div className="flex items-center justify-between gap-3">
-                <FieldLabel htmlFor={`google-${key}`}>{label}</FieldLabel>
+                <FieldLabel htmlFor={`google-${key}`}>
+                    {label}
+                    {saved ? '' : ' *'}
+                </FieldLabel>
                 {link ? (
                     <Button
                         asChild
@@ -202,7 +205,7 @@ export function ProjectSheet({
                             <FieldGroup>
                                 <Field data-invalid={!!form.errors.client_id}>
                                     <FieldLabel htmlFor="google-client_id">
-                                        ID client
+                                        ID client *
                                     </FieldLabel>
                                     <Input
                                         id="google-client_id"

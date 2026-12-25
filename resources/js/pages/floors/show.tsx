@@ -2131,7 +2131,7 @@ function FloorEditor({
                     >
                         <Field>
                             <FieldLabel htmlFor="floor-scale-metres">
-                                Distanza reale (m)
+                                Distanza reale (m) *
                             </FieldLabel>
                             <Input
                                 id="floor-scale-metres"

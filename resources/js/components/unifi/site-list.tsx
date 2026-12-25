@@ -592,7 +592,7 @@ function SiteRow({
                         <div className="min-w-0 flex-1">{selector}</div>
                         {editing ? (
                             <Button
-                                variant="ghost"
+                                variant="outline"
                                 disabled={form.processing}
                                 onClick={() => {
                                     setEditing(false);

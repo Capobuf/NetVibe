@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { ArrowLeft, Trash2, TriangleAlert } from 'lucide-react';
+import { Trash2, TriangleAlert } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/icon-button';
@@ -18,7 +18,6 @@ export function DeletionConfirmation({
     confirmationKey,
     fields,
     submitLabel,
-    cancelLabel = 'Torna alla modifica',
     disabled = false,
     onError,
     onCancel,
@@ -30,7 +29,6 @@ export function DeletionConfirmation({
     confirmationKey?: string;
     fields?: (processing: boolean) => ReactNode;
     submitLabel?: string;
-    cancelLabel?: string;
     disabled?: boolean;
     onError?: () => void;
     onCancel: () => void;
@@ -79,13 +77,14 @@ export function DeletionConfirmation({
                         message={Object.values(errors).join(' ')}
                     />
                     <DialogFooter className="flex-row items-center justify-end">
-                        <IconButton
-                            label={cancelLabel}
+                        <Button
+                            type="button"
+                            variant="outline"
                             onClick={onCancel}
                             disabled={processing}
                         >
-                            <ArrowLeft />
-                        </IconButton>
+                            Annulla
+                        </Button>
                         {submitLabel ? (
                             <Button
                                 type="submit"

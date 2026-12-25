@@ -97,7 +97,7 @@ export function UnifiConnectionForm({
                             {mode === 'direct' ? (
                                 <Field data-invalid={!!form.errors.name}>
                                     <FieldLabel htmlFor="unifi-name">
-                                        Nome
+                                        Nome *
                                     </FieldLabel>
                                     <Input
                                         id="unifi-name"
@@ -119,7 +119,7 @@ export function UnifiConnectionForm({
                             {mode === 'direct' ? (
                                 <Field data-invalid={!!form.errors.server_url}>
                                     <FieldLabel htmlFor="unifi-url">
-                                        Indirizzo dell’host (HTTPS)
+                                        Indirizzo dell’host (HTTPS) *
                                     </FieldLabel>
                                     <Input
                                         id="unifi-url"
@@ -147,7 +147,7 @@ export function UnifiConnectionForm({
                                 <FieldLabel htmlFor="unifi-key">
                                     {connection
                                         ? 'Sostituisci API key'
-                                        : 'API key'}
+                                        : 'API key *'}
                                 </FieldLabel>
                                 <PasswordInput
                                     id="unifi-key"
@@ -226,7 +226,7 @@ export function UnifiConnectionForm({
                             Annulla
                         </Button>
                         <SaveButton processing={form.processing}>
-                            Salva
+                            {connection || mode === 'cloud' ? 'Salva' : 'Crea'}
                         </SaveButton>
                     </SheetFooter>
                 </form>

@@ -380,7 +380,6 @@ export function AddIpForm({
                                             </DialogClose>
                                             <SaveButton
                                                 processing={processing}
-                                                disabled={!selection}
                                             >
                                                 {errors.mac_confirmation
                                                     ? 'Sostituisci MAC'

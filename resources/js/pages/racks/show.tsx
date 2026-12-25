@@ -1565,7 +1565,7 @@ function RackEditor({
                                                     </h2>
                                                     <Field>
                                                         <FieldLabel htmlFor="rack-name">
-                                                            Nome
+                                                            Nome *
                                                         </FieldLabel>
                                                         <Input
                                                             id="rack-name"

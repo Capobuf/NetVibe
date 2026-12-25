@@ -562,7 +562,7 @@ function SnipeItForm({
                         <>
                             <Field data-invalid={!!urlError}>
                                 <FieldLabel htmlFor="server_url">
-                                    URL server
+                                    URL server *
                                 </FieldLabel>
                                 <Input
                                     id="server_url"
@@ -590,6 +590,7 @@ function SnipeItForm({
                             <Field data-invalid={!!keyError}>
                                 <FieldLabel htmlFor="api_key">
                                     API key
+                                    {selectedConnection?.has_key ? '' : ' *'}
                                 </FieldLabel>
                                 <PasswordInput
                                     id="api_key"
@@ -1175,7 +1176,7 @@ function SnipeItForm({
                                                     {settings.connection ? (
                                                         <Button
                                                             type="button"
-                                                            variant="ghost"
+                                                            variant="outline"
                                                             disabled={busy}
                                                             onClick={() => {
                                                                 form.reset();
@@ -1318,7 +1319,7 @@ function SnipeItForm({
                                                     {confirmed ? (
                                                         <Button
                                                             type="button"
-                                                            variant="ghost"
+                                                            variant="outline"
                                                             disabled={busy}
                                                             onClick={() =>
                                                                 setEditCompany(

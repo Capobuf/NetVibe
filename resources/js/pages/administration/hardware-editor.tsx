@@ -877,7 +877,7 @@ export default function HardwareEditor({
             <Dialog open={shortcuts} onOpenChange={setShortcuts}>
                 <DialogContent aria-describedby={undefined}>
                     <DialogHeader>
-                        <DialogTitle>Scorciatoie dell’editor</DialogTitle>
+                        <DialogTitle>Scorciatoie</DialogTitle>
                     </DialogHeader>
                     <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 text-sm">
                         {[

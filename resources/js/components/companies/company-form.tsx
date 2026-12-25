@@ -1,6 +1,6 @@
 import { SaveButton } from '@/components/save-button';
 import { Form } from '@inertiajs/react';
-import { Building2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
@@ -10,7 +10,6 @@ import {
     Dialog,
     DialogClose,
     DialogContent,
-    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -66,23 +65,18 @@ export default function CompanyForm({
                     )}
                 </DialogTrigger>
             ) : null}
-            <DialogContent className="max-h-[90dvh] overflow-y-auto">
+            <DialogContent
+                className="max-h-[90dvh] overflow-y-auto"
+                aria-describedby={undefined}
+            >
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Building2 className="size-5" />
+                    <DialogTitle>
                         {deleting
                             ? 'Elimina azienda'
                             : company
                               ? 'Modifica azienda'
                               : 'Nuova azienda'}
                     </DialogTitle>
-                    <DialogDescription>
-                        {deleting
-                            ? 'Verifica cosa verrà rimosso prima di confermare.'
-                            : company
-                              ? 'Aggiorna il nome dell’azienda.'
-                              : 'Inserisci il nome dell’azienda da gestire.'}
-                    </DialogDescription>
                 </DialogHeader>
                 <div hidden={deleting}>
                     <Form
@@ -102,7 +96,7 @@ export default function CompanyForm({
                                 ) : null}
                                 <Field data-invalid={Boolean(errors.name)}>
                                     <FieldLabel htmlFor={id}>
-                                        Nome azienda
+                                        Nome azienda *
                                     </FieldLabel>
                                     <Input
                                         id={id}
@@ -145,9 +139,7 @@ export default function CompanyForm({
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        {company
-                                            ? 'Salva modifiche'
-                                            : 'Crea azienda'}
+                                        {company ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </FieldGroup>

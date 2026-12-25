@@ -11,11 +11,7 @@ export default function Appearance() {
             <h1 className="sr-only">Impostazioni dell’aspetto</h1>
 
             <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Impostazioni dell’aspetto"
-                    description="Scegli l’aspetto dell’interfaccia"
-                />
+                <Heading variant="small" title="Impostazioni dell’aspetto" />
                 <AppearanceTabs />
             </div>
         </>

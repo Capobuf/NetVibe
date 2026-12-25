@@ -301,9 +301,7 @@ export default function Labels({
                                     form="label-template"
                                     processing={form.processing}
                                     saved={saved}
-                                >
-                                    Salva profilo
-                                </SaveButton>
+                                />
                             </div>
                         </>
                     )}
@@ -394,7 +392,7 @@ export default function Labels({
             >
                 <DialogContent aria-describedby={undefined}>
                     <DialogHeader>
-                        <DialogTitle>Nome e formato del profilo</DialogTitle>
+                        <DialogTitle>Nome e formato</DialogTitle>
                     </DialogHeader>
                     {metadata && (
                         <form
@@ -408,7 +406,7 @@ export default function Labels({
                             <FieldGroup className="gap-4">
                                 <Field>
                                     <FieldLabel htmlFor="profile-name">
-                                        Nome del profilo
+                                        Nome del profilo *
                                     </FieldLabel>
                                     <Input
                                         id="profile-name"
@@ -543,7 +541,7 @@ export default function Labels({
                     className="sm:max-w-2xl"
                 >
                     <DialogHeader>
-                        <DialogTitle>Nuovo profilo cavi</DialogTitle>
+                        <DialogTitle>Nuovo profilo</DialogTitle>
                     </DialogHeader>
                     <form
                         className="flex flex-col gap-5"

@@ -31,11 +31,7 @@ export default function Profile({
             <h1 className="sr-only">Impostazioni del profilo</h1>
 
             <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profilo"
-                    description="Aggiorna il tuo nome e indirizzo email"
-                />
+                <Heading variant="small" title="Profilo" />
 
                 <Form
                     {...ProfileController.update.form()}
@@ -48,7 +44,7 @@ export default function Profile({
                     {({ processing, errors, isDirty }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Nome</Label>
+                                <Label htmlFor="name">Nome *</Label>
 
                                 <Input
                                     id="name"
@@ -68,7 +64,7 @@ export default function Profile({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Indirizzo email</Label>
+                                <Label htmlFor="email">Indirizzo email *</Label>
 
                                 <Input
                                     id="email"
@@ -79,7 +75,6 @@ export default function Profile({
                                     readOnly={processing}
                                     required
                                     autoComplete="username"
-                                    placeholder="Indirizzo email"
                                 />
 
                                 <InputError

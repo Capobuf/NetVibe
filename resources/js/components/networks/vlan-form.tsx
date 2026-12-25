@@ -69,11 +69,7 @@ export default function VlanForm({
                               ? `Modifica VLAN ${vlan.tag}`
                               : 'Nuova VLAN'}
                     </DialogTitle>
-                    <DialogDescription>
-                        {deleting
-                            ? context
-                            : `${context}. La VLAN può restare senza subnet.`}
-                    </DialogDescription>
+                    <DialogDescription>{context}</DialogDescription>
                 </DialogHeader>
                 <div hidden={deleting}>
                     <Form
@@ -88,26 +84,18 @@ export default function VlanForm({
                             <FieldGroup>
                                 <Field data-invalid={Boolean(errors.tag)}>
                                     <FieldLabel htmlFor={`${id}-tag`}>
-                                        ID VLAN
+                                        ID VLAN *
                                     </FieldLabel>
                                     <Input
                                         id={`${id}-tag`}
                                         name="tag"
-                                        type="number"
-                                        min={1}
-                                        max={4094}
+                                        inputMode="numeric"
                                         required
                                         autoFocus
                                         defaultValue={vlan?.tag ?? ''}
                                         aria-invalid={Boolean(errors.tag)}
-                                        aria-describedby={`${id}-tag-help ${id}-tag-error`}
+                                        aria-describedby={`${id}-tag-error`}
                                     />
-                                    <p
-                                        id={`${id}-tag-help`}
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        Da 1 a 4094, univoco in questa sede.
-                                    </p>
                                     <InputError
                                         id={`${id}-tag-error`}
                                         message={errors.tag}
@@ -115,7 +103,7 @@ export default function VlanForm({
                                 </Field>
                                 <Field data-invalid={Boolean(errors.name)}>
                                     <FieldLabel htmlFor={`${id}-name`}>
-                                        Nome (facoltativo)
+                                        Nome
                                     </FieldLabel>
                                     <Input
                                         id={`${id}-name`}
@@ -153,7 +141,7 @@ export default function VlanForm({
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        {vlan ? 'Salva VLAN' : 'Crea VLAN'}
+                                        {vlan ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </FieldGroup>

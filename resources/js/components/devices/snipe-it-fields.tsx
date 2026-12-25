@@ -3,7 +3,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import AlertError from '@/components/alert-error';
 import { SaveButton } from '@/components/save-button';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -342,15 +341,9 @@ export function SnipeItFields({
                                                     />
                                                 </TableCell>
                                                 <TableCell className="py-3 align-top whitespace-normal">
-                                                    <div className="flex min-h-10 flex-wrap items-center gap-2">
-                                                        <span className="font-medium">
-                                                            {label}
-                                                        </span>
-                                                        {required ? (
-                                                            <Badge variant="outline">
-                                                                Obbligatorio
-                                                            </Badge>
-                                                        ) : null}
+                                                    <div className="flex min-h-10 items-center font-medium">
+                                                        {label}
+                                                        {required ? ' *' : ''}
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
@@ -367,9 +360,7 @@ export function SnipeItFields({
                             processing={form.processing}
                             saved={!dirty}
                             disabled={busy}
-                        >
-                            Salva mappatura
-                        </SaveButton>
+                        />
                     </CardFooter>
                 ) : null}
             </Card>

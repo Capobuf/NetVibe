@@ -34,7 +34,6 @@ export default function ConfirmPassword() {
                             <PasswordInput
                                 id="password"
                                 name="password"
-                                placeholder="Password"
                                 autoComplete="current-password"
                                 autoFocus
                             />
@@ -61,6 +60,4 @@ export default function ConfirmPassword() {
 
 ConfirmPassword.layout = {
     title: 'Conferma password',
-    description:
-        'Questa è un’area protetta. Conferma la password prima di continuare.',
 };

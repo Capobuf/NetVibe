@@ -560,20 +560,18 @@ export default function IpAddressForm({
                                             <Trash2 />
                                         </IconButton>
                                     )}
-                                    {embedded && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled={processing}
-                                            onClick={() =>
-                                                ipAddress
-                                                    ? setEditing(false)
-                                                    : setOpen(false)
-                                            }
-                                        >
-                                            Annulla
-                                        </Button>
-                                    )}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={processing}
+                                        onClick={() =>
+                                            ipAddress
+                                                ? setEditing(false)
+                                                : setOpen(false)
+                                        }
+                                    >
+                                        Annulla
+                                    </Button>
                                     {canEdit &&
                                         (releasing ? (
                                             <Button
@@ -594,7 +592,9 @@ export default function IpAddressForm({
                                             >
                                                 {errors.mac_confirmation
                                                     ? 'Sostituisci MAC'
-                                                    : 'Salva'}
+                                                    : ipAddress
+                                                      ? 'Salva'
+                                                      : 'Crea'}
                                             </SaveButton>
                                         ))}
                                 </SheetFooter>
@@ -683,7 +683,7 @@ export default function IpAddressForm({
                             ? `Libera IP ${ipAddress?.ip}`
                             : ipAddress
                               ? `${editing ? 'Modifica IP' : 'IP'} ${ipAddress.ip}`
-                              : 'Nuovo IP'}
+                              : 'Aggiungi IP'}
                     </SheetTitle>
                     {assignment && (
                         <SheetDescription id={`${id}-assignment`}>

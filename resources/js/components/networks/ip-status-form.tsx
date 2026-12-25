@@ -60,7 +60,7 @@ export default function IpStatusForm({ status }: { status?: IpStatus }) {
                             ? 'Elimina stato'
                             : status
                               ? 'Rinomina stato'
-                              : 'Nuovo stato IP'}
+                              : 'Nuovo stato'}
                     </DialogTitle>
                 </DialogHeader>
                 <div hidden={deleting}>
@@ -75,7 +75,7 @@ export default function IpStatusForm({ status }: { status?: IpStatus }) {
                         {({ processing, errors }) => (
                             <FieldGroup>
                                 <Field data-invalid={Boolean(errors.name)}>
-                                    <FieldLabel htmlFor={id}>Nome</FieldLabel>
+                                    <FieldLabel htmlFor={id}>Nome *</FieldLabel>
                                     <Input
                                         id={id}
                                         name="name"
@@ -114,7 +114,7 @@ export default function IpStatusForm({ status }: { status?: IpStatus }) {
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        {status ? 'Salva stato' : 'Crea stato'}
+                                        {status ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </FieldGroup>

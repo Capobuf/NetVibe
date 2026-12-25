@@ -99,7 +99,7 @@ export default function SubnetForm({
                     <DialogDescription>
                         {deleting
                             ? `${context} · ${subnet?.cidr}`
-                            : `${context}. È obbligatorio soltanto il CIDR.`}
+                            : context}
                     </DialogDescription>
                 </DialogHeader>
                 <div hidden={deleting}>
@@ -115,7 +115,7 @@ export default function SubnetForm({
                             <FieldGroup>
                                 <Field data-invalid={Boolean(errors.cidr)}>
                                     <FieldLabel htmlFor={`${id}-cidr`}>
-                                        CIDR IPv4
+                                        CIDR IPv4 *
                                     </FieldLabel>
                                     <Input
                                         id={`${id}-cidr`}
@@ -127,16 +127,8 @@ export default function SubnetForm({
                                         placeholder="192.168.1.0/24"
                                         className="tabular-nums"
                                         aria-invalid={Boolean(errors.cidr)}
-                                        aria-describedby={`${id}-cidr-help ${id}-cidr-error`}
+                                        aria-describedby={`${id}-cidr-error`}
                                     />
-                                    <p
-                                        id={`${id}-cidr-help`}
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        L’indirizzo viene ricondotto alla rete.
-                                        Le subnet della stessa sede non possono
-                                        sovrapporsi.
-                                    </p>
                                     <InputError
                                         id={`${id}-cidr-error`}
                                         message={errors.cidr}
@@ -144,7 +136,7 @@ export default function SubnetForm({
                                 </Field>
                                 <Field data-invalid={Boolean(errors.name)}>
                                     <FieldLabel htmlFor={`${id}-name`}>
-                                        Nome (facoltativo)
+                                        Nome
                                     </FieldLabel>
                                     <Input
                                         id={`${id}-name`}
@@ -164,7 +156,7 @@ export default function SubnetForm({
                                     data-invalid={Boolean(errors.description)}
                                 >
                                     <FieldLabel htmlFor={`${id}-description`}>
-                                        Descrizione (facoltativa)
+                                        Descrizione
                                     </FieldLabel>
                                     <Input
                                         id={`${id}-description`}
@@ -183,7 +175,7 @@ export default function SubnetForm({
                                 </Field>
                                 <Field data-invalid={Boolean(errors.vlan_id)}>
                                     <FieldLabel htmlFor={`${id}-vlan`}>
-                                        VLAN (facoltativa)
+                                        VLAN
                                     </FieldLabel>
                                     <Select
                                         value={vlanChoice}
@@ -255,27 +247,18 @@ export default function SubnetForm({
                                             )}
                                         >
                                             <FieldLabel htmlFor={`${id}-tag`}>
-                                                ID VLAN
+                                                ID VLAN *
                                             </FieldLabel>
                                             <Input
                                                 id={`${id}-tag`}
                                                 name="new_vlan[tag]"
-                                                type="number"
-                                                min={1}
-                                                max={4094}
+                                                inputMode="numeric"
                                                 required={vlanChoice === 'new'}
                                                 aria-invalid={Boolean(
                                                     errors['new_vlan.tag'],
                                                 )}
-                                                aria-describedby={`${id}-tag-help ${id}-tag-error`}
+                                                aria-describedby={`${id}-tag-error`}
                                             />
-                                            <p
-                                                id={`${id}-tag-help`}
-                                                className="text-sm text-muted-foreground"
-                                            >
-                                                Da 1 a 4094, univoco in questa
-                                                sede.
-                                            </p>
                                             <InputError
                                                 id={`${id}-tag-error`}
                                                 message={errors['new_vlan.tag']}
@@ -289,7 +272,7 @@ export default function SubnetForm({
                                             <FieldLabel
                                                 htmlFor={`${id}-vlan-name`}
                                             >
-                                                Nome VLAN (facoltativo)
+                                                Nome VLAN
                                             </FieldLabel>
                                             <Input
                                                 id={`${id}-vlan-name`}
@@ -331,9 +314,7 @@ export default function SubnetForm({
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        {subnet
-                                            ? 'Salva subnet'
-                                            : 'Crea subnet'}
+                                        {subnet ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </FieldGroup>

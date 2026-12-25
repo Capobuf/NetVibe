@@ -76,7 +76,7 @@ export function QuickDeviceDialog({
                 <form onSubmit={submit}>
                     <FieldGroup>
                         <Field data-invalid={!!errors.name}>
-                            <FieldLabel htmlFor={`${id}-name`}>Nome</FieldLabel>
+                            <FieldLabel htmlFor={`${id}-name`}>Nome *</FieldLabel>
                             <Input
                                 id={`${id}-name`}
                                 value={name}

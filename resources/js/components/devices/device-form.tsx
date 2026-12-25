@@ -4,7 +4,13 @@ import { CopyValue } from '@/components/copy-value';
 import { Form, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { DeviceImage } from '@/components/devices/device-image';
-import { ExternalLink, Settings2, Trash2, TriangleAlert } from 'lucide-react';
+import {
+    ExternalLink,
+    ImageUp,
+    Settings2,
+    Trash2,
+    TriangleAlert,
+} from 'lucide-react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,6 +40,7 @@ import {
     FieldDescription,
     FieldGroup,
     FieldLabel,
+    FieldTitle,
 } from '@/components/ui/field';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Input } from '@/components/ui/input';
@@ -320,9 +327,9 @@ export function DeviceForm({
                                                         !!errors.image
                                                     }
                                                 >
-                                                    <FieldLabel htmlFor="device-image">
+                                                    <FieldTitle>
                                                         Immagine
-                                                    </FieldLabel>
+                                                    </FieldTitle>
                                                     <div className="flex flex-wrap items-center gap-4">
                                                         <DeviceImage
                                                             src={
@@ -338,19 +345,12 @@ export function DeviceForm({
                                                             className="h-20 w-32"
                                                         />
                                                         <div className="flex min-w-0 flex-1 flex-col gap-2">
-                                                            <Input
+                                                            <input
                                                                 ref={imageInput}
-                                                                id="device-image"
                                                                 type="file"
                                                                 name="image"
                                                                 accept="image/png,image/jpeg,image/webp"
-                                                                disabled={
-                                                                    processing
-                                                                }
-                                                                aria-invalid={
-                                                                    !!errors.image
-                                                                }
-                                                                aria-describedby="device-image-error device-image-formats"
+                                                                className="hidden"
                                                                 onChange={(
                                                                     event,
                                                                 ) => {
@@ -365,6 +365,35 @@ export function DeviceForm({
                                                                     );
                                                                 }}
                                                             />
+                                                            <div className="flex min-w-0 items-center gap-3 text-foreground">
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    disabled={
+                                                                        processing
+                                                                    }
+                                                                    aria-invalid={
+                                                                        !!errors.image
+                                                                    }
+                                                                    aria-describedby="device-image-name device-image-error device-image-formats"
+                                                                    onClick={() =>
+                                                                        imageInput.current?.click()
+                                                                    }
+                                                                >
+                                                                    <ImageUp data-icon="inline-start" />
+                                                                    Scegli
+                                                                    immagine
+                                                                </Button>
+                                                                <span
+                                                                    id="device-image-name"
+                                                                    aria-live="polite"
+                                                                    className="min-w-0 truncate text-sm"
+                                                                >
+                                                                    {
+                                                                        imageFile?.name
+                                                                    }
+                                                                </span>
+                                                            </div>
                                                             <p
                                                                 id="device-image-formats"
                                                                 className="text-xs text-muted-foreground"
@@ -657,7 +686,9 @@ export function DeviceForm({
                                         <SaveButton
                                             processing={processing}
                                             disabled={!!modelDraft}
-                                        />
+                                        >
+                                            {device ? 'Salva' : 'Crea'}
+                                        </SaveButton>
                                     </DialogFooter>
                                 </>
                             )}

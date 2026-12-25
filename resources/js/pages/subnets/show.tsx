@@ -414,7 +414,8 @@ export default function SubnetShow({
                                                     setActionDialog('ranges')
                                                 }
                                             >
-                                                <SlidersHorizontal /> Esclusioni
+                                                <SlidersHorizontal /> Intervalli
+                                                esclusi
                                                 <Badge
                                                     variant="secondary"
                                                     className="ml-auto tabular-nums"

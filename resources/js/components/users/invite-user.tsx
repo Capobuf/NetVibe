@@ -34,10 +34,7 @@ export default function InviteUser({ company }: { company: Company | null }) {
             </DialogTrigger>
             <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
-                    <DialogTitle>
-                        {title}
-                        {company ? ` · ${company.name}` : ''}
-                    </DialogTitle>
+                    <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>
                 <Form
                     {...(company
@@ -49,7 +46,7 @@ export default function InviteUser({ company }: { company: Company | null }) {
                     {({ processing, errors }) => (
                         <FieldGroup>
                             <Field data-invalid={Boolean(errors.email)}>
-                                <FieldLabel htmlFor={id}>Email</FieldLabel>
+                                <FieldLabel htmlFor={id}>Email *</FieldLabel>
                                 <Input
                                     id={id}
                                     name="email"

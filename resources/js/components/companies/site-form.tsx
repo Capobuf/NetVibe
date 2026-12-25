@@ -1,6 +1,6 @@
 import { SaveButton } from '@/components/save-button';
 import { Form } from '@inertiajs/react';
-import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
@@ -61,25 +61,26 @@ export default function SiteForm({
                     </Button>
                 )}
             </DialogTrigger>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto">
+            <DialogContent
+                className="max-h-[90dvh] overflow-y-auto"
+                aria-describedby={
+                    nameExistingSite ? `${id}-description` : undefined
+                }
+            >
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <MapPin className="size-5" />
+                    <DialogTitle>
                         {deleting
                             ? 'Elimina sede'
                             : site
                               ? 'Modifica sede'
                               : 'Aggiungi sede'}
                     </DialogTitle>
-                    <DialogDescription>
-                        {deleting
-                            ? 'Verifica cosa verrà rimosso prima di confermare.'
-                            : site
-                              ? 'Aggiorna il nome della sede.'
-                              : nameExistingSite
-                                ? 'Dai un nome alla sede esistente e alla nuova. Tutti i dati già presenti resteranno nella sede esistente.'
-                                : `Aggiungi una sede a ${company.name}.`}
-                    </DialogDescription>
+                    {nameExistingSite ? (
+                        <DialogDescription id={`${id}-description`}>
+                            Dai un nome alla sede esistente e alla nuova. Tutti
+                            i dati già presenti resteranno nella sede esistente.
+                        </DialogDescription>
+                    ) : null}
                 </DialogHeader>
                 <div hidden={deleting}>
                     <Form
@@ -102,7 +103,7 @@ export default function SiteForm({
                                         )}
                                     >
                                         <FieldLabel htmlFor={`${id}-existing`}>
-                                            Nome della sede esistente
+                                            Nome della sede esistente *
                                         </FieldLabel>
                                         <Input
                                             id={`${id}-existing`}
@@ -129,8 +130,8 @@ export default function SiteForm({
                                 <Field data-invalid={Boolean(errors.name)}>
                                     <FieldLabel htmlFor={id}>
                                         {site
-                                            ? 'Nome sede'
-                                            : 'Nome della nuova sede'}
+                                            ? 'Nome sede *'
+                                            : 'Nome della nuova sede *'}
                                     </FieldLabel>
                                     <Input
                                         id={id}
@@ -173,9 +174,7 @@ export default function SiteForm({
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        {site
-                                            ? 'Salva modifiche'
-                                            : 'Aggiungi sede'}
+                                        {site ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </FieldGroup>

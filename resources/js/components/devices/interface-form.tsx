@@ -401,7 +401,11 @@ export function InterfaceForm({
                                 form={`${id}-form`}
                                 processing={submitting}
                             >
-                                {confirmingMac ? 'Sostituisci MAC' : 'Salva'}
+                                {confirmingMac
+                                    ? 'Sostituisci MAC'
+                                    : item
+                                      ? 'Salva'
+                                      : 'Crea'}
                             </SaveButton>
                         </DialogFooter>
                     </>

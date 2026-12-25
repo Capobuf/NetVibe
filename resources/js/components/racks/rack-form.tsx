@@ -44,7 +44,7 @@ export function RackForm({ company, site }: { company: number; site: number }) {
                     {({ processing, errors }) => (
                         <FieldGroup>
                             <Field data-invalid={!!errors.name}>
-                                <FieldLabel htmlFor={id}>Nome</FieldLabel>
+                                <FieldLabel htmlFor={id}>Nome *</FieldLabel>
                                 <Input
                                     id={id}
                                     name="name"
@@ -71,7 +71,7 @@ export function RackForm({ company, site }: { company: number; site: number }) {
                                     </Button>
                                 </DialogClose>
                                 <SaveButton processing={processing}>
-                                    Crea rack
+                                    Crea
                                 </SaveButton>
                             </DialogFooter>
                         </FieldGroup>

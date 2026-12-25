@@ -36,14 +36,10 @@ export default function Notifications() {
             <h1 className="sr-only">Notifiche</h1>
 
             <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Notifiche"
-                    description="Scegli quando ricevere una notifica"
-                />
+                <Heading variant="small" title="Notifiche" />
                 <div className="overflow-hidden rounded-xl border">
                     <div className="border-b bg-muted/40 px-4 py-2 text-sm text-muted-foreground">
-                        Sincronizzazioni
+                        Sincronizzazione non riuscita o ripristinata
                     </div>
                     <ul className="divide-y">
                         {(Object.keys(sources) as Source[]).map((source) => (
@@ -53,15 +49,9 @@ export default function Notifications() {
                             >
                                 <label
                                     htmlFor={source}
-                                    className="flex min-w-0 flex-col gap-0.5"
+                                    className="min-w-0 text-sm font-medium"
                                 >
-                                    <span className="text-sm font-medium">
-                                        {sources[source]}
-                                    </span>
-                                    <span className="text-sm text-muted-foreground">
-                                        Sincronizzazione non riuscita o
-                                        ripristinata
-                                    </span>
+                                    {sources[source]}
                                 </label>
                                 <Switch
                                     id={source}

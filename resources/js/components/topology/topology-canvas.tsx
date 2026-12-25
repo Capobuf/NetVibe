@@ -566,14 +566,16 @@ export function TopologyCanvas({
                                 }}
                                 onDragMove={(event) => {
                                     event.cancelBubble = true;
+                                }}
+                                // Konva moves the node while dragging; every link is
+                                // routed again only once, on release.
+                                onDragEnd={(event) => {
+                                    event.cancelBubble = true;
                                     const position = event.target.position();
                                     setPositions((current) => ({
                                         ...current,
                                         [node.id]: position,
                                     }));
-                                }}
-                                onDragEnd={(event) => {
-                                    event.cancelBubble = true;
                                 }}
                                 onClick={(event) => {
                                     event.cancelBubble = true;

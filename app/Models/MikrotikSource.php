@@ -14,6 +14,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['generation', 'kind', 'source_key', 'state', 'data', 'anchor', 'seen_at', 'present_at', 'problem', 'address', 'vlan_id', 'subnet_id', 'ip_address_id', 'linked', 'confirmed', 'edit_mode', 'expected', 'matched_at'])]
 class MikrotikSource extends Model
 {
+    // Problems that also decide which action is offered: compare these constants, never the text.
+    public const VLAN_FROM_OTHER_SOURCE = 'VLAN riportata da un’altra sorgente: conferma che il contesto L2 sia lo stesso.';
+
+    public const SUBNET_VLAN_DIFFERS = 'VLAN documentata diversa dalla fonte. Verifica l’associazione della subnet.';
+
     protected function casts(): array
     {
         return ['interface_from_model' => 'boolean', 'excluded_at' => 'datetime', 'data' => 'array', 'expected' => 'array', 'matched_at' => 'datetime', 'anchor' => 'array', 'seen_at' => 'datetime', 'present_at' => 'datetime', 'address' => 'integer', 'linked' => 'boolean', 'confirmed' => 'boolean'];
@@ -62,8 +67,8 @@ class MikrotikSource extends Model
             ...$this->only('id', 'kind', 'state', 'data', 'seen_at', 'present_at', 'problem', 'vlan_id', 'subnet_id', 'ip_address_id', 'edit_mode', 'matched_at'),
             'problem' => $this->displayProblem(),
             'import_note' => $this->importNote(),
-            'can_associate' => $this->state === 'current' && ($this->problem === 'VLAN riportata da un’altra sorgente: conferma che il contesto L2 sia lo stesso.'
-                || ($this->problem === 'VLAN documentata diversa dalla fonte. Verifica l’associazione della subnet.' && $this->data['tag'] !== null)),
+            'can_associate' => $this->state === 'current' && ($this->problem === self::VLAN_FROM_OTHER_SOURCE
+                || ($this->problem === self::SUBNET_VLAN_DIFFERS && $this->data['tag'] !== null)),
             'source' => $this->device->name,
             'device_id' => $this->device_id,
             'site_id' => $this->site_id,

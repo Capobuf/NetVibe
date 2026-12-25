@@ -9,6 +9,7 @@ use App\Models\Device;
 use App\Models\DeviceModel;
 use App\Models\Manufacturer;
 use App\Models\MikrotikConnection;
+use App\Models\MikrotikSource;
 use App\Models\Site;
 use App\Support\MikrotikClient;
 use App\Support\MikrotikSync;
@@ -179,11 +180,11 @@ class MikrotikController extends Controller
                 if ((new NetworkExclusions($site->id))->target($source)) {
                     throw ValidationException::withMessages(['connection' => 'Reincludi la rete prima di associarla.']);
                 }
-                if ($source->kind === 'vlan' && $source->problem === 'VLAN riportata da un’altra sorgente: conferma che il contesto L2 sia lo stesso.') {
+                if ($source->kind === 'vlan' && $source->problem === MikrotikSource::VLAN_FROM_OTHER_SOURCE) {
                     $vlan = $site->vlans()->where('tag', $source->data['tag'])->firstOrFail();
                     $source->fill(['vlan_id' => $vlan->id, 'linked' => true, 'confirmed' => true, 'problem' => null])->save();
                 } elseif ($source->kind === 'subnet' && $source->subnet_id && $source->data['tag'] !== null
-                    && $source->problem === 'VLAN documentata diversa dalla fonte. Verifica l’associazione della subnet.') {
+                    && $source->problem === MikrotikSource::SUBNET_VLAN_DIFFERS) {
                     $subnet = $site->subnets()->lockForUpdate()->findOrFail($source->subnet_id);
                     $vlan = $site->vlans()->where('tag', $source->data['tag'])->firstOrFail();
                     if ($subnet->vlan_id !== null || $subnet->cidr !== $source->data['cidr']) {

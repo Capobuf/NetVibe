@@ -14,6 +14,9 @@ use Illuminate\Validation\ValidationException;
 
 class UnifiSync
 {
+    /** Outcomes of an optional read that keep the last stored data instead of failing the site. */
+    private const OPTIONAL_FAILURES = ['not_found', 'unauthorized', 'forbidden', 'format', 'limit'];
+
     public function refresh(UnifiConnection $connection, ?int $siteId = null, bool $activatedOnly = false): void
     {
         // Each linked site may take two reads of 45 seconds: its own access and an alternative one.
@@ -134,7 +137,7 @@ class UnifiSync
             $reservations = $reference ? $client->reservations($connection, $reference, $console) : null;
         } catch (UnifiException $exception) {
             // A console without access to the client configuration keeps its last reservations as not updated.
-            if (! in_array($exception->status, ['not_found', 'unauthorized', 'forbidden'], true)) {
+            if (! in_array($exception->status, self::OPTIONAL_FAILURES, true)) {
                 throw $exception;
             }
         }
@@ -144,7 +147,7 @@ class UnifiSync
             $wired = $reference ? $client->wiredPorts($connection, $reference, $console) : null;
         } catch (UnifiException $exception) {
             // Without the Network application statistics clients keep only their uplink device.
-            if (! in_array($exception->status, ['not_found', 'unauthorized', 'forbidden'], true)) {
+            if (! in_array($exception->status, self::OPTIONAL_FAILURES, true)) {
                 throw $exception;
             }
         }

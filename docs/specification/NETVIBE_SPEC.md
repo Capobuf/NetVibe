@@ -286,6 +286,11 @@ Acquisire le reti e la topologia degli apparati UniFi adottati, sia quando UniFi
 ### Identificazione e scopo
 
 Il sistema esterno di asset management è Snipe-IT, con API REST ufficiale (https://snipe-it.readme.io/reference/api-overview). Il ruolo dell’integrazione è arricchire la consultazione dei dispositivi collegati, senza replicare l’intero gestionale patrimoniale.
+
+### Regola confermata: IP dichiarati da Snipe-IT
+
+Snipe-IT prevale sulla documentazione NetVibe degli indirizzi che dichiara. Nessuna azione in NetVibe libera un indirizzo impedendo a Snipe-IT di documentarlo di nuovo: se la documentazione viene rimossa mentre l’asset lo dichiara ancora, la sincronizzazione successiva la ricrea. L’indirizzo si libera quando l’asset viene eliminato in Snipe-IT o cambia IP; un record con dati inseriti dal tecnico o confermato da altre fonti resta documentato senza il collegamento all’asset. La regola riguarda Snipe-IT rispetto alle rimozioni manuali, non la precedenza fra integrazioni (A03).
+
 ### Approfondimenti
 
 * Che ruolo deve avere il sistema esterno: inventario patrimoniale, assegnazione utenti, dispositivi, seriali, modelli o altro.

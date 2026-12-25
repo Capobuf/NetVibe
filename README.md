@@ -103,6 +103,8 @@ Su hosting condiviso configura il cron dell’hosting ogni minuto, sostituendo i
 
 Laravel avvia il comando Snipe-IT ogni 15 minuti, sincronizza le aziende per cui è trascorso l’intervallo scelto dal Superadmin e impedisce esecuzioni sovrapposte. Non occorrono altri container, queue worker, Redis o processi Node. In sviluppo il cron dell’host può richiamare `docker compose exec -T --user sail laravel.test php artisan schedule:run` dalla directory del progetto. Una lettura incompleta o un errore API conserva l’ultima copia valida; la pagina mostra l’errore e l’ultimo aggiornamento riuscito.
 
+Snipe-IT prevale sulla documentazione degli IP che dichiara. Se in NetVibe si rimuove la documentazione di un indirizzo ancora dichiarato da un asset (da «Libera IP», da un dispositivo, da un’interfaccia o da uno stato), la sincronizzazione successiva la ricrea: nessuna azione di NetVibe lo impedisce. L’indirizzo si libera quando l’asset viene eliminato in Snipe-IT o cambia IP; un record con dati inseriti dal tecnico o confermato da altre fonti resta documentato senza il collegamento all’asset.
+
 ## Test isolati — solo dopo approvazione manuale
 
 `docker/mariadb/create-test-user.sql` crea il database `testing` e `sail_test`, autorizzato soltanto su `testing`; lo sviluppo usa `sail` su `netvibe`. MariaDB non espone porte sull’host.

@@ -792,7 +792,7 @@ class SnipeItSyncTest extends TestCase
         $this->assertDatabaseCount('devices', 1);
     }
 
-    public function test_client_ip_change_releases_only_its_own_record_and_manual_removal_is_point_in_time(): void
+    public function test_client_ip_change_releases_only_its_own_record_and_snipe_it_wins_over_a_manual_removal(): void
     {
         $subnet = $this->site->subnets()->create(Ipv4Cidr::parse('10.0.0.0/24'));
         $sync = function (string $ip) {
@@ -811,26 +811,18 @@ class SnipeItSyncTest extends TestCase
         $this->assertNull($address('10.0.0.60')->sole()->snipeItAsset);
         $this->assertSame($address('10.0.0.70')->sole()->id, SnipeItAsset::sole()->ip_address_id);
 
-        $show = fn (bool $hideFree) => $this->get(route('companies.sites.subnets.show', [$this->company, $this->site, $subnet, 'search' => '10.0.0.70', 'hide_free' => (int) $hideFree]));
+        // Snipe-IT wins: a documentation removed in NetVibe returns while the asset still declares the address.
         $this->delete(route('companies.sites.subnets.ip-addresses.destroy', [$this->company, $this->site, $subnet, $address('10.0.0.70')->sole()]), ['confirmed' => true])
             ->assertSessionHasNoErrors();
-        $sync('10.0.0.70');
         $this->assertFalse($address('10.0.0.70')->exists());
-        $this->assertNotSame('excluded', SnipeItAsset::sole()->state);
-        $show(false)->assertInertia(fn (Assert $page) => $page->where('ipAddresses.data.0.id', null)
-            ->where('ipAddresses.data.0.snipe_it.removed', true));
-        $show(true)->assertInertia(fn (Assert $page) => $page->where('ipAddresses.total', 0));
-        $this->get($this->url('edit'))->assertInertia(fn (Assert $page) => $page->where('sync.counts.ipam', 1)->where('sync.counts.pending', 0));
-
-        $this->post(route('companies.snipe-it.restore-ip', [$this->company, SnipeItAsset::sole()]))->assertSessionHasNoErrors();
+        $sync('10.0.0.70');
         $this->assertSame($address('10.0.0.70')->sole()->id, SnipeItAsset::sole()->ip_address_id);
-        $this->assertNull(SnipeItAsset::sole()->removed_address);
 
-        // A later real address change is documented again: the removal never excludes the whole asset.
-        $this->delete(route('companies.sites.subnets.ip-addresses.destroy', [$this->company, $this->site, $subnet, $address('10.0.0.70')->sole()]), ['confirmed' => true]);
-        $sync('10.0.0.80');
-        $this->assertSame($address('10.0.0.80')->sole()->id, SnipeItAsset::sole()->ip_address_id);
-        $this->assertNull(SnipeItAsset::sole()->removed_address);
+        // An asset deleted in Snipe-IT frees the address it alone documented.
+        $this->server([]);
+        $this->post($this->url('sync'))->assertSessionHasNoErrors();
+        $this->assertFalse($address('10.0.0.70')->exists());
+        $this->assertNull(SnipeItAsset::sole()->ip_address_id);
         Http::assertNotSent(fn (Request $request) => $request->method() !== 'GET');
     }
 

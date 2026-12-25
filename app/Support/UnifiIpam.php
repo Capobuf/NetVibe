@@ -149,7 +149,7 @@ class UnifiIpam
         $rules = [
             'id' => ['required', 'string', 'max:80'], 'name' => ['nullable', 'string', 'max:255'],
             'management' => ['required', 'in:GATEWAY,SWITCH,UNMANAGED'],
-            'vlanId' => ['nullable', 'integer', 'between:1,4094'], 'default' => ['sometimes', 'boolean'],
+            'vlanId' => ['required', 'integer', 'between:1,4094'], 'default' => ['sometimes', 'boolean'],
             'enabled' => ['sometimes', 'boolean'], 'deviceId' => ['nullable', 'string', 'max:80'],
             'ipv4Configuration' => ['nullable', 'array'],
             'ipv4Configuration.hostIpAddress' => ['required_with:ipv4Configuration', 'ipv4'],

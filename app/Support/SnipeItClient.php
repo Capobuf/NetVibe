@@ -207,15 +207,11 @@ class SnipeItClient
     {
         $url = self::normalizeUrl($connection->server_url);
         $host = parse_url($url, PHP_URL_HOST);
-        $addresses = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? [$host] : gethostbynamel($host);
+        $addresses = SafeHttp::resolve($host);
         if (! $addresses) {
             throw new SnipeItException('network');
         }
-        foreach ($addresses as $address) {
-            if (! SafeHttp::allowedAddress($address)) {
-                throw new SnipeItException('unsafe_url');
-            }
-        }
+        $address = SafeHttp::pinnedAddress($addresses) ?? throw new SnipeItException('unsafe_url');
         $remaining = $deadline - microtime(true);
         if ($remaining <= 0) {
             throw new SnipeItException('timeout');
@@ -226,7 +222,7 @@ class SnipeItClient
         RateLimiter::hit('snipe-it:'.$url, 60);
         $handlerError = null;
         try {
-            $response = SafeHttp::request($url, $addresses[0], 2_000_000, SnipeItException::class)
+            $response = SafeHttp::request($url, $address, 2_000_000, SnipeItException::class)
                 ->withToken($connection->api_key)->asJson()
                 // Cloudflare Access lets a service token through before the request reaches Snipe-IT.
                 ->withHeaders($connection->access_client_id === null ? [] : [

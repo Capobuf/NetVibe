@@ -64,6 +64,29 @@ class SafeHttp
         return filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false && $ip < ip2long('224.0.0.0');
     }
 
+    /** @return array<int, string> the IPv4 addresses of a host, empty when it cannot be resolved */
+    public static function resolve(string $host): array
+    {
+        return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? [$host] : (gethostbynamel($host) ?: []);
+    }
+
+    /**
+     * The address a request is pinned to, or null when the host also resolves to a forbidden one:
+     * a single bad record is enough to refuse, since DNS could serve it on the next lookup.
+     *
+     * @param  array<int, string>  $addresses
+     */
+    public static function pinnedAddress(array $addresses, bool $publicOnly = false): ?string
+    {
+        foreach ($addresses as $address) {
+            if (! self::allowedAddress($address) || ($publicOnly && ! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE))) {
+                return null;
+            }
+        }
+
+        return $addresses[0] ?? null;
+    }
+
     /**
      * A JSON GET client without proxy or redirects, pinned to the validated address so DNS cannot
      * move credentials to a forbidden destination, aborting responses larger than $limit bytes.

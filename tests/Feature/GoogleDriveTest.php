@@ -11,6 +11,7 @@ use App\Support\GoogleDrive;
 use App\Support\Ipv4Cidr;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Mockery;
@@ -83,6 +84,11 @@ class GoogleDriveTest extends TestCase
         $this->assertSame('recreated', $drive->sync($sync->refresh()));
 
         $this->assertDatabaseHas('google_drive_syncs', ['id' => $sync->id, 'file_id' => 'sheet-2', 'error' => null]);
+        // One token serves every sync, and whoever reads the cache cannot use it.
+        $this->assertCount(1, Http::recorded(fn (Request $request) => str_contains($request->url(), 'oauth2.googleapis.com/token')));
+        $cached = Cache::get('google-drive-token:'.$sync->account_id);
+        $this->assertNotNull($cached);
+        $this->assertStringNotContainsString('access', $cached);
     }
 
     public function test_grid_is_not_cut_blindly_and_a_failed_cut_keeps_the_written_file(): void

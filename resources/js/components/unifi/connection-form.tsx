@@ -56,7 +56,7 @@ export function UnifiConnectionForm({
                 if (!open && !form.processing) onClose();
             }}
         >
-            <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+            <SheetContent className="overflow-y-auto">
                 <SheetHeader>
                     <SheetTitle>
                         {connection
@@ -77,7 +77,7 @@ export function UnifiConnectionForm({
                     </SheetDescription>
                 </SheetHeader>
                 <form
-                    className="flex flex-1 flex-col gap-6"
+                    className="flex flex-1 flex-col"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.submit(
@@ -92,7 +92,7 @@ export function UnifiConnectionForm({
                         );
                     }}
                 >
-                    <FieldSet disabled={form.processing} className="px-4">
+                    <FieldSet disabled={form.processing} className="p-6">
                         <FieldGroup>
                             {mode === 'direct' ? (
                                 <Field data-invalid={!!form.errors.name}>
@@ -216,7 +216,7 @@ export function UnifiConnectionForm({
                             />
                         </FieldGroup>
                     </FieldSet>
-                    <SheetFooter className="flex-row justify-end">
+                    <SheetFooter>
                         <Button
                             type="button"
                             variant="outline"

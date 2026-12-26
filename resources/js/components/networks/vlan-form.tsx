@@ -1,9 +1,10 @@
+import { DeleteButton } from '@/components/delete-button';
 import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
-import { Pencil, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Pencil } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
@@ -34,6 +35,7 @@ export default function VlanForm({
     context,
     vlan,
     detail = false,
+    trigger,
 }: {
     companyId: number;
     siteId: number;
@@ -41,6 +43,8 @@ export default function VlanForm({
     vlan?: Vlan;
     /** In the VLAN's own page «Modifica» has its text; in a table row only the icon. */
     detail?: boolean;
+    /** Replaces «Nuovo» as the opener, for the empty state. */
+    trigger?: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -63,7 +67,7 @@ export default function VlanForm({
                         <Pencil />
                     </IconButton>
                 ) : (
-                    <NewItemButton aria-label="Nuovo: crea VLAN" />
+                    (trigger ?? <NewItemButton aria-label="Nuovo: crea VLAN" />)
                 )}
             </DialogTrigger>
             <DialogContent className="max-h-[90dvh] overflow-y-auto">
@@ -127,15 +131,11 @@ export default function VlanForm({
                                 </Field>
                                 <DialogFooter>
                                     {vlan ? (
-                                        <IconButton
-                                            label="Elimina VLAN"
-                                            variant="destructive"
-                                            className="mr-auto"
+                                        <DeleteButton
+                                            aria-label="Elimina VLAN"
                                             onClick={() => setDeleting(true)}
                                             disabled={processing}
-                                        >
-                                            <Trash2 />
-                                        </IconButton>
+                                        />
                                     ) : null}
                                     <DialogClose asChild>
                                         <Button

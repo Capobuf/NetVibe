@@ -1,9 +1,11 @@
 import { Form } from '@inertiajs/react';
+import { Trash2, TriangleAlert } from 'lucide-react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/heading';
+import { DeleteButton } from '@/components/delete-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -11,45 +13,44 @@ import {
     DialogContent,
     DialogDescription,
     DialogFooter,
+    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 
 export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <div className="space-y-6">
-            <Heading
-                variant="small"
-                title="Elimina account"
-                description="Elimina il tuo account da tutte le aziende"
-            />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Attenzione</p>
-                    <p className="text-sm">
-                        Procedi con cautela: questa operazione non può essere annullata.
-                    </p>
-                </div>
-
+        <Alert variant="destructive">
+            <TriangleAlert />
+            <AlertTitle>Elimina account</AlertTitle>
+            <AlertDescription>
+                <p>
+                    Elimina il tuo account da tutte le aziende. L’operazione
+                    non può essere annullata.
+                </p>
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
+                        <DeleteButton
+                            className="mt-2"
                             data-test="delete-user-button"
                         >
                             Elimina account
-                        </Button>
+                        </DeleteButton>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogTitle>
-                            Vuoi davvero eliminare il tuo account?
-                        </DialogTitle>
-                        <DialogDescription>
-                            Il tuo account e tutte le associazioni alle aziende saranno eliminati definitivamente. I dati IPAM saranno conservati. Inserisci la password per confermare.
-                        </DialogDescription>
+                        <DialogHeader>
+                            <DialogTitle>Elimina account</DialogTitle>
+                            <DialogDescription>
+                                Il tuo account e tutte le associazioni alle
+                                aziende saranno eliminati definitivamente. I
+                                dati IPAM saranno conservati. Inserisci la
+                                password per confermare.
+                            </DialogDescription>
+                        </DialogHeader>
 
                         <Form
                             {...ProfileController.destroy.form()}
@@ -60,29 +61,31 @@ export default function DeleteUser() {
                             resetOnSuccess
                             className="space-y-6"
                         >
-                            {({ resetAndClearErrors, processing, errors }) => (
+                            {({
+                                resetAndClearErrors,
+                                processing,
+                                errors,
+                            }) => (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label
-                                            htmlFor="password"
-                                            className="sr-only"
-                                        >
-                                            Password
+                                        <Label htmlFor="password">
+                                            Password *
                                         </Label>
 
                                         <PasswordInput
                                             id="password"
                                             name="password"
                                             ref={passwordInput}
-                                            placeholder="Password"
                                             autoComplete="current-password"
                                         />
 
-                                        <InputError message={errors.password} />
+                                        <InputError
+                                            message={errors.password}
+                                        />
                                         <InputError message={errors.user} />
                                     </div>
 
-                                    <DialogFooter className="gap-2">
+                                    <DialogFooter>
                                         <DialogClose asChild>
                                             <Button
                                                 variant="outline"
@@ -95,16 +98,17 @@ export default function DeleteUser() {
                                         </DialogClose>
 
                                         <Button
+                                            type="submit"
                                             variant="destructive"
                                             disabled={processing}
-                                            asChild
+                                            data-test="confirm-delete-user-button"
                                         >
-                                            <button
-                                                type="submit"
-                                                data-test="confirm-delete-user-button"
-                                            >
-                                                Elimina account
-                                            </button>
+                                            {processing ? (
+                                                <Spinner />
+                                            ) : (
+                                                <Trash2 data-icon="inline-start" />
+                                            )}
+                                            Elimina account
                                         </Button>
                                     </DialogFooter>
                                 </>
@@ -112,7 +116,7 @@ export default function DeleteUser() {
                         </Form>
                     </DialogContent>
                 </Dialog>
-            </div>
-        </div>
+            </AlertDescription>
+        </Alert>
     );
 }

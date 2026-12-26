@@ -38,6 +38,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { pickFolder, type DriveFolder } from '@/lib/google-picker';
+import { errorMessage } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import {
     connect,
@@ -119,7 +120,12 @@ export function SyncEditor({
                 );
             }
         } catch (error) {
-            toast.error((error as Error).message);
+            toast.error(
+                errorMessage(
+                    error,
+                    'Accesso a Google Drive non riuscito. Controlla la connessione e riprova.',
+                ),
+            );
         } finally {
             setPicking(false);
         }

@@ -1,4 +1,6 @@
 import { router } from '@inertiajs/react';
+import { Factory } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { CatalogForm } from '@/components/devices/catalog-form';
 import { CatalogBulkDelete } from '@/components/devices/catalog-bulk-delete';
 import { DataTable } from '@/components/data-table';
@@ -9,8 +11,10 @@ import type { Manufacturer } from '@/types/device';
 
 export function ManufacturerTable({
     manufacturers,
+    emptyAction,
 }: {
     manufacturers: Manufacturer[];
+    emptyAction: ReactNode;
 }) {
     return (
         <DataTable
@@ -37,7 +41,9 @@ export function ManufacturerTable({
                     m[c]
                 )
             }
+            icon={Factory}
             empty="Nessun produttore"
+            emptyAction={emptyAction}
             bulkActions={(items, clearSelection) => (
                 <CatalogBulkDelete
                     items={items}

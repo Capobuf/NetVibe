@@ -1,24 +1,12 @@
-import {
-    UnifiObservationIndicator,
-    type UnifiObservation,
-} from '@/components/networks/unifi-observation';
+import type { UnifiObservation } from '@/components/networks/unifi-observation';
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { MikrotikSourcesLoader } from '@/components/devices/mikrotik-sources-loader';
 import { SnipeItIp } from '@/components/networks/snipe-it-ip';
-import {
-    MikrotikSourcesDialog,
-    MikrotikIndicator,
-    type MikrotikSource,
-} from '@/components/networks/mikrotik-source';
+import { IpDetections } from '@/components/networks/ip-detections';
+import type { MikrotikSource } from '@/components/networks/mikrotik-source';
 import { Form, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Network,
-    Plus,
-    Server,
-    Trash2,
-    TriangleAlert,
-} from 'lucide-react';
+import { Network, Server, TriangleAlert } from 'lucide-react';
 import { type ComponentProps, useId, useState } from 'react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
 import { CopyValue } from '@/components/copy-value';
@@ -26,7 +14,6 @@ import { EditButton } from '@/components/edit-button';
 import { DeviceAssociation } from '@/components/devices/device-association';
 import { IpAssignmentFields } from '@/components/devices/ip-assignment-fields';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
-import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
 import IpMetadataFields from '@/components/networks/ip-metadata-fields';
 import { TagBadge } from '@/components/networks/tag-badge';
@@ -36,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { DialogFooter } from '@/components/ui/dialog';
 import {
     Sheet,
     SheetContent,
@@ -43,7 +31,6 @@ import {
     SheetHeader,
     SheetDescription,
     SheetTitle,
-    SheetTrigger,
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { ipv4Number } from '@/lib/ipv4';
@@ -85,8 +72,8 @@ export default function IpAddressForm({
     statuses,
     tags,
     suggestedIp,
-    open: controlledOpen,
-    onOpenChange,
+    open = false,
+    onOpenChange: setOpen,
     onCloseAutoFocus,
     onCreated,
     assignment,
@@ -102,7 +89,7 @@ export default function IpAddressForm({
     tags: Tag[];
     suggestedIp?: string;
     open?: boolean;
-    onOpenChange?: (open: boolean) => void;
+    onOpenChange: (open: boolean) => void;
     onCloseAutoFocus?: ComponentProps<typeof SheetContent>['onCloseAutoFocus'];
     onCreated?: (ip: string) => void;
     assignment?: { deviceId: number; interfaceId?: number; label: string };
@@ -128,9 +115,6 @@ export default function IpAddressForm({
         ? (ipAddress.mac_address ?? '')
         : (initialInterface?.mac_address ?? null);
     const initialHostname = ipAddress ? (ipAddress.hostname ?? '') : null;
-    const [internalOpen, setInternalOpen] = useState(false);
-    const open = controlledOpen ?? internalOpen;
-    const setOpen = onOpenChange ?? setInternalOpen;
     const [deleting, setDeleting] = useState(false);
     const [releasing, setReleasing] = useState(false);
     const [editing, setEditing] = useState(!ipAddress);
@@ -168,6 +152,7 @@ export default function IpAddressForm({
         setHostname(initialHostname);
         setEditing(true);
     }
+    const Footer = embedded ? DialogFooter : SheetFooter;
     const content = (
         <div
             className={
@@ -219,26 +204,17 @@ export default function IpAddressForm({
                                     ) : (
                                         '—'
                                     )}
-                                    {label === 'IPv4' ? (
-                                        <UnifiObservationIndicator
-                                            observations={unifi}
-                                            company={companyId}
-                                            site={siteId}
-                                        />
-                                    ) : null}
-                                    {label === 'IPv4' || label === 'MAC' ? (
-                                        <MikrotikIndicator
-                                            sources={sources}
-                                            field={
-                                                label === 'MAC' ? 'mac' : 'ip'
-                                            }
-                                            mac={ipAddress.mac_address}
-                                        />
-                                    ) : null}
                                 </dd>
                             </div>
                         ))}
                     </dl>
+                    <IpDetections
+                        sources={sources}
+                        unifi={unifi}
+                        company={companyId}
+                        site={siteId}
+                        mac={ipAddress.mac_address}
+                    />
                     <SnipeItIp
                         source={ipAddress.snipe_it}
                         mikrotikSources={sources}
@@ -320,7 +296,16 @@ export default function IpAddressForm({
                     )}
                 </>
             ) : (
-                <div hidden={deleting}>
+                <div hidden={deleting} className="flex flex-col gap-6">
+                    {/* Outside the form: its own buttons must not submit it. */}
+                    <IpDetections
+                        sources={sources}
+                        unifi={unifi}
+                        company={companyId}
+                        site={siteId}
+                        mac={mac}
+                        collapsible
+                    />
                     <Form
                         {...(ipAddress
                             ? update.form({
@@ -344,27 +329,13 @@ export default function IpAddressForm({
                     >
                         {({ processing, errors }) => (
                             <FieldGroup>
-                                <div className="flex items-center justify-between gap-3">
-                                    <h3 className="flex items-center gap-2 text-sm font-medium">
-                                        <Network
-                                            className="size-4 text-muted-foreground"
-                                            aria-hidden="true"
-                                        />
-                                        Indirizzo
-                                    </h3>
-                                    <div className="flex flex-wrap gap-2">
-                                        <MikrotikSourcesDialog
-                                            sources={sources}
-                                        />
-                                        <UnifiObservationIndicator
-                                            observations={unifi}
-                                            company={companyId}
-                                            site={siteId}
-                                        >
-                                            UniFi
-                                        </UnifiObservationIndicator>
-                                    </div>
-                                </div>
+                                <h3 className="flex items-center gap-2 text-sm font-medium">
+                                    <Network
+                                        className="size-4 text-muted-foreground"
+                                        aria-hidden="true"
+                                    />
+                                    Indirizzo
+                                </h3>
                                 {excluded && (
                                     <Alert>
                                         <TriangleAlert />
@@ -514,8 +485,8 @@ export default function IpAddressForm({
                                     <Alert variant="destructive">
                                         <TriangleAlert />
                                         <AlertTitle>
-                                            La rimozione dell’associazione
-                                            libera l’IP
+                                            Senza associazione l’IP viene
+                                            eliminato
                                         </AlertTitle>
                                         <AlertDescription>
                                             Il record di {ipAddress?.ip} verrà
@@ -539,24 +510,21 @@ export default function IpAddressForm({
                                     />
                                 </div>
                                 <MacConfirmation errors={errors} />
-                                <SheetFooter
+                                <Footer
                                     className={
                                         embedded
-                                            ? 'flex-row flex-wrap justify-end px-0 pb-0'
-                                            : // Stays in view while the sheet scrolls; the margins cancel the sheet padding.
-                                              'sticky bottom-0 -mx-6 -mb-6 flex-row flex-wrap justify-end border-t bg-background px-6 py-4'
+                                            ? 'flex-row flex-wrap justify-end'
+                                            : // The margins cancel the sheet padding.
+                                              '-mx-6 -mb-6'
                                     }
                                 >
-                                    {ipAddress && canEdit && (
-                                        <IconButton
-                                            label="Elimina dati IP"
-                                            variant="destructive"
+                                    {ipAddress && canEdit && !releasing && (
+                                        <DeleteButton
+                                            aria-label="Elimina dati IP"
                                             className="mr-auto"
                                             disabled={processing}
                                             onClick={() => setDeleting(true)}
-                                        >
-                                            <Trash2 />
-                                        </IconButton>
+                                        />
                                     )}
                                     <Button
                                         type="button"
@@ -572,19 +540,19 @@ export default function IpAddressForm({
                                     </Button>
                                     {canEdit &&
                                         (releasing ? (
-                                            <Button
-                                                type="button"
-                                                variant="destructive"
+                                            <DeleteButton
+                                                className="sm:mr-0"
                                                 disabled={processing}
                                                 onClick={() =>
                                                     setDeleting(true)
                                                 }
                                             >
-                                                <Trash2 />
-                                                Libera IP…
-                                            </Button>
+                                                Elimina IP…
+                                            </DeleteButton>
                                         ) : (
                                             <SaveButton
+                                                // Keeps the three actions on one line on a phone.
+                                                className="min-w-0 sm:min-w-36"
                                                 processing={processing}
                                                 disabled={loadingSources}
                                             >
@@ -595,7 +563,7 @@ export default function IpAddressForm({
                                                       : 'Crea'}
                                             </SaveButton>
                                         ))}
-                                </SheetFooter>
+                                </Footer>
                             </FieldGroup>
                         )}
                     </Form>
@@ -614,7 +582,7 @@ export default function IpAddressForm({
                         );
                     }}
                     onSuccess={() => setOpen(false)}
-                    submitLabel="Libera IP"
+                    submitLabel="Elimina IP"
                 >
                     <p>
                         Verrà eliminato il record di{' '}
@@ -631,54 +599,17 @@ export default function IpAddressForm({
     );
     if (embedded) return content;
     return (
-        <Sheet
-            open={open}
-            onOpenChange={(value) => {
-                setOpen(value);
-                if (value) {
-                    setDeleting(false);
-                    setReleasing(false);
-                    setEditing(!ipAddress);
-                    setIp(ipAddress?.ip ?? suggestedIp ?? '');
-                    setMac(initialMac);
-                    setHostname(initialHostname);
-                }
-            }}
-        >
-            {controlledOpen === undefined && (
-                <SheetTrigger asChild>
-                    <Button
-                        variant={suggestedIp ? 'secondary' : 'default'}
-                        aria-label={
-                            suggestedIp
-                                ? `Aggiungi IP ${suggestedIp}`
-                                : 'Aggiungi IP'
-                        }
-                    >
-                        {suggestedIp ? (
-                            <>
-                                Usa questo IP
-                                <ArrowRight data-icon="inline-end" />
-                            </>
-                        ) : (
-                            <>
-                                <Plus data-icon="inline-start" />
-                                Aggiungi IP
-                            </>
-                        )}
-                    </Button>
-                </SheetTrigger>
-            )}
+        <Sheet open={open} onOpenChange={setOpen}>
             <SheetContent
                 overlayClassName="bg-black/30"
-                className="w-full gap-0 overflow-y-auto sm:max-w-md"
+                className="overflow-y-auto"
                 onCloseAutoFocus={onCloseAutoFocus}
                 aria-describedby={assignment ? `${id}-assignment` : undefined}
             >
-                <SheetHeader className="gap-2 border-b px-6 py-5 pr-12">
+                <SheetHeader>
                     <SheetTitle>
                         {deleting
-                            ? `Libera IP ${ipAddress?.ip}`
+                            ? `Elimina IP ${ipAddress?.ip}`
                             : ipAddress
                               ? `${editing ? 'Modifica IP' : 'IP'} ${ipAddress.ip}`
                               : 'Aggiungi IP'}

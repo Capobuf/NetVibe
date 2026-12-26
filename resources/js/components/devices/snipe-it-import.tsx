@@ -1,13 +1,13 @@
 import { Link, router } from '@inertiajs/react';
 import { useState, type ComponentProps } from 'react';
 import { AlertTriangle, Link2, Search } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { SnipeItMark } from '@/components/snipe-it-mark';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import {
     InputGroup,
     InputGroupAddon,
@@ -212,15 +212,15 @@ export function SnipeItImport({
                     if (!importing) setOpen(value);
                 }}
             >
-                <SheetContent className="w-full gap-0 sm:max-w-md">
-                    <SheetHeader className="border-b">
+                <SheetContent>
+                    <SheetHeader>
                         <SheetTitle className="flex items-center gap-2">
                             <SnipeItMark className="size-5" />
                             Importa da Snipe-IT
                         </SheetTitle>
                         <SheetDescription>{context}</SheetDescription>
                     </SheetHeader>
-                    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+                    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-6">
                         {error ? (
                             <Alert variant="destructive">
                                 <AlertDescription>{error}</AlertDescription>
@@ -235,13 +235,10 @@ export function SnipeItImport({
                                 Sincronizzazione in corso…
                             </div>
                         ) : !assets.length ? (
-                            <Empty className="flex-1">
-                                <EmptyHeader>
-                                    <EmptyTitle>
-                                        Nessun asset da importare
-                                    </EmptyTitle>
-                                </EmptyHeader>
-                            </Empty>
+                            <EmptyState
+                                icon={SnipeItMark}
+                                title="Nessun asset da importare"
+                            />
                         ) : (
                             <>
                                 {assets.length > 8 ? (
@@ -297,15 +294,22 @@ export function SnipeItImport({
                                         />
                                     ))}
                                     {!shown.length ? (
-                                        <p className="py-6 text-center text-sm text-muted-foreground">
-                                            Nessun asset trovato
-                                        </p>
+                                        <EmptyState
+                                            compact
+                                            icon={Search}
+                                            title="Nessun risultato"
+                                        />
                                     ) : null}
                                 </ItemGroup>
                             </>
                         )}
                     </div>
-                    <SheetFooter className="flex-row flex-wrap border-t">
+                    <SheetFooter>
+                        <Button variant="outline" asChild>
+                            <Link href={records(company.id)}>
+                                Asset Snipe-IT
+                            </Link>
+                        </Button>
                         <Button
                             disabled={
                                 syncing || importing || !chosen.length || !list
@@ -316,11 +320,6 @@ export function SnipeItImport({
                             {chosen.length
                                 ? `Importa (${chosen.length})`
                                 : 'Importa'}
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <Link href={records(company.id)}>
-                                Asset Snipe-IT
-                            </Link>
                         </Button>
                     </SheetFooter>
                 </SheetContent>
@@ -388,7 +387,7 @@ function AssetItem({
                         </span>
                     ) : null}
                     {asset.problem ? (
-                        <span className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-500">
+                        <span className="flex items-start gap-1.5 text-xs text-warning-foreground">
                             <AlertTriangle className="mt-px size-3.5 shrink-0" />
                             {asset.problem}
                         </span>

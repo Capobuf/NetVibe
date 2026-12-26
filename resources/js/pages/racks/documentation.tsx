@@ -271,7 +271,8 @@ function InstallationPlan(props: RackDocumentProps) {
                             label: sectionLabels[section.id],
                             visible: section.visible,
                             canHide: !section.visible || visibleCount > 1,
-                            actions: (
+                            // The topology has no options to reset.
+                            actions: section.id !== 'topology' && (
                                 <ResetButton
                                     label={sectionLabels[section.id]}
                                     onClick={() =>

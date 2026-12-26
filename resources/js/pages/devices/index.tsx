@@ -6,6 +6,7 @@ import { UnifiMark } from '@/components/unifi-mark';
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { unifiState } from '@/components/unifi/types';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { DeviceForm } from '@/components/devices/device-form';
@@ -164,10 +165,28 @@ function DeviceList({
                     className="gap-4"
                 >
                     <TabsList aria-label="Vista dispositivi">
-                        <TabsTrigger value="infrastructure">
-                            Infrastruttura
-                        </TabsTrigger>
-                        <TabsTrigger value="all">Tutti</TabsTrigger>
+                        {(
+                            [
+                                [
+                                    'infrastructure',
+                                    'Infrastruttura',
+                                    devices.filter(
+                                        (device) => device.is_infrastructure,
+                                    ).length,
+                                ],
+                                ['all', 'Tutti', devices.length],
+                            ] as const
+                        ).map(([key, label, count]) => (
+                            <TabsTrigger key={key} value={key}>
+                                {label}
+                                <Badge
+                                    variant="secondary"
+                                    className="tabular-nums"
+                                >
+                                    {count}
+                                </Badge>
+                            </TabsTrigger>
+                        ))}
                     </TabsList>
                     <TabsContent value={view} forceMount>
                         <DataTable
@@ -285,17 +304,32 @@ function DeviceList({
                             }
                             onRowClick={(d) => router.visit(deviceUrl(d))}
                             rowOpensDialog={false}
+                            icon={Monitor}
                             empty={
-                                devices.length
-                                    ? 'Nessun dispositivo trovato'
-                                    : view === 'infrastructure'
-                                      ? 'Nessun dispositivo in Infrastruttura'
-                                      : 'Nessun dispositivo'
+                                view === 'infrastructure'
+                                    ? 'Nessun dispositivo in Infrastruttura'
+                                    : 'Nessun dispositivo'
+                            }
+                            emptyAction={
+                                // With devices under «Tutti» this view is only a filter.
+                                devices.length ? null : (
+                                    <DeviceForm
+                                        {...route}
+                                        manufacturers={manufacturers}
+                                        view={view}
+                                        trigger={
+                                            <NewItemButton variant="outline">
+                                                Nuovo dispositivo
+                                            </NewItemButton>
+                                        }
+                                    />
+                                )
                             }
                             activeFilters={activeFilters}
                             filters={
-                                manufacturerIds.size > 1 ||
-                                typeIds.size > 1 ||
+                                (viewDevices.length > 0 &&
+                                    (manufacturerIds.size > 1 ||
+                                        typeIds.size > 1)) ||
                                 activeFilters > 0 ? (
                                     <>
                                         {manufacturerIds.size > 1 ||

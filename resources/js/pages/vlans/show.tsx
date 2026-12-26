@@ -8,7 +8,7 @@ import {
     type MikrotikSource,
 } from '@/components/networks/mikrotik-source';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Layers3 } from 'lucide-react';
+import { Layers3, Network } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
 import { ListPageHeader } from '@/components/list-page-header';
@@ -18,7 +18,7 @@ import { useSiteContext } from '@/hooks/use-site-context';
 import { show as subnetShow } from '@/routes/companies/sites/subnets';
 import { index, show } from '@/routes/companies/sites/vlans';
 import type { Company, Site } from '@/types/company';
-import type { Subnet, Vlan } from '@/types/network';
+import { vlanLabel, type Subnet, type Vlan } from '@/types/network';
 
 type Props = {
     company: Company;
@@ -51,10 +51,10 @@ export default function VlanShow({
 
     return (
         <>
-            <Head title={`VLAN ${vlan.tag} · ${context}`} />
+            <Head title={`${vlanLabel(vlan)} · ${context}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
                 <ListPageHeader
-                    title={`VLAN ${vlan.tag}`}
+                    title={vlanLabel(vlan)}
                     icon={Layers3}
                     extra={
                         <>
@@ -69,7 +69,6 @@ export default function VlanShow({
                             ) : null}
                         </>
                     }
-                    description={vlan.name}
                     actions={
                         auth.canEditIpam ? (
                             <>
@@ -106,6 +105,7 @@ export default function VlanShow({
                     </h2>
                     <DataTable
                         name="vlan-subnets"
+                        icon={Network}
                         variant="list"
                         searchLabel="Cerca subnet"
                         rows={subnets}

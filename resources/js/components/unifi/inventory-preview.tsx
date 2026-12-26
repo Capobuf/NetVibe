@@ -84,23 +84,45 @@ export function UnifiInventoryPreview({
     }
     return (
         <>
-            <Button variant="outline" onClick={() => setOpen(true)}>
+            <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
                 <UnifiMark data-icon="inline-start" />
                 {activated
                     ? 'Inventario e sincronizzazione'
                     : 'Anteprima inventario'}
             </Button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-6xl">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {activated
-                                ? 'Inventario UniFi'
-                                : 'Attiva inventario UniFi'}
-                        </DialogTitle>
-                        <DialogDescription>{connection.name}</DialogDescription>
-                    </DialogHeader>
-                    <div className="flex min-h-0 flex-col gap-6 overflow-y-auto">
+            <Dialog
+                open={open}
+                onOpenChange={(value) => {
+                    // Leaving the choice of a device goes back to the inventory.
+                    if (!value && selection) setSelection(null);
+                    else setOpen(value);
+                }}
+            >
+                <DialogContent className="max-h-[90dvh] *:shrink sm:max-w-6xl">
+                    {selection ? (
+                        <ResolveDevice
+                            key={selection.device.id}
+                            connection={connection}
+                            {...selection}
+                            onClose={() => setSelection(null)}
+                        />
+                    ) : (
+                        <DialogHeader>
+                            <DialogTitle>
+                                {activated
+                                    ? 'Inventario UniFi'
+                                    : 'Attiva inventario UniFi'}
+                            </DialogTitle>
+                            <DialogDescription>
+                                {connection.name}
+                            </DialogDescription>
+                        </DialogHeader>
+                    )}
+                    <div
+                        // Hidden, not unmounted: the search and the page of the tables stay as they were.
+                        hidden={!!selection}
+                        className="flex min-h-0 flex-col gap-6 overflow-y-auto"
+                    >
                         {sites.map((site, index) => (
                             <section
                                 key={site.id}
@@ -133,6 +155,7 @@ export function UnifiInventoryPreview({
                                 </header>
                                 <DataTable
                                     name="unifi-inventory"
+                                    icon={UnifiMark}
                                     variant="list"
                                     searchLabel="Cerca apparati UniFi"
                                     rows={site.inventory?.devices ?? []}
@@ -301,7 +324,7 @@ export function UnifiInventoryPreview({
                             </Alert>
                         ) : null}
                     </div>
-                    <DialogFooter>
+                    <DialogFooter hidden={!!selection}>
                         <Button
                             variant="outline"
                             onClick={() => setOpen(false)}
@@ -343,18 +366,11 @@ export function UnifiInventoryPreview({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            {selection ? (
-                <ResolveDevice
-                    key={selection.device.id}
-                    connection={connection}
-                    {...selection}
-                    onClose={() => setSelection(null)}
-                />
-            ) : null}
         </>
     );
 }
 
+/** Step of the inventory dialog: what to do with one observed device. */
 function ResolveDevice({
     connection,
     site,
@@ -393,128 +409,129 @@ function ResolveDevice({
         );
     }
     return (
-        <Dialog
-            open
-            onOpenChange={(open) => {
-                if (!open && !form.processing) onClose();
-            }}
-        >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>
-                        {device.observed.name ?? device.external_id}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {[site.site?.company.name, site.site?.name]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </DialogDescription>
-                </DialogHeader>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                    <dt className="text-muted-foreground">Modello</dt>
-                    <dd>{device.observed.model ?? '—'}</dd>
-                    <dt className="text-muted-foreground">MAC</dt>
-                    <dd>{device.observed.mac_address ?? '—'}</dd>
-                </dl>
-                {device.problem ? (
-                    <Alert>
-                        <AlertDescription>{device.problem}</AlertDescription>
-                    </Alert>
-                ) : null}
+        <>
+            <DialogHeader>
+                <DialogTitle>
+                    {device.observed.name ?? device.external_id}
+                </DialogTitle>
+                <DialogDescription>
+                    {[site.site?.company.name, site.site?.name]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </DialogDescription>
+            </DialogHeader>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">Modello</dt>
+                <dd>{device.observed.model ?? '—'}</dd>
+                <dt className="text-muted-foreground">MAC</dt>
+                <dd>{device.observed.mac_address ?? '—'}</dd>
+            </dl>
+            {device.problem ? (
+                <Alert>
+                    <AlertDescription>{device.problem}</AlertDescription>
+                </Alert>
+            ) : null}
+            {candidates.length ? (
+                <Field className="max-w-lg">
+                    <FieldLabel htmlFor={`unifi-candidate-${device.id}`}>
+                        Dispositivo NetVibe
+                    </FieldLabel>
+                    <Select
+                        value={form.data.device_id}
+                        onValueChange={(value) => {
+                            form.setData('device_id', value);
+                            form.setData('confirmed_relink', false);
+                        }}
+                    >
+                        <SelectTrigger id={`unifi-candidate-${device.id}`}>
+                            <SelectValue placeholder="Seleziona il dispositivo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                {candidates.map((candidate) => (
+                                    <SelectItem
+                                        key={candidate.id}
+                                        value={String(candidate.id)}
+                                    >
+                                        {candidate.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                </Field>
+            ) : null}
+            {candidate?.requires_relink ? (
+                <Alert>
+                    <AlertDescription className="flex flex-col gap-3">
+                        <p>
+                            Il collegamento UniFi attuale (
+                            {candidate.linked_source}) verrà sostituito.
+                        </p>
+                        <Field orientation="horizontal">
+                            <Checkbox
+                                id={`unifi-relink-${device.id}`}
+                                checked={form.data.confirmed_relink}
+                                onCheckedChange={(checked) =>
+                                    form.setData(
+                                        'confirmed_relink',
+                                        checked === true,
+                                    )
+                                }
+                            />
+                            <FieldLabel
+                                htmlFor={`unifi-relink-${device.id}`}
+                            >
+                                Confermo il ricollegamento
+                            </FieldLabel>
+                        </Field>
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+            {form.hasErrors ? (
+                <Alert variant="destructive">
+                    <AlertDescription>
+                        {Object.values(form.errors).join(' ')}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+            <DialogFooter className="flex-wrap">
+                <Button
+                    variant="ghost"
+                    className="sm:mr-auto"
+                    disabled={form.processing}
+                    onClick={() => submit('ignore')}
+                >
+                    Ignora
+                </Button>
+                <Button
+                    variant="outline"
+                    disabled={form.processing}
+                    onClick={onClose}
+                >
+                    Annulla
+                </Button>
+                <Button
+                    variant="outline"
+                    disabled={form.processing}
+                    onClick={() => submit('create')}
+                >
+                    Crea nuovo
+                </Button>
                 {candidates.length ? (
-                    <Field>
-                        <FieldLabel htmlFor={`unifi-candidate-${device.id}`}>
-                            Dispositivo NetVibe
-                        </FieldLabel>
-                        <Select
-                            value={form.data.device_id}
-                            onValueChange={(value) => {
-                                form.setData('device_id', value);
-                                form.setData('confirmed_relink', false);
-                            }}
-                        >
-                            <SelectTrigger id={`unifi-candidate-${device.id}`}>
-                                <SelectValue placeholder="Seleziona il dispositivo" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    {candidates.map((candidate) => (
-                                        <SelectItem
-                                            key={candidate.id}
-                                            value={String(candidate.id)}
-                                        >
-                                            {candidate.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                ) : null}
-                {candidate?.requires_relink ? (
-                    <Alert>
-                        <AlertDescription className="flex flex-col gap-3">
-                            <p>
-                                Il collegamento UniFi attuale (
-                                {candidate.linked_source}) verrà sostituito.
-                            </p>
-                            <Field orientation="horizontal">
-                                <Checkbox
-                                    id={`unifi-relink-${device.id}`}
-                                    checked={form.data.confirmed_relink}
-                                    onCheckedChange={(checked) =>
-                                        form.setData(
-                                            'confirmed_relink',
-                                            checked === true,
-                                        )
-                                    }
-                                />
-                                <FieldLabel
-                                    htmlFor={`unifi-relink-${device.id}`}
-                                >
-                                    Confermo il ricollegamento
-                                </FieldLabel>
-                            </Field>
-                        </AlertDescription>
-                    </Alert>
-                ) : null}
-                {form.hasErrors ? (
-                    <Alert variant="destructive">
-                        <AlertDescription>
-                            {Object.values(form.errors).join(' ')}
-                        </AlertDescription>
-                    </Alert>
-                ) : null}
-                <DialogFooter className="flex-wrap">
                     <Button
-                        variant="ghost"
-                        disabled={form.processing}
-                        onClick={() => submit('ignore')}
+                        disabled={
+                            form.processing ||
+                            !form.data.device_id ||
+                            (candidate?.requires_relink &&
+                                !form.data.confirmed_relink)
+                        }
+                        onClick={() => submit('link')}
                     >
-                        Ignora
+                        {form.processing ? <Spinner /> : null}Collega
                     </Button>
-                    <Button
-                        variant="outline"
-                        disabled={form.processing}
-                        onClick={() => submit('create')}
-                    >
-                        Crea nuovo
-                    </Button>
-                    {candidates.length ? (
-                        <Button
-                            disabled={
-                                form.processing ||
-                                !form.data.device_id ||
-                                (candidate?.requires_relink &&
-                                    !form.data.confirmed_relink)
-                            }
-                            onClick={() => submit('link')}
-                        >
-                            {form.processing ? <Spinner /> : null}Collega
-                        </Button>
-                    ) : null}
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                ) : null}
+            </DialogFooter>
+        </>
     );
 }

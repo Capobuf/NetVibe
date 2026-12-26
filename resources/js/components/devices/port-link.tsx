@@ -555,7 +555,7 @@ export function PortLinkDialog({
                                         onError={setImageError}
                                     />
                                 )}
-                                <DialogFooter className="border-t pt-4">
+                                <DialogFooter className="border-t pt-4 before:hidden">
                                     <Button
                                         type="button"
                                         variant="outline"

@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,7 +19,14 @@ import { store } from '@/routes/administration/users';
 import { store as companyStore } from '@/routes/companies/settings/users';
 import type { Company } from '@/types/company';
 
-export default function InviteUser({ company }: { company: Company | null }) {
+export default function InviteUser({
+    company,
+    trigger,
+}: {
+    company: Company | null;
+    /** Replaces the header button as the opener, for the empty state. */
+    trigger?: ReactNode;
+}) {
     const [open, setOpen] = useState(false);
     const id = useId();
     const title = company ? 'Invita utente' : 'Invita Superadmin';
@@ -27,10 +34,12 @@ export default function InviteUser({ company }: { company: Company | null }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button>
-                    <UserPlus data-icon="inline-start" />
-                    {title}
-                </Button>
+                {trigger ?? (
+                    <Button>
+                        <UserPlus data-icon="inline-start" />
+                        {title}
+                    </Button>
+                )}
             </DialogTrigger>
             <DialogContent aria-describedby={undefined}>
                 <DialogHeader>

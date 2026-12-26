@@ -19,6 +19,7 @@ export function ZoomControls({
             <IconButton
                 label="Riduci zoom"
                 variant="ghost"
+                className="size-8"
                 onClick={() => onZoom(1 / step)}
             >
                 <Minus />
@@ -29,11 +30,17 @@ export function ZoomControls({
             <IconButton
                 label="Aumenta zoom"
                 variant="ghost"
+                className="size-8"
                 onClick={() => onZoom(step)}
             >
                 <Plus />
             </IconButton>
-            <IconButton label={fitLabel} variant="ghost" onClick={onFit}>
+            <IconButton
+                label={fitLabel}
+                variant="ghost"
+                className="size-8"
+                onClick={onFit}
+            >
                 <Maximize />
             </IconButton>
         </>

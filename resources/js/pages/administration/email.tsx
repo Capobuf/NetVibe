@@ -3,9 +3,13 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { Mail, Send } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+    IntegrationStatus,
+    StatusDetails,
+} from '@/components/integration-header';
 import { ListPageHeader } from '@/components/list-page-header';
 import PasswordInput from '@/components/password-input';
-import { Badge } from '@/components/ui/badge';
+import { SettingsColumn } from '@/components/settings-column';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -109,411 +113,429 @@ export default function Email({
     return (
         <>
             <Head title="Email · Amministrazione" />
-            <div className="flex max-w-3xl flex-col gap-6 p-4 md:p-6">
+            <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
                 <ListPageHeader
                     title="Email"
                     icon={Mail}
                     extra={
-                        <Badge variant="secondary">
-                            {settings
-                                ? 'SMTP configurato'
-                                : 'Configurazione di sistema'}
-                        </Badge>
+                        settings ? (
+                            <IntegrationStatus
+                                state="active"
+                                details={
+                                    <StatusDetails
+                                        items={[
+                                            [
+                                                'Server',
+                                                `${settings.host}:${settings.port}`,
+                                            ],
+                                            ['Mittente', settings.from_address],
+                                        ]}
+                                    />
+                                }
+                            />
+                        ) : (
+                            <IntegrationStatus
+                                state="unconfigured"
+                                details="In uso la configurazione di sistema"
+                            />
+                        )
                     }
                 />
-                <form
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        form.submit(update(), {
-                            preserveScroll: true,
-                            onSuccess: (page) => {
-                                const saved = formData(
-                                    page.props.settings as Settings,
-                                );
-                                form.setData(saved);
-                                form.setDefaults(saved);
-                            },
-                        });
-                    }}
-                >
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>
-                                <h3>Server SMTP</h3>
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <FieldSet disabled={busy}>
-                                <FieldGroup>
-                                    <Field data-invalid={!!form.errors.host}>
-                                        <FieldLabel htmlFor="host">
-                                            Host *
-                                        </FieldLabel>
-                                        <Input
-                                            id="host"
-                                            name="host"
-                                            value={form.data.host}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'host',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            required
-                                            maxLength={253}
-                                            autoComplete="off"
-                                            placeholder="smtp.example.com"
-                                            aria-invalid={!!form.errors.host}
-                                            aria-describedby={
-                                                form.errors.host
-                                                    ? 'host-error'
-                                                    : undefined
-                                            }
-                                        />
-                                        <FieldError id="host-error">
-                                            {form.errors.host}
-                                        </FieldError>
-                                    </Field>
-                                    <FieldGroup className="grid gap-5 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                                        <Field
-                                            data-invalid={!!form.errors.port}
-                                        >
-                                            <FieldLabel htmlFor="port">
-                                                Porta *
+                <SettingsColumn>
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            form.submit(update(), {
+                                preserveScroll: true,
+                                onSuccess: (page) => {
+                                    const saved = formData(
+                                        page.props.settings as Settings,
+                                    );
+                                    form.setData(saved);
+                                    form.setDefaults(saved);
+                                },
+                            });
+                        }}
+                    >
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <h3>Server SMTP</h3>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <FieldSet disabled={busy}>
+                                    <FieldGroup>
+                                        <Field data-invalid={!!form.errors.host}>
+                                            <FieldLabel htmlFor="host">
+                                                Host *
                                             </FieldLabel>
                                             <Input
-                                                id="port"
-                                                name="port"
-                                                inputMode="numeric"
-                                                required
-                                                value={form.data.port}
+                                                id="host"
+                                                name="host"
+                                                value={form.data.host}
                                                 onChange={(event) =>
                                                     form.setData(
-                                                        'port',
+                                                        'host',
                                                         event.target.value,
                                                     )
                                                 }
-                                                aria-invalid={
-                                                    !!form.errors.port
-                                                }
+                                                required
+                                                maxLength={253}
+                                                autoComplete="off"
+                                                placeholder="smtp.example.com"
+                                                aria-invalid={!!form.errors.host}
                                                 aria-describedby={
-                                                    form.errors.port
-                                                        ? 'port-error'
+                                                    form.errors.host
+                                                        ? 'host-error'
                                                         : undefined
                                                 }
                                             />
-                                            <FieldError id="port-error">
-                                                {form.errors.port}
+                                            <FieldError id="host-error">
+                                                {form.errors.host}
                                             </FieldError>
                                         </Field>
-                                        <Field
-                                            data-invalid={
-                                                !!form.errors.security
-                                            }
-                                        >
-                                            <FieldLabel htmlFor="security">
-                                                Sicurezza
-                                            </FieldLabel>
-                                            <Select
-                                                value={form.data.security}
-                                                onValueChange={(value) =>
-                                                    form.setData(
-                                                        'security',
-                                                        value as Settings['security'],
-                                                    )
-                                                }
-                                                disabled={busy}
-                                            >
-                                                <SelectTrigger
-                                                    id="security"
-                                                    className="w-full"
-                                                    aria-invalid={
-                                                        !!form.errors.security
-                                                    }
-                                                    aria-describedby={
-                                                        form.errors.security
-                                                            ? 'security-error'
-                                                            : undefined
-                                                    }
-                                                >
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        <SelectItem value="none">
-                                                            Nessuna cifratura
-                                                        </SelectItem>
-                                                        <SelectItem value="starttls">
-                                                            STARTTLS
-                                                        </SelectItem>
-                                                        <SelectItem value="tls">
-                                                            SSL/TLS
-                                                        </SelectItem>
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
-                                            <FieldError id="security-error">
-                                                {form.errors.security}
-                                            </FieldError>
-                                        </Field>
-                                    </FieldGroup>
-                                    <Separator />
-                                    <FieldSet>
-                                        <FieldLegend>
-                                            Autenticazione
-                                        </FieldLegend>
-                                        <FieldGroup>
+                                        <FieldGroup className="grid gap-5 sm:grid-cols-[8rem_minmax(0,1fr)]">
                                             <Field
-                                                data-invalid={
-                                                    !!form.errors.username
-                                                }
+                                                data-invalid={!!form.errors.port}
                                             >
-                                                <FieldLabel htmlFor="username">
-                                                    Nome utente
+                                                <FieldLabel htmlFor="port">
+                                                    Porta *
                                                 </FieldLabel>
                                                 <Input
-                                                    id="username"
-                                                    name="username"
-                                                    value={form.data.username}
+                                                    id="port"
+                                                    name="port"
+                                                    inputMode="numeric"
+                                                    required
+                                                    value={form.data.port}
                                                     onChange={(event) =>
                                                         form.setData(
-                                                            'username',
+                                                            'port',
                                                             event.target.value,
                                                         )
                                                     }
-                                                    maxLength={255}
-                                                    autoComplete="off"
                                                     aria-invalid={
+                                                        !!form.errors.port
+                                                    }
+                                                    aria-describedby={
+                                                        form.errors.port
+                                                            ? 'port-error'
+                                                            : undefined
+                                                    }
+                                                />
+                                                <FieldError id="port-error">
+                                                    {form.errors.port}
+                                                </FieldError>
+                                            </Field>
+                                            <Field
+                                                data-invalid={
+                                                    !!form.errors.security
+                                                }
+                                            >
+                                                <FieldLabel htmlFor="security">
+                                                    Sicurezza
+                                                </FieldLabel>
+                                                <Select
+                                                    value={form.data.security}
+                                                    onValueChange={(value) =>
+                                                        form.setData(
+                                                            'security',
+                                                            value as Settings['security'],
+                                                        )
+                                                    }
+                                                    disabled={busy}
+                                                >
+                                                    <SelectTrigger
+                                                        id="security"
+                                                        className="w-full"
+                                                        aria-invalid={
+                                                            !!form.errors.security
+                                                        }
+                                                        aria-describedby={
+                                                            form.errors.security
+                                                                ? 'security-error'
+                                                                : undefined
+                                                        }
+                                                    >
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectGroup>
+                                                            <SelectItem value="none">
+                                                                Nessuna cifratura
+                                                            </SelectItem>
+                                                            <SelectItem value="starttls">
+                                                                STARTTLS
+                                                            </SelectItem>
+                                                            <SelectItem value="tls">
+                                                                SSL/TLS
+                                                            </SelectItem>
+                                                        </SelectGroup>
+                                                    </SelectContent>
+                                                </Select>
+                                                <FieldError id="security-error">
+                                                    {form.errors.security}
+                                                </FieldError>
+                                            </Field>
+                                        </FieldGroup>
+                                        <Separator />
+                                        <FieldSet>
+                                            <FieldLegend>
+                                                Autenticazione
+                                            </FieldLegend>
+                                            <FieldGroup>
+                                                <Field
+                                                    data-invalid={
                                                         !!form.errors.username
                                                     }
-                                                    aria-describedby={
-                                                        form.errors.username
-                                                            ? 'username-error'
-                                                            : undefined
-                                                    }
-                                                />
-                                                <FieldError id="username-error">
-                                                    {form.errors.username}
-                                                </FieldError>
-                                            </Field>
-                                            <Field
-                                                data-invalid={
-                                                    !!form.errors.password
-                                                }
-                                            >
-                                                <FieldLabel htmlFor="password">
-                                                    {hasPassword
-                                                        ? 'Nuova password'
-                                                        : 'Password'}
-                                                </FieldLabel>
-                                                <PasswordInput
-                                                    id="password"
-                                                    name="password"
-                                                    value={form.data.password}
-                                                    onChange={(event) =>
-                                                        form.setData(
-                                                            'password',
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    maxLength={4096}
-                                                    autoComplete="new-password"
-                                                    aria-invalid={
+                                                >
+                                                    <FieldLabel htmlFor="username">
+                                                        Nome utente
+                                                    </FieldLabel>
+                                                    <Input
+                                                        id="username"
+                                                        name="username"
+                                                        value={form.data.username}
+                                                        onChange={(event) =>
+                                                            form.setData(
+                                                                'username',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        maxLength={255}
+                                                        autoComplete="off"
+                                                        aria-invalid={
+                                                            !!form.errors.username
+                                                        }
+                                                        aria-describedby={
+                                                            form.errors.username
+                                                                ? 'username-error'
+                                                                : undefined
+                                                        }
+                                                    />
+                                                    <FieldError id="username-error">
+                                                        {form.errors.username}
+                                                    </FieldError>
+                                                </Field>
+                                                <Field
+                                                    data-invalid={
                                                         !!form.errors.password
                                                     }
-                                                    aria-describedby="password-hint password-error"
-                                                    disabled={busy}
-                                                />
-                                                {hasPassword ? (
-                                                    <FieldDescription id="password-hint">
-                                                        Password salvata. Lascia
-                                                        vuoto per conservarla.
-                                                    </FieldDescription>
-                                                ) : null}
-                                                <FieldError id="password-error">
-                                                    {form.errors.password}
-                                                </FieldError>
-                                            </Field>
-                                        </FieldGroup>
-                                    </FieldSet>
-                                    <Separator />
-                                    <FieldSet>
-                                        <FieldLegend>Mittente</FieldLegend>
-                                        <FieldGroup className="grid gap-5 sm:grid-cols-2">
-                                            <Field
-                                                data-invalid={
-                                                    !!form.errors.from_name
-                                                }
-                                            >
-                                                <FieldLabel htmlFor="from_name">
-                                                    Nome *
-                                                </FieldLabel>
-                                                <Input
-                                                    id="from_name"
-                                                    name="from_name"
-                                                    value={form.data.from_name}
-                                                    onChange={(event) =>
-                                                        form.setData(
-                                                            'from_name',
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    required
-                                                    maxLength={255}
-                                                    autoComplete="off"
-                                                    aria-invalid={
+                                                >
+                                                    <FieldLabel htmlFor="password">
+                                                        {hasPassword
+                                                            ? 'Nuova password'
+                                                            : 'Password'}
+                                                    </FieldLabel>
+                                                    <PasswordInput
+                                                        id="password"
+                                                        name="password"
+                                                        value={form.data.password}
+                                                        onChange={(event) =>
+                                                            form.setData(
+                                                                'password',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        maxLength={4096}
+                                                        autoComplete="new-password"
+                                                        aria-invalid={
+                                                            !!form.errors.password
+                                                        }
+                                                        aria-describedby="password-hint password-error"
+                                                        disabled={busy}
+                                                    />
+                                                    {hasPassword ? (
+                                                        <FieldDescription id="password-hint">
+                                                            Password salvata. Lascia
+                                                            vuoto per conservarla.
+                                                        </FieldDescription>
+                                                    ) : null}
+                                                    <FieldError id="password-error">
+                                                        {form.errors.password}
+                                                    </FieldError>
+                                                </Field>
+                                            </FieldGroup>
+                                        </FieldSet>
+                                        <Separator />
+                                        <FieldSet>
+                                            <FieldLegend>Mittente</FieldLegend>
+                                            <FieldGroup className="grid gap-5 sm:grid-cols-2">
+                                                <Field
+                                                    data-invalid={
                                                         !!form.errors.from_name
                                                     }
-                                                    aria-describedby={
-                                                        form.errors.from_name
-                                                            ? 'from-name-error'
-                                                            : undefined
+                                                >
+                                                    <FieldLabel htmlFor="from_name">
+                                                        Nome *
+                                                    </FieldLabel>
+                                                    <Input
+                                                        id="from_name"
+                                                        name="from_name"
+                                                        value={form.data.from_name}
+                                                        onChange={(event) =>
+                                                            form.setData(
+                                                                'from_name',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        required
+                                                        maxLength={255}
+                                                        autoComplete="off"
+                                                        aria-invalid={
+                                                            !!form.errors.from_name
+                                                        }
+                                                        aria-describedby={
+                                                            form.errors.from_name
+                                                                ? 'from-name-error'
+                                                                : undefined
+                                                        }
+                                                    />
+                                                    <FieldError id="from-name-error">
+                                                        {form.errors.from_name}
+                                                    </FieldError>
+                                                </Field>
+                                                <Field
+                                                    data-invalid={
+                                                        !!form.errors.from_address
                                                     }
-                                                />
-                                                <FieldError id="from-name-error">
-                                                    {form.errors.from_name}
-                                                </FieldError>
-                                            </Field>
-                                            <Field
-                                                data-invalid={
-                                                    !!form.errors.from_address
-                                                }
-                                            >
-                                                <FieldLabel htmlFor="from_address">
-                                                    Indirizzo email *
-                                                </FieldLabel>
-                                                <Input
-                                                    id="from_address"
-                                                    name="from_address"
-                                                    type="email"
-                                                    value={
-                                                        form.data.from_address
-                                                    }
-                                                    onChange={(event) =>
-                                                        form.setData(
-                                                            'from_address',
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    required
-                                                    maxLength={255}
-                                                    autoComplete="off"
-                                                    aria-invalid={
-                                                        !!form.errors
-                                                            .from_address
-                                                    }
-                                                    aria-describedby={
-                                                        form.errors.from_address
-                                                            ? 'from-address-error'
-                                                            : undefined
-                                                    }
-                                                />
-                                                <FieldError id="from-address-error">
-                                                    {form.errors.from_address}
-                                                </FieldError>
-                                            </Field>
-                                        </FieldGroup>
-                                    </FieldSet>
-                                </FieldGroup>
-                            </FieldSet>
-                        </CardContent>
-                        <CardFooter className="flex-wrap justify-between gap-3">
-                            <SaveButton
-                                processing={form.processing}
-                                saved={settings !== null && !form.isDirty}
-                                disabled={busy}
-                            />
-                            {testBlocked ? (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        {/* Disabled buttons emit no pointer events; the span keeps the tooltip reachable. */}
-                                        <span tabIndex={0}>{testButton}</span>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        {testBlocked}
-                                    </TooltipContent>
-                                </Tooltip>
-                            ) : (
-                                <Dialog
-                                    open={testing}
-                                    onOpenChange={setTesting}
-                                >
-                                    <DialogTrigger asChild>
-                                        {testButton}
-                                    </DialogTrigger>
-                                    <DialogContent
-                                        aria-describedby={undefined}
-                                        onCloseAutoFocus={() => {
-                                            if (!sendOnClose.current) return;
-                                            sendOnClose.current = false;
-                                            testForm.submit(sendTest(), {
-                                                preserveScroll: true,
-                                                onError: (errors) =>
-                                                    toast.error(
-                                                        Object.values(
-                                                            errors,
-                                                        )[0],
-                                                    ),
-                                            });
-                                        }}
+                                                >
+                                                    <FieldLabel htmlFor="from_address">
+                                                        Indirizzo email *
+                                                    </FieldLabel>
+                                                    <Input
+                                                        id="from_address"
+                                                        name="from_address"
+                                                        type="email"
+                                                        value={
+                                                            form.data.from_address
+                                                        }
+                                                        onChange={(event) =>
+                                                            form.setData(
+                                                                'from_address',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        required
+                                                        maxLength={255}
+                                                        autoComplete="off"
+                                                        aria-invalid={
+                                                            !!form.errors
+                                                                .from_address
+                                                        }
+                                                        aria-describedby={
+                                                            form.errors.from_address
+                                                                ? 'from-address-error'
+                                                                : undefined
+                                                        }
+                                                    />
+                                                    <FieldError id="from-address-error">
+                                                        {form.errors.from_address}
+                                                    </FieldError>
+                                                </Field>
+                                            </FieldGroup>
+                                        </FieldSet>
+                                    </FieldGroup>
+                                </FieldSet>
+                            </CardContent>
+                            <CardFooter className="flex-wrap justify-between gap-3">
+                                <SaveButton
+                                    processing={form.processing}
+                                    saved={settings !== null && !form.isDirty}
+                                    disabled={busy}
+                                />
+                                {testBlocked ? (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            {/* Disabled buttons emit no pointer events; the span keeps the tooltip reachable. */}
+                                            <span tabIndex={0}>{testButton}</span>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            {testBlocked}
+                                        </TooltipContent>
+                                    </Tooltip>
+                                ) : (
+                                    <Dialog
+                                        open={testing}
+                                        onOpenChange={setTesting}
                                     >
-                                        <DialogHeader>
-                                            <DialogTitle>
-                                                Invia prova
-                                            </DialogTitle>
-                                        </DialogHeader>
-                                        <form
-                                            className="flex flex-col gap-5"
-                                            onSubmit={(event) => {
-                                                event.preventDefault();
-                                                // The dialog is portaled, but React still bubbles submit to the SMTP form.
-                                                event.stopPropagation();
-                                                sendOnClose.current = true;
-                                                setTesting(false);
+                                        <DialogTrigger asChild>
+                                            {testButton}
+                                        </DialogTrigger>
+                                        <DialogContent
+                                            aria-describedby={undefined}
+                                            onCloseAutoFocus={() => {
+                                                if (!sendOnClose.current) return;
+                                                sendOnClose.current = false;
+                                                testForm.submit(sendTest(), {
+                                                    preserveScroll: true,
+                                                    onError: (errors) =>
+                                                        toast.error(
+                                                            Object.values(
+                                                                errors,
+                                                            )[0],
+                                                        ),
+                                                });
                                             }}
                                         >
-                                            <Field>
-                                                <FieldLabel htmlFor="recipient">
-                                                    Destinatario *
-                                                </FieldLabel>
-                                                <Input
-                                                    id="recipient"
-                                                    name="recipient"
-                                                    type="email"
-                                                    value={
-                                                        testForm.data.recipient
-                                                    }
-                                                    onChange={(event) =>
-                                                        testForm.setData(
-                                                            'recipient',
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    required
-                                                    maxLength={255}
-                                                />
-                                            </Field>
-                                            <DialogFooter>
-                                                <DialogClose asChild>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                    >
-                                                        Annulla
+                                            <DialogHeader>
+                                                <DialogTitle>
+                                                    Invia prova
+                                                </DialogTitle>
+                                            </DialogHeader>
+                                            <form
+                                                className="flex flex-col gap-5"
+                                                onSubmit={(event) => {
+                                                    event.preventDefault();
+                                                    // The dialog is portaled, but React still bubbles submit to the SMTP form.
+                                                    event.stopPropagation();
+                                                    sendOnClose.current = true;
+                                                    setTesting(false);
+                                                }}
+                                            >
+                                                <Field>
+                                                    <FieldLabel htmlFor="recipient">
+                                                        Destinatario *
+                                                    </FieldLabel>
+                                                    <Input
+                                                        id="recipient"
+                                                        name="recipient"
+                                                        type="email"
+                                                        value={
+                                                            testForm.data.recipient
+                                                        }
+                                                        onChange={(event) =>
+                                                            testForm.setData(
+                                                                'recipient',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        required
+                                                        maxLength={255}
+                                                    />
+                                                </Field>
+                                                <DialogFooter>
+                                                    <DialogClose asChild>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                        >
+                                                            Annulla
+                                                        </Button>
+                                                    </DialogClose>
+                                                    <Button type="submit">
+                                                        <Send data-icon="inline-start" />
+                                                        Invia
                                                     </Button>
-                                                </DialogClose>
-                                                <Button type="submit">
-                                                    <Send data-icon="inline-start" />
-                                                    Invia
-                                                </Button>
-                                            </DialogFooter>
-                                        </form>
-                                    </DialogContent>
-                                </Dialog>
-                            )}
-                        </CardFooter>
-                    </Card>
-                </form>
+                                                </DialogFooter>
+                                            </form>
+                                        </DialogContent>
+                                    </Dialog>
+                                )}
+                            </CardFooter>
+                        </Card>
+                    </form>
+                </SettingsColumn>
             </div>
         </>
     );

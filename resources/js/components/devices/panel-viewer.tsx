@@ -180,7 +180,7 @@ export function PanelViewer({
                         aria-label="Faccia del dispositivo"
                     >
                         <ToggleGroupItem value="front">
-                            Frontale
+                            Fronte
                         </ToggleGroupItem>
                         <ToggleGroupItem value="rear">Retro</ToggleGroupItem>
                     </ToggleGroup>

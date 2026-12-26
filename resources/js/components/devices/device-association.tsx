@@ -15,6 +15,7 @@ import {
     PopoverTitle,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { errorMessage } from '@/lib/http';
 import { show as deviceShow } from '@/routes/companies/sites/devices';
 import { show as interfaceShow } from '@/routes/companies/sites/devices/interfaces';
 import { interfaceName, type DeviceInterface } from '@/types/device';
@@ -69,8 +70,14 @@ export function DeviceAssociation({
                 const data: Details = await response.json();
                 if (!controller.signal.aborted) setDetails(data);
             })
-            .catch((error) => {
-                if (!controller.signal.aborted) setError(error.message);
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted)
+                    setError(
+                        errorMessage(
+                            error,
+                            'Impossibile caricare la porta. Controlla la connessione, poi chiudi e riprova.',
+                        ),
+                    );
             });
         return () => controller.abort();
     }, [open, company, site, deviceId, interfaceId]);

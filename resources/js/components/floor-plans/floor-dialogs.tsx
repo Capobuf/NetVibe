@@ -23,13 +23,12 @@ import {
 import {
     Field,
     FieldGroup,
-    FieldLabel,
     FieldTitle,
 } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { openPdf, renderPdfPage } from '@/lib/floor-plan-pdf';
-import { cn } from '@/lib/utils';
+import { cn, counted } from '@/lib/utils';
 import { destroy, plans, store, update } from '@/routes/companies/sites/floors';
 import type { Floor, FloorListItem } from '@/types/floor';
 
@@ -141,7 +140,6 @@ export function FloorPlansDialog({
     const pdf = useRef<PDFDocumentProxy | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
     // Keep the floor popups inside the dialog's focus and pointer boundary.
-    const popupContainer = useRef<HTMLDivElement>(null);
     const [fileName, setFileName] = useState('');
     const [pages, setPages] = useState<Page[]>([]);
     const [reading, setReading] = useState('');
@@ -327,7 +325,7 @@ export function FloorPlansDialog({
                 if (!processing) onOpenChange(next);
             }}
         >
-            <DialogContent ref={popupContainer} aria-describedby={undefined}>
+            <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                     <DialogTitle>
                         {floor?.image
@@ -443,7 +441,6 @@ export function FloorPlansDialog({
                                                 codes={floors.map(
                                                     (item) => item.code,
                                                 )}
-                                                container={popupContainer}
                                                 value={page.floor}
                                                 onChange={(code) =>
                                                     assign(page.number, code)
@@ -538,7 +535,7 @@ export function FloorDeleteDialog({
                     )}
                 >
                     {floor.image
-                        ? `Verranno eliminati il piano, la planimetria e ${floor.items.length} posizioni.`
+                        ? `Verranno eliminati il piano, la planimetria e ${counted(floor.items.length, 'posizione', 'posizioni')}.`
                         : 'Verrà eliminato il piano.'}{' '}
                     Dispositivi e rack resteranno documentati.
                 </DeletionConfirmation>

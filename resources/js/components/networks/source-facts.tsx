@@ -20,7 +20,7 @@ type FactValue = {
 export type Facts = Map<string, Map<string, FactValue>>;
 
 const toneDots: Record<FactTone, string> = {
-    online: 'bg-emerald-500',
+    online: 'bg-success',
     offline: 'bg-destructive',
     idle: 'bg-muted-foreground',
 };
@@ -91,7 +91,7 @@ export function FactSheet({
                                 className={cn(
                                     'ml-auto shrink-0 text-xs',
                                     stale
-                                        ? 'text-amber-600 dark:text-amber-400'
+                                        ? 'text-warning-foreground'
                                         : 'text-muted-foreground',
                                 )}
                             >

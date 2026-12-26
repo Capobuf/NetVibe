@@ -69,7 +69,7 @@ export default function CompanySettingsLayout({
             >
                 <TabsList
                     aria-label="Impostazioni azienda"
-                    className="mx-4 md:mx-6"
+                    className="mx-4 max-w-[calc(100%-2rem)] md:mx-6"
                 >
                     <TabsTrigger value="sites">
                         <MapPin />

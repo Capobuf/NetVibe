@@ -37,6 +37,7 @@ import {
     type LabelTemplate,
     type LabelWidth,
 } from '@/lib/cable-labels';
+import { errorMessage } from '@/lib/http';
 import { cableTypes } from '@/lib/rack-cabling';
 import { index, show } from '@/routes/companies/sites/racks';
 
@@ -120,9 +121,10 @@ export default function CableLabels({ cable, ends, templates }: Props) {
                             } catch (error) {
                                 tab?.close();
                                 setError(
-                                    error instanceof Error
-                                        ? error.message
-                                        : 'Generazione PDF non riuscita. Riprova.',
+                                    errorMessage(
+                                        error,
+                                        'Generazione del PDF non riuscita. Riprova.',
+                                    ),
                                 );
                             } finally {
                                 setBusy(false);

@@ -9,10 +9,8 @@ import {
     Maximize,
     RotateCw,
     Scan,
-    Trash2,
     Ungroup,
     Unlock,
-    X,
     AlignHorizontalDistributeCenter,
     AlignVerticalDistributeCenter,
     AlignStartVertical,
@@ -23,6 +21,7 @@ import {
     AlignEndHorizontal,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { DeleteButton } from '@/components/delete-button';
 import { IconButton } from '@/components/icon-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -78,11 +77,9 @@ export const alignmentActions = [
 export function EditorInspector({
     editor: e,
     onImage,
-    onClose,
 }: {
     editor: Editor;
     onImage: () => void;
-    onClose: () => void;
 }) {
     const [gap, setGap] = useState(16);
     const single = e.selected.length === 1 ? e.selected[0] : null;
@@ -117,7 +114,7 @@ export function EditorInspector({
             : undefined;
     return (
         <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+            <div className="flex min-h-14 items-center justify-between gap-2 border-b px-4 py-2">
                 <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
                     {title}
                 </h2>
@@ -125,13 +122,6 @@ export function EditorInspector({
                     e.selection.kind === 'image') && (
                     <LayerOrderMenu editor={e} />
                 )}
-                <IconButton
-                    label="Chiudi proprietà"
-                    variant="ghost"
-                    onClick={onClose}
-                >
-                    <X />
-                </IconButton>
             </div>
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
                 {e.selection.kind === 'ports' && e.selected.length ? (
@@ -426,14 +416,16 @@ export function EditorInspector({
                                     Ruota
                                 </Button>
                             </div>
-                            <Button variant="destructive" onClick={e.remove}>
-                                <Trash2 />
+                            <DeleteButton
+                                className="sm:mr-0"
+                                onClick={e.remove}
+                            >
                                 {e.group
                                     ? 'Elimina gruppo'
                                     : single
                                       ? 'Elimina porta'
                                       : 'Elimina selezione'}
-                            </Button>
+                            </DeleteButton>
                         </div>
                     </>
                 ) : e.selection.kind === 'image' && image ? (
@@ -530,10 +522,9 @@ export function EditorInspector({
                             <ImagePlus />
                             Sostituisci immagine
                         </Button>
-                        <Button variant="destructive" onClick={e.remove}>
-                            <Trash2 />
+                        <DeleteButton className="sm:mr-0" onClick={e.remove}>
                             Rimuovi immagine
-                        </Button>
+                        </DeleteButton>
                     </>
                 ) : (
                     <>
@@ -600,7 +591,7 @@ export function EditorInspector({
                         </FieldGroup>
                         <Separator />
                         <h3 className="text-sm font-medium">
-                            {e.face === 'front' ? 'Frontale' : 'Retro'}
+                            {e.face === 'front' ? 'Fronte' : 'Retro'}
                         </h3>
                         <div className="flex flex-col gap-2">
                             <Button

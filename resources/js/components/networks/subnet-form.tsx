@@ -1,9 +1,10 @@
+import { DeleteButton } from '@/components/delete-button';
 import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
-import { Pencil, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Pencil } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
@@ -34,7 +35,7 @@ import {
     store,
     update,
 } from '@/routes/companies/sites/subnets';
-import type { Subnet, Vlan } from '@/types/network';
+import { vlanLabel, type Subnet, type Vlan } from '@/types/network';
 
 export default function SubnetForm({
     companyId,
@@ -43,6 +44,7 @@ export default function SubnetForm({
     vlans,
     subnet,
     detail = false,
+    trigger,
 }: {
     companyId: number;
     siteId: number;
@@ -51,6 +53,8 @@ export default function SubnetForm({
     subnet?: Subnet;
     /** In the subnet's own page «Modifica» has its text; in a table row only the icon. */
     detail?: boolean;
+    /** Replaces «Nuovo» as the opener, for the empty state. */
+    trigger?: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -77,7 +81,7 @@ export default function SubnetForm({
                         <Pencil />
                     </IconButton>
                 ) : (
-                    <NewItemButton aria-label="Nuovo: crea subnet" />
+                    (trigger ?? <NewItemButton aria-label="Nuovo: crea subnet" />)
                 )}
             </DialogTrigger>
             <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
@@ -194,10 +198,7 @@ export default function SubnetForm({
                                                         key={vlan.id}
                                                         value={String(vlan.id)}
                                                     >
-                                                        VLAN {vlan.tag}
-                                                        {vlan.name
-                                                            ? ` · ${vlan.name}`
-                                                            : ''}
+                                                        {vlanLabel(vlan)}
                                                     </SelectItem>
                                                 ))}
                                                 <SelectItem value="new">
@@ -229,11 +230,7 @@ export default function SubnetForm({
                                     <legend className="px-1 text-sm font-medium">
                                         Nuova VLAN
                                     </legend>
-                                    <div className="flex flex-col gap-4">
-                                        <p className="text-sm text-muted-foreground">
-                                            Verrà creata insieme alla subnet al
-                                            salvataggio.
-                                        </p>
+                                    <div className="grid items-start gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
                                         <Field
                                             data-invalid={Boolean(
                                                 errors['new_vlan.tag'],
@@ -287,15 +284,11 @@ export default function SubnetForm({
                                 </fieldset>
                                 <DialogFooter>
                                     {subnet ? (
-                                        <IconButton
-                                            label="Elimina subnet"
-                                            variant="destructive"
-                                            className="mr-auto"
+                                        <DeleteButton
+                                            aria-label="Elimina subnet"
                                             onClick={() => setDeleting(true)}
                                             disabled={processing}
-                                        >
-                                            <Trash2 />
-                                        </IconButton>
+                                        />
                                     ) : null}
                                     <DialogClose asChild>
                                         <Button

@@ -1,11 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { ShieldCheck, Trash2, Users } from 'lucide-react';
+import { ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
 import { DataTable } from '@/components/data-table';
-import { IconButton } from '@/components/icon-button';
+import { DeleteRowButton } from '@/components/delete-button';
 import { ListPageHeader } from '@/components/list-page-header';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -126,6 +127,7 @@ export default function UserIndex({
                     server={{
                         search,
                         searchError: errors.search,
+                        isEmpty: users.total === 0 && query.search === '',
                         onSearch: (value) => {
                             setSearch(value);
                             // The search runs on the server: wait for a pause in typing.
@@ -207,18 +209,30 @@ export default function UserIndex({
                         user.is_superadmin && superadminCount === 1 ? (
                             <Badge variant="outline">Ultimo Superadmin</Badge>
                         ) : (
-                            <IconButton
-                                label={`Elimina utente ${user.email}`}
+                            <DeleteRowButton
+                                name={`utente ${user.email}`}
                                 onClick={(event) => {
                                     deleteOpener.current = event.currentTarget;
                                     setDeleting(user);
                                 }}
-                            >
-                                <Trash2 />
-                            </IconButton>
+                            />
                         )
                     }
+                    icon={Users}
                     empty="Nessun utente"
+                    emptyAction={
+                        <InviteUser
+                            company={company}
+                            trigger={
+                                <Button variant="outline">
+                                    <UserPlus data-icon="inline-start" />
+                                    {company
+                                        ? 'Invita utente'
+                                        : 'Invita Superadmin'}
+                                </Button>
+                            }
+                        />
+                    }
                 />
             </div>
             <Dialog

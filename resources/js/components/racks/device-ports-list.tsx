@@ -1,4 +1,5 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, EthernetPort } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -81,9 +82,11 @@ export function DevicePortsList({
                     })}
                 </ul>
                 {!ports.length && (
-                    <p className="py-4 text-center text-sm text-muted-foreground">
-                        Nessuna porta
-                    </p>
+                    <EmptyState
+                        compact
+                        icon={EthernetPort}
+                        title="Nessuna porta"
+                    />
                 )}
             </CollapsibleContent>
         </Collapsible>

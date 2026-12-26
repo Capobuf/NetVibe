@@ -1,6 +1,8 @@
 import { ZoomControls } from '@/components/zoom-controls';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSiteContext } from '@/hooks/use-site-context';
+import { CanvasToolbar, EditModeActions } from '@/components/canvas-toolbar';
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
@@ -8,17 +10,14 @@ import {
     ArrowDown,
     ArrowUp,
     Archive,
+    LayoutTemplate,
     Maximize,
     Plus,
     Search,
     Server,
     Settings2,
     Trash2,
-    Undo2,
     Cable as CableIcon,
-    Eye,
-    Hand,
-    Pencil,
     FileText,
 } from 'lucide-react';
 import { RackCableTable } from '@/components/racks/rack-cable-table';
@@ -30,7 +29,6 @@ import {
     cableCode,
     cableError,
     bundleKey,
-    devicePorts,
     endKey,
     endLabel,
     normalizeCableType,
@@ -42,8 +40,10 @@ import {
     NumberField,
     Choice,
 } from '@/components/hardware-editor/editor-fields';
+import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { PrintMenu } from '@/components/print/print-menu';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -56,14 +56,12 @@ import {
 } from '@/components/ui/input-group';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
     Dialog,
     DialogContent,
-    DialogTrigger,
-    DialogClose,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -234,7 +232,6 @@ function RackEditor({
         (c) => bundleKey(c) === focusedBundle,
     );
     const [face, setFace] = useState<Face | 'both'>('both');
-    const [pan, setPan] = useState(false);
     const [zoom, setZoom] = useState(1);
     const canvas = useRef<RackCanvasApi>(null);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -555,7 +552,6 @@ function RackEditor({
             applyCable(draft);
             return;
         }
-        setPan(false);
         setCableDraft(draft);
         setSelectedCableId(null);
         setSelectedPort(null);
@@ -764,42 +760,13 @@ function RackEditor({
                                     },
                                 ]}
                             />
-                            <ToggleGroup
-                                type="single"
-                                variant="outline"
-                                value={editing ? 'edit' : 'view'}
-                                onValueChange={changeMode}
-                                disabled={processing}
-                                aria-label="Modalità workspace"
-                            >
-                                <ToggleGroupItem value="view">
-                                    <Eye />
-                                    Visualizza
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="edit">
-                                    <Pencil />
-                                    Modifica
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                            {editing && (
-                                <>
-                                    <Button
-                                        variant="outline"
-                                        disabled={processing}
-                                        onClick={() => changeMode('view')}
-                                    >
-                                        <Undo2 />
-                                        Annulla
-                                    </Button>
-                                    <SaveButton
-                                        type="button"
-                                        processing={form.processing}
-                                        saved={!isDirty}
-                                        disabled={processing}
-                                        onClick={() => save()}
-                                    />
-                                </>
-                            )}
+                            <EditModeActions
+                                editing={editing}
+                                dirty={isDirty && !cableDraft}
+                                processing={processing}
+                                onModeChange={changeMode}
+                                onSave={() => save()}
+                            />
                         </>
                     }
                 />
@@ -808,59 +775,61 @@ function RackEditor({
                         <AlertDescription>{feedback}</AlertDescription>
                     </Alert>
                 )}
-                <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+                <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <section className="min-w-0 overflow-hidden rounded-xl border">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background p-2">
-                            <ToggleGroup
-                                type="multiple"
-                                variant="outline"
-                                value={
-                                    face === 'both' ? ['front', 'rear'] : [face]
-                                }
-                                onValueChange={(values) =>
-                                    setFace(
-                                        values.length === 1
-                                            ? (values[0] as Face)
-                                            : 'both',
-                                    )
-                                }
-                                aria-label="Vista rack"
-                            >
-                                <ToggleGroupItem value="front">
-                                    Frontale
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="rear">
-                                    Retro
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                            {editing && (
-                                <Button
+                        <CanvasToolbar
+                            views={
+                                <ToggleGroup
+                                    type="single"
+                                    variant="outline"
                                     size="sm"
-                                    variant={
-                                        cableDraft ? 'secondary' : 'outline'
-                                    }
-                                    disabled={processing}
-                                    onClick={() =>
-                                        cableDraft
-                                            ? cancelCable()
-                                            : startCable()
-                                    }
+                                    value={face}
+                                    onValueChange={(value) => {
+                                        if (value)
+                                            setFace(value as Face | 'both');
+                                    }}
+                                    aria-label="Vista rack"
                                 >
-                                    <CableIcon />
-                                    {cableDraft
-                                        ? 'Annulla collegamento'
-                                        : 'Collega'}
-                                </Button>
-                            )}
-                            <div className="flex items-center gap-1">
-                                <IconButton
-                                    label="Sposta vista"
-                                    aria-pressed={pan}
-                                    variant={pan ? 'secondary' : 'ghost'}
-                                    onClick={() => setPan(!pan)}
-                                >
-                                    <Hand />
-                                </IconButton>
+                                    <ToggleGroupItem
+                                        value="both"
+                                        className="px-3"
+                                    >
+                                        Entrambi
+                                    </ToggleGroupItem>
+                                    <ToggleGroupItem
+                                        value="front"
+                                        className="px-3"
+                                    >
+                                        Fronte
+                                    </ToggleGroupItem>
+                                    <ToggleGroupItem
+                                        value="rear"
+                                        className="px-3"
+                                    >
+                                        Retro
+                                    </ToggleGroupItem>
+                                </ToggleGroup>
+                            }
+                            tools={
+                                editing && (
+                                    <Toggle
+                                        variant="outline"
+                                        size="sm"
+                                        className="px-2.5"
+                                        pressed={!!cableDraft}
+                                        onPressedChange={(linking) =>
+                                            linking
+                                                ? startCable()
+                                                : cancelCable()
+                                        }
+                                        disabled={processing}
+                                    >
+                                        <CableIcon />
+                                        Collega
+                                    </Toggle>
+                                )
+                            }
+                            zoom={
                                 <ZoomControls
                                     zoom={zoom}
                                     onZoom={(factor) =>
@@ -869,8 +838,8 @@ function RackEditor({
                                     onFit={() => canvas.current?.fit()}
                                     fitLabel="Adatta rack"
                                 />
-                            </div>
-                        </div>
+                            }
+                        />
                         <ContextMenu>
                             <ContextMenuTrigger
                                 render={<div />}
@@ -927,7 +896,6 @@ function RackEditor({
                             >
                                 <RackCanvas
                                     rack={data}
-                                    pan={pan}
                                     items={data.items}
                                     devices={cableDevices}
                                     face={face}
@@ -1003,21 +971,18 @@ function RackEditor({
                             className="shrink-0 gap-0"
                         >
                             <TabsList
-                                className="m-3"
+                                className="m-3 w-[calc(100%-1.5rem)] *:flex-auto"
                                 aria-label="Strumenti rack"
                             >
                                 {editing && (
                                     <TabsTrigger value="add">
-                                        <Plus />
                                         Aggiungi
                                     </TabsTrigger>
                                 )}
                                 <TabsTrigger value="properties">
-                                    <Settings2 />
                                     Proprietà
                                 </TabsTrigger>
                                 <TabsTrigger value="cables">
-                                    <CableIcon />
                                     Porte / cavi
                                 </TabsTrigger>
                             </TabsList>
@@ -1242,14 +1207,15 @@ function RackEditor({
                                         </button>
                                     ))}
                                     {!matches.length && (
-                                        <Empty className="p-4">
-                                            <EmptyHeader>
-                                                <EmptyTitle>
-                                                    Nessun dispositivo
-                                                    disponibile
-                                                </EmptyTitle>
-                                            </EmptyHeader>
-                                        </Empty>
+                                        <EmptyState
+                                            compact
+                                            icon={term ? Search : Server}
+                                            title={
+                                                term
+                                                    ? 'Nessun risultato'
+                                                    : 'Nessun dispositivo disponibile'
+                                            }
+                                        />
                                     )}
                                     <h2 className="mt-2 text-sm font-medium">
                                         Nuovo dispositivo da modello
@@ -1283,13 +1249,15 @@ function RackEditor({
                                         </button>
                                     ))}
                                     {!modelMatches.length && (
-                                        <Empty className="p-4">
-                                            <EmptyHeader>
-                                                <EmptyTitle>
-                                                    Nessun modello trovato
-                                                </EmptyTitle>
-                                            </EmptyHeader>
-                                        </Empty>
+                                        <EmptyState
+                                            compact
+                                            icon={term ? Search : LayoutTemplate}
+                                            title={
+                                                term
+                                                    ? 'Nessun risultato'
+                                                    : 'Nessun modello'
+                                            }
+                                        />
                                     )}
                                 </div>
                             </TabsContent>
@@ -1529,14 +1497,13 @@ function RackEditor({
                                                             )}
                                                         </>
                                                     )}
-                                                    <Button
-                                                        variant="outline"
+                                                    <DeleteButton
+                                                        className="sm:mr-0"
                                                         onClick={remove}
                                                         disabled={processing}
                                                     >
-                                                        <Trash2 />
                                                         Rimuovi dal rack
-                                                    </Button>
+                                                    </DeleteButton>
                                                     <Button
                                                         variant="ghost"
                                                         onClick={() =>
@@ -1686,98 +1653,108 @@ function RackEditor({
                                         )}
                                     </div>
                                 )}
-                            </TabsContent>
-                        </Tabs>
-                        <Separator />
-                        <div className="shrink-0 p-4">
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        className="w-full justify-between"
+                                <Separator className="my-4" />
+                                <section aria-labelledby="rack-content">
+                                    <h2
+                                        id="rack-content"
+                                        className="flex items-center justify-between text-sm font-medium"
                                     >
                                         Nel rack
-                                        <Badge variant="secondary">
+                                        <Badge
+                                            variant="secondary"
+                                            className="tabular-nums"
+                                        >
                                             {data.items.length}
                                         </Badge>
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent
-                                    aria-describedby={undefined}
-                                    onEscapeKeyDown={(event) =>
-                                        event.stopPropagation()
-                                    }
-                                >
-                                    <DialogHeader>
-                                        <DialogTitle>
-                                            Nel rack · {data.name}
-                                        </DialogTitle>
-                                    </DialogHeader>
-                                    <div className="flex flex-col gap-1">
-                                        {[...data.items]
-                                            .sort(
-                                                (a, b) =>
-                                                    itemBounds(b, data.items)
-                                                        .bottom -
-                                                    itemBounds(a, data.items)
-                                                        .bottom,
-                                            )
-                                            .map((item) => (
-                                                <DialogClose
-                                                    asChild
-                                                    key={item.key}
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        disabled={
-                                                            processing ||
-                                                            !!cableDraft
-                                                        }
-                                                        onClick={() =>
-                                                            select(item.key)
-                                                        }
-                                                        aria-pressed={
-                                                            selectedKey ===
-                                                            item.key
-                                                        }
-                                                        className={cn(
-                                                            'flex min-h-10 items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
-                                                            selectedKey ===
-                                                                item.key &&
-                                                                'bg-accent text-accent-foreground',
-                                                        )}
-                                                    >
-                                                        <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums">
-                                                            U{' '}
-                                                            {unitLabel(
-                                                                itemBounds(
+                                    </h2>
+                                    {data.items.length ? (
+                                        <ul className="-mx-2 mt-2 flex flex-col gap-1">
+                                            {[...data.items]
+                                                .sort(
+                                                    (a, b) =>
+                                                        itemBounds(
+                                                            b,
+                                                            data.items,
+                                                        ).bottom -
+                                                        itemBounds(
+                                                            a,
+                                                            data.items,
+                                                        ).bottom,
+                                                )
+                                                .map((item) => (
+                                                    <li key={item.key}>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                processing ||
+                                                                !!cableDraft
+                                                            }
+                                                            // A second click goes back to the rack.
+                                                            onClick={() =>
+                                                                select(
+                                                                    selectedKey ===
+                                                                        item.key
+                                                                        ? null
+                                                                        : item.key,
+                                                                )
+                                                            }
+                                                            aria-pressed={
+                                                                selectedKey ===
+                                                                item.key
+                                                            }
+                                                            className={cn(
+                                                                'flex min-h-10 w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
+                                                                selectedKey ===
+                                                                    item.key &&
+                                                                    'bg-accent font-medium text-accent-foreground',
+                                                            )}
+                                                        >
+                                                            <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums">
+                                                                U{' '}
+                                                                {unitLabel(
+                                                                    itemBounds(
+                                                                        item,
+                                                                        data.items,
+                                                                    ).bottom,
+                                                                    data,
+                                                                )}
+                                                            </span>
+                                                            <span className="truncate">
+                                                                {item.shelf_key
+                                                                    ? '↳ '
+                                                                    : ''}
+                                                                {itemName(
                                                                     item,
-                                                                    data.items,
-                                                                ).bottom,
-                                                                data,
-                                                            )}
-                                                        </span>
-                                                        <span className="truncate">
-                                                            {item.shelf_key
-                                                                ? '↳ '
-                                                                : ''}
-                                                            {itemName(
-                                                                item,
-                                                                devices,
-                                                            )}
-                                                        </span>
-                                                    </button>
-                                                </DialogClose>
-                                            ))}
-                                        {!data.items.length && (
-                                            <p className="py-2 text-sm text-muted-foreground">
-                                                Nessun elemento
-                                            </p>
-                                        )}
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
-                        </div>
+                                                                    devices,
+                                                                )}
+                                                            </span>
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                        </ul>
+                                    ) : (
+                                        <EmptyState
+                                            compact
+                                            icon={Server}
+                                            title="Nessun elemento nel rack"
+                                        >
+                                            <NewItemButton
+                                                variant="outline"
+                                                disabled={
+                                                    processing || !!cableDraft
+                                                }
+                                                onClick={() => {
+                                                    setEditing(true);
+                                                    setTab('add');
+                                                }}
+                                            >
+                                                Aggiungi elemento
+                                            </NewItemButton>
+                                        </EmptyState>
+                                    )}
+                                </section>
+                            </TabsContent>
+                        </Tabs>
                     </aside>
                 </div>
                 <RackCableTable

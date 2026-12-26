@@ -3,10 +3,10 @@ import { Form, Head } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { ListPageHeader } from '@/components/list-page-header';
 import PasswordInput from '@/components/password-input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { edit as editProfile } from '@/routes/profile';
 import { edit } from '@/routes/security';
@@ -31,8 +31,12 @@ export default function Security(props: Props) {
 
             <ListPageHeader title="Sicurezza" icon={ShieldCheck} />
 
-            <div className="space-y-6">
-                <Heading variant="small" title="Aggiorna password" />
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        <h2>Aggiorna password</h2>
+                    </CardTitle>
+                </CardHeader>
 
                 <Form
                     {...SecurityController.update.form()}
@@ -54,10 +58,9 @@ export default function Security(props: Props) {
                             currentPasswordInput.current?.focus();
                         }
                     }}
-                    className="space-y-6"
                 >
                     {({ errors, processing, isDirty, wasSuccessful }) => (
-                        <>
+                        <CardContent className="flex flex-col gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
                                     Password attuale *
@@ -114,10 +117,10 @@ export default function Security(props: Props) {
                                     data-test="update-password-button"
                                 />
                             </div>
-                        </>
+                        </CardContent>
                     )}
                 </Form>
-            </div>
+            </Card>
 
             <ManageTwoFactor
                 canManageTwoFactor={props.canManageTwoFactor}

@@ -87,28 +87,33 @@ export function EditorContextMenu({
                 </ContextMenuItem>
                 <ContextMenuSeparator />
                 {(e.selection.kind === 'ports' ||
-                    e.selection.kind === 'image') && (
-                    <ContextMenuSub>
-                        <ContextMenuSubTrigger>
-                            <Layers />
-                            Ordine di sovrapposizione
-                        </ContextMenuSubTrigger>
-                        <ContextMenuSubContent>
-                            <ContextMenuGroup>
-                                {orderActions.map((action) => (
-                                    <ContextMenuItem
-                                        key={action.value}
-                                        disabled={!e.canReorder(action.value)}
-                                        onClick={() => e.reorder(action.value)}
-                                    >
-                                        <action.icon />
-                                        {action.label}
-                                    </ContextMenuItem>
-                                ))}
-                            </ContextMenuGroup>
-                        </ContextMenuSubContent>
-                    </ContextMenuSub>
-                )}
+                    e.selection.kind === 'image') &&
+                    orderActions.some(({ value }) => e.canReorder(value)) && (
+                        <ContextMenuSub>
+                            <ContextMenuSubTrigger>
+                                <Layers />
+                                Ordine di sovrapposizione
+                            </ContextMenuSubTrigger>
+                            <ContextMenuSubContent>
+                                <ContextMenuGroup>
+                                    {orderActions.map((action) => (
+                                        <ContextMenuItem
+                                            key={action.value}
+                                            disabled={
+                                                !e.canReorder(action.value)
+                                            }
+                                            onClick={() =>
+                                                e.reorder(action.value)
+                                            }
+                                        >
+                                            <action.icon />
+                                            {action.label}
+                                        </ContextMenuItem>
+                                    ))}
+                                </ContextMenuGroup>
+                            </ContextMenuSubContent>
+                        </ContextMenuSub>
+                    )}
                 {e.selection.kind === 'ports' && e.selected.length ? (
                     <>
                         {e.selected.length === 1 && (

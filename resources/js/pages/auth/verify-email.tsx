@@ -1,6 +1,8 @@
 // Components
 import { Form, Head } from '@inertiajs/react';
+import { CircleCheck } from 'lucide-react';
 import TextLink from '@/components/text-link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
@@ -12,9 +14,13 @@ export default function VerifyEmail({ status }: { status?: string }) {
             <Head title="Verifica email" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    Abbiamo inviato un nuovo link di verifica all’indirizzo email indicato durante la registrazione.
-                </div>
+                <Alert>
+                    <CircleCheck />
+                    <AlertDescription>
+                        Abbiamo inviato un nuovo link di verifica all’indirizzo
+                        email indicato durante la registrazione.
+                    </AlertDescription>
+                </Alert>
             )}
 
             <Form {...send.form()} className="space-y-6 text-center">

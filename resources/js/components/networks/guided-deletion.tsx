@@ -19,13 +19,16 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { errorMessage } from '@/lib/http';
+import { counted } from '@/lib/utils';
 import type { Company, Site } from '@/types/company';
-import type {
-    IpStatus,
-    Subnet,
-    SubnetSummaryEntry,
-    Tag,
-    Vlan,
+import {
+    vlanLabel,
+    type IpStatus,
+    type Subnet,
+    type SubnetSummaryEntry,
+    type Tag,
+    type Vlan,
 } from '@/types/network';
 import type { RouteFormDefinition } from '@/wayfinder';
 
@@ -144,9 +147,10 @@ export function GuidedDeletion({
             .catch((failure: unknown) => {
                 if (!controller.signal.aborted)
                     setError(
-                        failure instanceof Error
-                            ? failure.message
-                            : 'Anteprima non disponibile.',
+                        errorMessage(
+                            failure,
+                            'Impossibile caricare l’anteprima. Controlla la connessione e riprova.',
+                        ),
                     );
             });
         return () => controller.abort();
@@ -199,7 +203,9 @@ export function GuidedDeletion({
                         ? impact.devices.length
                             ? 'Elimina modello e dispositivi'
                             : 'Elimina modello'
-                        : 'Elimina dispositivo e libera IP'
+                        : impact.ips.length
+                          ? 'Elimina dispositivo e IP'
+                          : 'Elimina dispositivo'
                 }
                 fields={(processing) => (
                     <>
@@ -214,6 +220,7 @@ export function GuidedDeletion({
                         <Button
                             type="button"
                             variant="outline"
+                            className="self-start"
                             onClick={refresh}
                             disabled={processing}
                         >
@@ -230,7 +237,12 @@ export function GuidedDeletion({
                     >
                         {'model' in impact && (
                             <p className="font-medium">
-                                {devices.length} dispositivi da eliminare
+                                {counted(
+                                    devices.length,
+                                    'dispositivo',
+                                    'dispositivi',
+                                )}{' '}
+                                da eliminare
                             </p>
                         )}
                         {devices.map((entry) => (
@@ -261,10 +273,19 @@ export function GuidedDeletion({
                                     </p>
                                 )}
                                 <p>
-                                    {entry.interfaces.length} interfacce da
-                                    eliminare · {entry.ips.length} record IP da
-                                    eliminare · {entry.cables.length} cavi da
-                                    scollegare
+                                    {counted(
+                                        entry.interfaces.length,
+                                        'interfaccia',
+                                        'interfacce',
+                                    )}{' '}
+                                    da eliminare · {entry.ips.length} record IP
+                                    da eliminare ·{' '}
+                                    {counted(
+                                        entry.cables.length,
+                                        'cavo',
+                                        'cavi',
+                                    )}{' '}
+                                    da scollegare
                                 </p>
                                 {entry.cables.length > 0 && (
                                     <p>
@@ -471,10 +492,10 @@ export function GuidedDeletion({
                     Lo stato <strong>{impact.status.name}</strong> verrà
                     eliminato.{' '}
                     {mode === 'delete_ips'
-                        ? `Saranno eliminati definitivamente anche ${impact.ips.length} record IP e ${impact.tag_links.length} associazioni ai tag in tutte le aziende elencate.`
+                        ? `Eliminazione definitiva anche di ${impact.ips.length} record IP e ${counted(impact.tag_links.length, 'associazione', 'associazioni')} ai tag in tutte le aziende elencate.`
                         : mode === 'reassign'
-                          ? `${impact.ips.length} IP saranno conservati e riassegnati a ${selectedStatus?.name ?? 'uno stato da scegliere'}, mantenendo gli altri dati e i tag.`
-                          : `${impact.ips.length} IP saranno conservati senza stato, mantenendo gli altri dati e i tag.`}
+                          ? `${counted(impact.ips.length, 'IP sarà conservato e riassegnato', 'IP saranno conservati e riassegnati')} a ${selectedStatus?.name ?? 'uno stato da scegliere'}, mantenendo gli altri dati e i tag.`
+                          : `${counted(impact.ips.length, 'IP sarà conservato', 'IP saranno conservati')} senza stato, mantenendo gli altri dati e i tag.`}
                 </p>
             ) : lastSite ? (
                 <p>
@@ -484,9 +505,11 @@ export function GuidedDeletion({
             ) : (
                 <>
                     <p>
-                        {preserveNetworks
-                            ? `Verrà eliminata solo la VLAN. Le ${impact.subnets.length} subnet diventeranno «Senza VLAN»; tutti gli IP, le esclusioni, i riepiloghi e i tag saranno conservati.`
-                            : 'Saranno eliminati definitivamente il contenitore selezionato e tutti i dati elencati, comprese le associazioni ai tag.'}
+                        {preserveNetworks && !impact.subnets.length
+                            ? 'Verrà eliminata la VLAN, che non ha subnet.'
+                            : preserveNetworks
+                              ? `Verrà eliminata solo la VLAN. ${counted(impact.subnets.length, 'subnet diventerà', 'subnet diventeranno')} «Senza VLAN»; tutti gli IP, gli intervalli esclusi, i riepiloghi e i tag saranno conservati.`
+                              : 'Saranno eliminati definitivamente il contenitore selezionato e tutti i dati elencati, comprese le associazioni ai tag.'}
                     </p>
                     {kind === 'site' && impact.sites.length === 2 ? (
                         <p>
@@ -520,7 +543,9 @@ function ImpactDetails({ impact, kind }: { impact: Impact; kind: string }) {
             <div className="flex flex-col gap-3 text-sm">
                 <div className="flex flex-wrap gap-2">
                     <Badge variant="secondary">{impact.ips.length} IP</Badge>
-                    <Badge variant="secondary">{companies.size} aziende</Badge>
+                    <Badge variant="secondary">
+                        {counted(companies.size, 'azienda', 'aziende')}
+                    </Badge>
                 </div>
                 {[...companies].map(([companyId, company]) => (
                     <div key={companyId} className="rounded-lg border p-3">
@@ -577,28 +602,53 @@ function ImpactDetails({ impact, kind }: { impact: Impact; kind: string }) {
                     {impact.subnets.length} subnet
                 </Badge>
                 <Badge variant="secondary">
-                    {impact.ips.length} IP documentati
+                    {counted(
+                        impact.ips.length,
+                        'IP documentato',
+                        'IP documentati',
+                    )}
                 </Badge>
                 <Badge variant="secondary">
-                    {impact.ranges.length} intervalli esclusi
+                    {counted(
+                        impact.ranges.length,
+                        'intervallo escluso',
+                        'intervalli esclusi',
+                    )}
                 </Badge>
                 <Badge variant="secondary">
-                    {impact.summaries.length} voci di riepilogo
+                    {counted(
+                        impact.summaries.length,
+                        'voce di riepilogo',
+                        'voci di riepilogo',
+                    )}
                 </Badge>
                 <Badge variant="secondary">
-                    {impact.tag_links.length} associazioni ai tag
+                    {counted(
+                        impact.tag_links.length,
+                        'associazione ai tag',
+                        'associazioni ai tag',
+                    )}
                 </Badge>
                 {kind === 'company' ? (
                     <Badge variant="secondary">
-                        {impact.tags.length} tag aziendali
+                        {counted(
+                            impact.tags.length,
+                            'tag aziendale',
+                            'tag aziendali',
+                        )}
                     </Badge>
                 ) : null}
             </div>
             {(kind === 'company' || kind === 'site') && (
                 <div className="flex flex-col gap-2">
                     <p>
-                        {impact.racks.length} rack · {impact.rack_items.length}{' '}
-                        elementi nei rack
+                        {impact.racks.length} rack ·{' '}
+                        {counted(
+                            impact.rack_items.length,
+                            'elemento',
+                            'elementi',
+                        )}{' '}
+                        nei rack
                     </p>
                     {impact.racks.length > 0 && (
                         <p>
@@ -607,21 +657,36 @@ function ImpactDetails({ impact, kind }: { impact: Impact; kind: string }) {
                         </p>
                     )}
                     <p>
-                        {impact.devices.length} dispositivi ·{' '}
-                        {impact.interfaces.length} interfacce ·{' '}
-                        {impact.device_links.length} collegamenti IP ·{' '}
-                        {impact.cables.length} cavi
+                        {[
+                            counted(
+                                impact.devices.length,
+                                'dispositivo',
+                                'dispositivi',
+                            ),
+                            counted(
+                                impact.interfaces.length,
+                                'interfaccia',
+                                'interfacce',
+                            ),
+                            counted(
+                                impact.device_links.length,
+                                'collegamento IP',
+                                'collegamenti IP',
+                            ),
+                            counted(impact.cables.length, 'cavo', 'cavi'),
+                        ].join(' · ')}
                     </p>
                     <ul className="max-h-40 overflow-y-auto">
                         {impact.devices.map((device) => (
                             <li key={device.id}>
                                 {device.name} ·{' '}
-                                {
+                                {counted(
                                     impact.interfaces.filter(
                                         (i) => i.device_id === device.id,
-                                    ).length
-                                }{' '}
-                                interfacce
+                                    ).length,
+                                    'interfaccia',
+                                    'interfacce',
+                                )}
                             </li>
                         ))}
                     </ul>
@@ -635,8 +700,7 @@ function ImpactDetails({ impact, kind }: { impact: Impact; kind: string }) {
                                 {siteName(vlan.site_id)
                                     ? `${siteName(vlan.site_id)} · `
                                     : ''}
-                                VLAN {vlan.tag}
-                                {vlan.name ? ` · ${vlan.name}` : ''}
+                                {vlanLabel(vlan)}
                             </Badge>
                         </li>
                     ))}
@@ -672,9 +736,19 @@ function ImpactDetails({ impact, kind }: { impact: Impact; kind: string }) {
                                         {siteName(subnet.site_id)
                                             ? `${siteName(subnet.site_id)} · `
                                             : ''}
-                                        {ips.length} IP · {ranges.length}{' '}
-                                        esclusioni · {summaries.length}{' '}
-                                        riepiloghi
+                                        {[
+                                            `${ips.length} IP`,
+                                            counted(
+                                                ranges.length,
+                                                'intervallo escluso',
+                                                'intervalli esclusi',
+                                            ),
+                                            counted(
+                                                summaries.length,
+                                                'voce di riepilogo',
+                                                'voci di riepilogo',
+                                            ),
+                                        ].join(' · ')}
                                     </span>
                                 </span>
                                 <ChevronDown data-icon="inline-end" />
@@ -699,7 +773,7 @@ function ImpactDetails({ impact, kind }: { impact: Impact; kind: string }) {
                                 ))}
                                 {ranges.map((range) => (
                                     <li key={`range-${range.id}`}>
-                                        Esclusione:{' '}
+                                        Intervallo escluso:{' '}
                                         <span className="tabular-nums">
                                             {range.start_ip} – {range.end_ip}
                                         </span>
@@ -714,8 +788,8 @@ function ImpactDetails({ impact, kind }: { impact: Impact; kind: string }) {
                                 !ranges.length &&
                                 !summaries.length ? (
                                     <li className="text-muted-foreground">
-                                        Nessun IP, intervallo escluso o
-                                        riepilogo.
+                                        Nessun IP, intervallo escluso o voce di
+                                        riepilogo
                                     </li>
                                 ) : null}
                             </ul>

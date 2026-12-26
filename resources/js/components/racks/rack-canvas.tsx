@@ -209,7 +209,6 @@ export function RackCanvas({
     onPlace,
     onError,
     disabled,
-    pan,
     cables,
     allCables,
     focusedBundle,
@@ -222,7 +221,6 @@ export function RackCanvas({
     onCable,
     onReconnect,
 }: {
-    pan: boolean;
     cables: Cable[];
     allCables: Cable[];
     focusedBundle: string | null;
@@ -345,9 +343,17 @@ export function RackCanvas({
                 rack.height_u,
             );
         }
+        // Nested elements bubble up to their support: only the innermost one is selected.
+        function pick(event: Konva.KonvaEventObject<Event>) {
+            if (
+                event.target.findAncestor('.item', true) === event.currentTarget
+            )
+                onSelect(item.key);
+        }
         return (
             <Group
                 key={item.key}
+                name="item"
                 x={x}
                 y={y}
                 draggable={!disabled && !pendingCable}
@@ -378,14 +384,11 @@ export function RackCanvas({
                           }
                         : undefined
                 }
-                onMouseDown={(event) => {
-                    event.cancelBubble = true;
-                    onSelect(item.key);
-                }}
-                onTouchStart={(event) => {
-                    event.cancelBubble = true;
-                    onSelect(item.key);
-                }}
+                // Outside the edit mode a press may start moving the view: the element is selected on release.
+                onMouseDown={disabled ? undefined : pick}
+                onTouchStart={disabled ? undefined : pick}
+                onClick={disabled ? pick : undefined}
+                onTap={disabled ? pick : undefined}
                 onContextMenu={(event) => {
                     event.cancelBubble = true;
                     onSelect(item.key);
@@ -523,7 +526,7 @@ export function RackCanvas({
             ref={host}
             className="h-[min(72vh,780px)] min-h-96 overflow-hidden bg-muted/30"
             style={{
-                cursor: panning ? 'grabbing' : pan ? 'grab' : 'default',
+                cursor: panning ? 'grabbing' : 'default',
                 touchAction: 'none',
             }}
             onPointerDownCapture={(event) => {
@@ -578,7 +581,7 @@ export function RackCanvas({
                 scaleY={scale}
                 x={view.x}
                 y={view.y}
-                draggable={pan}
+                draggable
                 onDragEnd={(event) => {
                     if (event.target === event.target.getStage())
                         setView((current) => ({
@@ -599,15 +602,15 @@ export function RackCanvas({
                         zoomAt(event.evt.deltaY < 0 ? 1.1 : 1 / 1.1, pointer);
                 }}
                 onClick={(event) => {
-                    if (!pan && event.target === event.target.getStage())
+                    if (event.target === event.target.getStage())
                         onSelect(null);
                 }}
                 onTap={(event) => {
-                    if (!pan && event.target === event.target.getStage())
+                    if (event.target === event.target.getStage())
                         onSelect(null);
                 }}
             >
-                <Layer listening={!pan}>
+                <Layer>
                     {faces.map((side, faceIndex) => (
                         <Group key={side} x={faceIndex * FACE_PITCH}>
                             <Text
@@ -773,7 +776,8 @@ export function RackCanvas({
                                                         U / 2 -
                                                         labelSize / 2
                                                     }
-                                                    width={38}
+                                                    // As wide as the left side: a narrower box wraps the second digit.
+                                                    width={LEFT - 42}
                                                     fontSize={labelSize}
                                                     fill={
                                                         dark

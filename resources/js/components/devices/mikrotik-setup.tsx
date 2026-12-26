@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, Copy, Terminal } from 'lucide-react';
 import { toast } from 'sonner';
-import { postJson } from '@/lib/http';
+import { errorMessage, postJson } from '@/lib/http';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -83,9 +83,10 @@ export function MikrotikSetup({
             }
         } catch (error) {
             toast.error(
-                error instanceof Error
-                    ? error.message
-                    : 'Impossibile preparare il comando.',
+                errorMessage(
+                    error,
+                    'Impossibile preparare il comando. Controlla la connessione e riprova.',
+                ),
             );
         } finally {
             onPreparingChange(false);
@@ -111,6 +112,7 @@ export function MikrotikSetup({
                 <Button
                     type="button"
                     variant="outline"
+                    className="self-start"
                     disabled={disabled}
                     onClick={() => void prepare()}
                 >

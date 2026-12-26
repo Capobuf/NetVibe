@@ -46,10 +46,13 @@ function SheetContent({
   className,
   children,
   side = "right",
+  size = "default",
   overlayClassName,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
+  /** The only two panel widths: "wide" is for tables and tabs that contain them. */
+  size?: "default" | "wide"
   overlayClassName?: string
 }) {
   return (
@@ -58,9 +61,11 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col shadow-lg",
           side === "right" &&
-            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
+            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-full border-l",
+          side === "right" &&
+            (size === "wide" ? "sm:max-w-4xl" : "sm:max-w-xl"),
           side === "left" &&
             "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
           side === "top" &&
@@ -85,7 +90,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 p-4", className)}
+      className={cn("flex flex-col gap-1.5 border-b px-6 py-5 pr-12", className)}
       {...props}
     />
   )
@@ -95,7 +100,11 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-4", className)}
+      // Stays in view when the whole sheet scrolls.
+      className={cn(
+        "sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-end gap-2 border-t bg-background px-6 py-4",
+        className
+      )}
       {...props}
     />
   )

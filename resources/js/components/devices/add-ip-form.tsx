@@ -2,7 +2,8 @@ import { SaveButton } from '@/components/save-button';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
 import { Form, WhenVisible } from '@inertiajs/react';
 import { useId, useState, type ComponentProps } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import IpAddressForm from '@/components/networks/ip-address-form';
 import { ipv4IsHost, ipv4Number } from '@/lib/ipv4';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
     DialogClose,
 } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -45,14 +45,15 @@ export function AddIpForm({
     site,
     device,
     ports,
-    ips,
+    ips: receivedIps,
     initialInterface,
     subnets,
     statuses,
     tags,
-    open: controlledOpen,
-    onOpenChange,
+    open = false,
+    onOpenChange: setOpen,
     onCloseAutoFocus,
+    embedded = false,
 }: {
     company: number;
     site: number;
@@ -64,14 +65,17 @@ export function AddIpForm({
     statuses: IpStatus[];
     tags: Tag[];
     open?: boolean;
-    onOpenChange?: (open: boolean) => void;
+    onOpenChange: (open: boolean) => void;
     onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
+    /** Step of a dialog already open, which shows the title. */
+    embedded?: boolean;
 }) {
     const interfaces = device.interfaces;
     const id = useId();
-    const [internalOpen, setInternalOpen] = useState(false);
-    const open = controlledOpen ?? internalOpen;
-    const setOpen = onOpenChange ?? setInternalOpen;
+    // The answer to a rejected save comes without this optional prop: the form and its errors must stay.
+    const [lastIps, setLastIps] = useState(receivedIps);
+    if (receivedIps && receivedIps !== lastIps) setLastIps(receivedIps);
+    const ips = receivedIps ?? lastIps;
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [creating, setCreating] = useState(false);
     const [subnetId, setSubnetId] = useState('');
@@ -102,367 +106,350 @@ export function AddIpForm({
             document.getElementById(`${id}-ip-search`)?.focus(),
         );
     }
-    function changeOpen(value: boolean) {
-        setOpen(value);
-        if (value) {
-            setCreating(false);
-            setSubnetId('');
-            setSearch('');
-            setSelection('');
-            setInterfaceId(String(initialInterface ?? 'none'));
-        }
-    }
-    return (
-        <Dialog open={open} onOpenChange={changeOpen}>
-            {controlledOpen === undefined && (
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="sm">
-                        <Plus data-icon="inline-start" />
-                        Aggiungi IP
-                    </Button>
-                </DialogTrigger>
-            )}
-            <DialogContent
-                aria-describedby={undefined}
-                className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
-                onCloseAutoFocus={onCloseAutoFocus}
-            >
-                <DialogHeader>
-                    <DialogTitle>
-                        {initialInterface
-                            ? `Aggiungi IP · ${interfaceName(
-                                  interfaces.find(
-                                      (item) => item.id === initialInterface,
-                                  )!,
-                                  ports,
-                              )}`
-                            : 'Aggiungi IP'}
-                    </DialogTitle>
-                </DialogHeader>
-                {ips === undefined ? (
-                    <WhenVisible
-                        key={loadAttempt}
-                        data="availableIps"
-                        params={{
-                            onHttpException: () => false,
-                            onNetworkError: () => false,
-                        }}
-                        fallback={
-                            <div
-                                role="status"
-                                className="flex items-center gap-2 text-sm"
-                            >
-                                <Spinner aria-hidden="true" />
-                                Caricamento IP…
-                            </div>
-                        }
+    const content =
+        ips === undefined ? (
+            <WhenVisible
+                key={loadAttempt}
+                data="availableIps"
+                params={{
+                    onHttpException: () => false,
+                    onNetworkError: () => false,
+                }}
+                fallback={
+                    <div
+                        role="status"
+                        className="flex items-center gap-2 text-sm"
                     >
-                        <Alert variant="destructive">
-                            <AlertDescription>
-                                Impossibile caricare gli IP.
+                        <Spinner aria-hidden="true" />
+                        Caricamento IP…
+                    </div>
+                }
+            >
+                <Alert variant="destructive">
+                    <AlertDescription>
+                        Impossibile caricare gli IP.
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                                setLoadAttempt((attempt) => attempt + 1)
+                            }
+                        >
+                            Riprova
+                        </Button>
+                    </AlertDescription>
+                </Alert>
+            </WhenVisible>
+        ) : !selection && !creating ? (
+            <div className="flex flex-col gap-3">
+                <Field>
+                    <FieldLabel htmlFor={`${id}-ip-search`}>
+                        Cerca IP
+                    </FieldLabel>
+                    <Input
+                        id={`${id}-ip-search`}
+                        value={search}
+                        onChange={(event) =>
+                            setSearch(event.target.value)
+                        }
+                        autoFocus
+                        autoComplete="off"
+                        placeholder="IP, hostname o subnet"
+                    />
+                </Field>
+                {query && (
+                    <>
+                        {filtered.length ? (
+                            <ul
+                                aria-label="IP disponibili"
+                                className="max-h-64 overflow-y-auto rounded-lg border p-1"
+                            >
+                                {filtered.map((ip) => (
+                                    <li key={ip.id}>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            className="h-auto w-full justify-start gap-3 px-3 py-2 text-left"
+                                            onClick={() =>
+                                                setSelection(
+                                                    String(ip.id),
+                                                )
+                                            }
+                                        >
+                                            <span className="font-medium tabular-nums">
+                                                {ip.ip}
+                                            </span>
+                                            <span className="truncate text-muted-foreground">
+                                                {ip.hostname ||
+                                                    ip.subnet.cidr}
+                                            </span>
+                                        </Button>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <EmptyState
+                                compact
+                                icon={Search}
+                                title="Nessun IP collegabile"
+                                className="border"
+                            />
+                        )}
+                        {canCreate &&
+                            (matchingSubnets.length ? (
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        setLoadAttempt((attempt) => attempt + 1)
-                                    }
+                                    className="justify-start"
+                                    onClick={() => {
+                                        setSubnetId(
+                                            matchingSubnets.length === 1
+                                                ? String(
+                                                      matchingSubnets[0]
+                                                          .id,
+                                                  )
+                                                : '',
+                                        );
+                                        setCreating(true);
+                                    }}
                                 >
-                                    Riprova
+                                    <Plus data-icon="inline-start" />
+                                    Crea {query}
                                 </Button>
-                            </AlertDescription>
-                        </Alert>
-                    </WhenVisible>
-                ) : !selection && !creating ? (
-                    <div className="flex flex-col gap-3">
-                        <Field>
-                            <FieldLabel htmlFor={`${id}-ip-search`}>
-                                Cerca IP
-                            </FieldLabel>
-                            <Input
-                                id={`${id}-ip-search`}
-                                value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
-                                autoFocus
-                                autoComplete="off"
-                                placeholder="IP, hostname o subnet"
-                            />
-                        </Field>
-                        {query && (
-                            <>
-                                {filtered.length ? (
-                                    <ul
-                                        aria-label="IP disponibili"
-                                        className="max-h-64 overflow-y-auto rounded-lg border p-1"
-                                    >
-                                        {filtered.map((ip) => (
-                                            <li key={ip.id}>
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    className="h-auto w-full justify-start gap-3 px-3 py-2 text-left"
-                                                    onClick={() =>
-                                                        setSelection(
-                                                            String(ip.id),
-                                                        )
-                                                    }
-                                                >
-                                                    <span className="font-medium tabular-nums">
-                                                        {ip.ip}
-                                                    </span>
-                                                    <span className="truncate text-muted-foreground">
-                                                        {ip.hostname ||
-                                                            ip.subnet.cidr}
-                                                    </span>
-                                                </Button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : (
-                                    <p
-                                        role="status"
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        Nessun IP collegabile trovato.
-                                    </p>
-                                )}
-                                {canCreate &&
-                                    (matchingSubnets.length ? (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            className="justify-start"
-                                            onClick={() => {
-                                                setSubnetId(
-                                                    matchingSubnets.length === 1
-                                                        ? String(
-                                                              matchingSubnets[0]
-                                                                  .id,
-                                                          )
-                                                        : '',
-                                                );
-                                                setCreating(true);
-                                            }}
-                                        >
-                                            <Plus data-icon="inline-start" />
-                                            Crea {query}
-                                        </Button>
-                                    ) : (
-                                        <p
-                                            role="status"
-                                            className="text-sm text-muted-foreground"
-                                        >
-                                            L’IP non appartiene a nessuna subnet
-                                            della sede.
-                                        </p>
-                                    ))}
-                            </>
-                        )}
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-6">
-                        <div className="flex items-center justify-between gap-3">
-                            <p className="font-medium tabular-nums">
-                                {creating
-                                    ? `Nuovo IP · ${query}`
-                                    : ips.find(
-                                          (ip) => String(ip.id) === selection,
-                                      )?.ip}
-                            </p>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                autoFocus
-                                onClick={backToSearch}
-                            >
-                                Cambia IP
-                            </Button>
-                        </div>
-                        {selection ? (
-                            <Form
-                                {...store.form({
-                                    company,
-                                    site,
-                                    device: device.id,
-                                })}
-                                onSuccess={() => setOpen(false)}
-                                options={{ preserveScroll: true }}
-                            >
-                                {({ processing, errors }) => (
-                                    <FieldGroup>
+                            ) : (
+                                <p
+                                    role="status"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    L’IP non appartiene a nessuna subnet
+                                    della sede
+                                </p>
+                            ))}
+                    </>
+                )}
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button" variant="outline">
+                            Annulla
+                        </Button>
+                    </DialogClose>
+                </DialogFooter>
+            </div>
+        ) : (
+            <div className="flex flex-col gap-6">
+                <div className="flex items-center justify-between gap-3">
+                    <p className="font-medium tabular-nums">
+                        {creating
+                            ? `Nuovo IP · ${query}`
+                            : ips.find(
+                                  (ip) => String(ip.id) === selection,
+                              )?.ip}
+                    </p>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        autoFocus
+                        onClick={backToSearch}
+                    >
+                        Cambia IP
+                    </Button>
+                </div>
+                {selection ? (
+                    <Form
+                        {...store.form({
+                            company,
+                            site,
+                            device: device.id,
+                        })}
+                        onSuccess={() => setOpen(false)}
+                        options={{ preserveScroll: true }}
+                    >
+                        {({ processing, errors }) => (
+                            <FieldGroup>
+                                <input
+                                    type="hidden"
+                                    name="ip_address_id"
+                                    value={selection}
+                                />
+                                <InputError
+                                    message={errors.ip_address_id}
+                                />
+                                {initialInterface ? (
+                                    <>
                                         <input
                                             type="hidden"
-                                            name="ip_address_id"
-                                            value={selection}
+                                            name="device_interface_id"
+                                            value={initialInterface}
                                         />
                                         <InputError
-                                            message={errors.ip_address_id}
+                                            message={
+                                                errors.device_interface_id
+                                            }
                                         />
-                                        {initialInterface ? (
-                                            <>
-                                                <input
-                                                    type="hidden"
-                                                    name="device_interface_id"
-                                                    value={initialInterface}
-                                                />
-                                                <InputError
-                                                    message={
-                                                        errors.device_interface_id
-                                                    }
-                                                />
-                                            </>
-                                        ) : (
-                                            <Field
-                                                data-invalid={
-                                                    !!errors.device_interface_id
-                                                }
-                                            >
-                                                <FieldLabel
-                                                    htmlFor={`${id}-linked-interface`}
-                                                >
-                                                    Interfaccia
-                                                </FieldLabel>
-                                                <input
-                                                    type="hidden"
-                                                    name="device_interface_id"
-                                                    value={
-                                                        interfaceId === 'none'
-                                                            ? ''
-                                                            : interfaceId
-                                                    }
-                                                />
-                                                <Select
-                                                    value={interfaceId}
-                                                    onValueChange={
-                                                        setInterfaceId
-                                                    }
-                                                    disabled={processing}
-                                                >
-                                                    <SelectTrigger
-                                                        id={`${id}-linked-interface`}
-                                                        className="w-full"
-                                                    >
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectGroup>
-                                                            <SelectItem value="none">
-                                                                Solo dispositivo
-                                                            </SelectItem>
-                                                            {interfaces.map(
-                                                                (i) => (
-                                                                    <SelectItem
-                                                                        key={
-                                                                            i.id
-                                                                        }
-                                                                        value={String(
-                                                                            i.id,
-                                                                        )}
-                                                                    >
-                                                                        {interfaceName(
-                                                                            i,
-                                                                            ports,
-                                                                        )}
-                                                                    </SelectItem>
-                                                                ),
-                                                            )}
-                                                        </SelectGroup>
-                                                    </SelectContent>
-                                                </Select>
-                                                <InputError
-                                                    message={
-                                                        errors.device_interface_id
-                                                    }
-                                                />
-                                            </Field>
-                                        )}
-                                        <MacConfirmation errors={errors} />
-                                        <DialogFooter>
-                                            <DialogClose asChild>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                >
-                                                    Annulla
-                                                </Button>
-                                            </DialogClose>
-                                            <SaveButton
-                                                processing={processing}
-                                            >
-                                                {errors.mac_confirmation
-                                                    ? 'Sostituisci MAC'
-                                                    : 'Collega'}
-                                            </SaveButton>
-                                        </DialogFooter>
-                                    </FieldGroup>
-                                )}
-                            </Form>
-                        ) : (
-                            <>
-                                {matchingSubnets.length > 1 && (
-                                    <Field>
-                                        <FieldLabel htmlFor={`${id}-subnet`}>
-                                            Subnet *
+                                    </>
+                                ) : (
+                                    <Field
+                                        data-invalid={
+                                            !!errors.device_interface_id
+                                        }
+                                    >
+                                        <FieldLabel
+                                            htmlFor={`${id}-linked-interface`}
+                                        >
+                                            Interfaccia
                                         </FieldLabel>
+                                        <input
+                                            type="hidden"
+                                            name="device_interface_id"
+                                            value={
+                                                interfaceId === 'none'
+                                                    ? ''
+                                                    : interfaceId
+                                            }
+                                        />
                                         <Select
-                                            value={subnetId}
-                                            onValueChange={setSubnetId}
+                                            value={interfaceId}
+                                            onValueChange={
+                                                setInterfaceId
+                                            }
+                                            disabled={processing}
                                         >
                                             <SelectTrigger
-                                                id={`${id}-subnet`}
+                                                id={`${id}-linked-interface`}
                                                 className="w-full"
                                             >
-                                                <SelectValue placeholder="Scegli subnet" />
+                                                <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    {matchingSubnets.map(
-                                                        (item) => (
+                                                    <SelectItem value="none">
+                                                        Solo dispositivo
+                                                    </SelectItem>
+                                                    {interfaces.map(
+                                                        (i) => (
                                                             <SelectItem
-                                                                key={item.id}
+                                                                key={
+                                                                    i.id
+                                                                }
                                                                 value={String(
-                                                                    item.id,
+                                                                    i.id,
                                                                 )}
                                                             >
-                                                                {item.cidr}
-                                                                {item.name
-                                                                    ? ` · ${item.name}`
-                                                                    : ''}
+                                                                {interfaceName(
+                                                                    i,
+                                                                    ports,
+                                                                )}
                                                             </SelectItem>
                                                         ),
                                                     )}
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
+                                        <InputError
+                                            message={
+                                                errors.device_interface_id
+                                            }
+                                        />
                                     </Field>
                                 )}
-                                {subnet && (
-                                    <IpAddressForm
-                                        key={subnet.id}
-                                        companyId={company}
-                                        siteId={site}
-                                        subnetId={subnet.id}
-                                        suggestedIp={query}
-                                        excludedRanges={subnet.excludedRanges}
-                                        statuses={statuses}
-                                        tags={tags}
-                                        devices={[device]}
-                                        assignment={{
-                                            deviceId: device.id,
-                                            interfaceId: initialInterface,
-                                            label: device.name,
-                                        }}
-                                        embedded
-                                        onOpenChange={setOpen}
-                                    />
-                                )}
-                            </>
+                                <MacConfirmation errors={errors} />
+                                <DialogFooter>
+                                    <DialogClose asChild>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                        >
+                                            Annulla
+                                        </Button>
+                                    </DialogClose>
+                                    <SaveButton
+                                        processing={processing}
+                                    >
+                                        {errors.mac_confirmation
+                                            ? 'Sostituisci MAC'
+                                            : 'Collega'}
+                                    </SaveButton>
+                                </DialogFooter>
+                            </FieldGroup>
                         )}
-                    </div>
+                    </Form>
+                ) : (
+                    <>
+                        {matchingSubnets.length > 1 && (
+                            <Field>
+                                <FieldLabel htmlFor={`${id}-subnet`}>
+                                    Subnet *
+                                </FieldLabel>
+                                <Select
+                                    value={subnetId}
+                                    onValueChange={setSubnetId}
+                                >
+                                    <SelectTrigger
+                                        id={`${id}-subnet`}
+                                        className="w-full"
+                                    >
+                                        <SelectValue placeholder="Scegli subnet" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            {matchingSubnets.map(
+                                                (item) => (
+                                                    <SelectItem
+                                                        key={item.id}
+                                                        value={String(
+                                                            item.id,
+                                                        )}
+                                                    >
+                                                        {item.cidr}
+                                                        {item.name
+                                                            ? ` · ${item.name}`
+                                                            : ''}
+                                                    </SelectItem>
+                                                ),
+                                            )}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                        )}
+                        {subnet && (
+                            <IpAddressForm
+                                key={subnet.id}
+                                companyId={company}
+                                siteId={site}
+                                subnetId={subnet.id}
+                                suggestedIp={query}
+                                excludedRanges={subnet.excludedRanges}
+                                statuses={statuses}
+                                tags={tags}
+                                devices={[device]}
+                                assignment={{
+                                    deviceId: device.id,
+                                    interfaceId: initialInterface,
+                                    label: device.name,
+                                }}
+                                embedded
+                                onOpenChange={setOpen}
+                            />
+                        )}
+                    </>
                 )}
+            </div>
+        );
+    if (embedded) return content;
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent
+                aria-describedby={undefined}
+                className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+                onCloseAutoFocus={onCloseAutoFocus}
+            >
+                <DialogHeader>
+                    <DialogTitle>Collega IP</DialogTitle>
+                </DialogHeader>
+                {content}
             </DialogContent>
         </Dialog>
     );

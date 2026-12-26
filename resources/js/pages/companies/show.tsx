@@ -3,12 +3,8 @@ import { MapPin } from 'lucide-react';
 import SiteForm from '@/components/companies/site-form';
 import { DataTable } from '@/components/data-table';
 import TextLink from '@/components/text-link';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
+import { EmptyState } from '@/components/empty-state';
+import { NewItemButton } from '@/components/new-item-button';
 import { show as siteShow } from '@/routes/companies/sites';
 import { show as settingsShow } from '@/routes/companies/settings';
 import type { Company, Site } from '@/types/company';
@@ -57,17 +53,24 @@ export default function CompanyShow({
                                 site={site}
                             />
                         )}
-                        empty="Nessuna sede"
+                        icon={MapPin}
                     />
                 ) : (
-                    <Empty>
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon">
-                                <MapPin />
-                            </EmptyMedia>
-                            <EmptyTitle>Una sola sede</EmptyTitle>
-                        </EmptyHeader>
-                    </Empty>
+                    <EmptyState
+                        icon={MapPin}
+                        title="Una sola sede"
+                        className="border"
+                    >
+                        <SiteForm
+                            company={company}
+                            sites={sites}
+                            trigger={
+                                <NewItemButton variant="outline">
+                                    Nuova sede
+                                </NewItemButton>
+                            }
+                        />
+                    </EmptyState>
                 )}
             </div>
         </>

@@ -5,22 +5,23 @@ import {
     Crop,
     Ellipsis,
     Eye,
+    EyeOff,
     GripVertical,
     ImageUp,
     Layers,
     LocateFixed,
     Map as MapIcon,
+    MapPinCheck,
     MapPinOff,
     MapPinPlus,
     Monitor,
     Pencil,
     Plus,
+    RectangleHorizontal,
     Ruler,
     Search,
     Server,
-    Tag,
     Trash2,
-    Undo2,
     Waypoints,
     X,
 } from 'lucide-react';
@@ -31,11 +32,13 @@ import {
     type KeyboardEvent,
     type ReactNode,
 } from 'react';
+import { CanvasToolbar, EditModeActions } from '@/components/canvas-toolbar';
 import { DeviceIps } from '@/components/devices/device-ips';
 import {
     SnipeItImport,
     type SnipeItImportData,
 } from '@/components/devices/snipe-it-import';
+import { EmptyState } from '@/components/empty-state';
 import { FloorContextMenu } from '@/components/floor-plans/floor-context-menu';
 import { FloorDeviceDialog } from '@/components/floor-plans/floor-device-dialog';
 import {
@@ -106,7 +109,7 @@ import { useSiteContext } from '@/hooks/use-site-context';
 import { floorLinks, type FloorLinkRow } from '@/lib/floor-links';
 import { canRestack, nextName, restack } from '@/lib/floor-plan';
 import type { LayerOrderAction } from '@/lib/hardware-editor/document';
-import { cn, formatDateTime } from '@/lib/utils';
+import { cn, counted, formatDateTime } from '@/lib/utils';
 import {
     show as deviceShow,
     store as storeDevice,
@@ -188,115 +191,120 @@ type FloorClipboard = {
 let clipboard: FloorClipboard | null = null;
 
 export default function Floors(props: Props) {
+    // A new plan remounts the editor: replacing it from the edit mode must not leave that mode.
+    const [replacing, setReplacing] = useState<number | null>(null);
     if (!props.floor) return <NoFloor {...props} />;
-    return props.floor.image ? (
+    const { id, image } = props.floor;
+    return image ? (
         <FloorEditor
-            key={`${props.floor.id}:${props.floor.image.url}`}
+            key={`${id}:${image.url}`}
             {...props}
+            editing={props.editing || replacing === id}
+            onReplace={() => setReplacing(id)}
             floor={props.floor}
-            image={props.floor.image}
+            image={image}
         />
     ) : (
-        <FloorWithoutPlan key={props.floor.id} {...props} floor={props.floor} />
+        <FloorWithoutPlan key={id} {...props} floor={props.floor} />
     );
 }
 
-/** Floor switcher and floor actions; the edit controls sit in between. */
-function FloorMenu({
+type FloorMenuProps = {
+    floor: Floor;
+    editing?: boolean;
+    onAction: (action: Action) => void;
+};
+
+/** The page title is also the floor switcher. */
+function FloorSwitcher({
     company,
     site,
     floors,
     floor,
     editing = false,
     onAction,
-    children,
-}: {
+}: FloorMenuProps & {
     company: Company;
     site: Site;
     floors: FloorListItem[];
-    floor: Floor;
-    editing?: boolean;
-    onAction: (action: Action) => void;
-    children?: ReactNode;
 }) {
     return (
-        <>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        variant="outline"
-                        aria-label={`Piano ${floor.code}`}
-                    >
-                        <Layers className="text-muted-foreground" />
-                        <span className="text-muted-foreground">Piano</span>
-                        <span className="font-semibold">{floor.code}</span>
-                        <ChevronsUpDown className="text-muted-foreground" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                    <DropdownMenuRadioGroup
-                        value={String(floor.id)}
-                        onValueChange={(value) =>
-                            router.visit(
-                                show({
-                                    company: company.id,
-                                    site: site.id,
-                                    floor: Number(value),
-                                }),
-                            )
-                        }
-                    >
-                        {floors.map((item) => (
-                            <DropdownMenuRadioItem
-                                key={item.id}
-                                value={String(item.id)}
-                            >
-                                {item.code}
-                            </DropdownMenuRadioItem>
-                        ))}
-                    </DropdownMenuRadioGroup>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                        <DropdownMenuItem
-                            disabled={editing}
-                            onSelect={() => onAction('create')}
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    className="-mx-2 px-2 text-2xl font-medium tracking-tight has-[>svg]:px-2"
+                >
+                    Piano {floor.code}
+                    <ChevronsUpDown
+                        data-icon="inline-end"
+                        className="text-muted-foreground"
+                    />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48">
+                <DropdownMenuRadioGroup
+                    value={String(floor.id)}
+                    onValueChange={(value) =>
+                        router.visit(
+                            show({
+                                company: company.id,
+                                site: site.id,
+                                floor: Number(value),
+                            }),
+                        )
+                    }
+                >
+                    {floors.map((item) => (
+                        <DropdownMenuRadioItem
+                            key={item.id}
+                            value={String(item.id)}
                         >
-                            <Plus />
-                            Nuovo piano
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                </DropdownMenuContent>
-            </DropdownMenu>
-            {children}
-            {!editing && (
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <IconButton label={`Azioni piano ${floor.code}`}>
-                            <Ellipsis />
-                        </IconButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => onAction('image')}>
-                            <ImageUp />
-                            {floor.image
-                                ? 'Sostituisci planimetria'
-                                : 'Carica planimetria'}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => onAction('edit')}>
-                            <Pencil />
-                            Modifica piano
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => onAction('delete')}
-                        >
-                            <Trash2 />
-                            Elimina piano
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            )}
-        </>
+                            {item.code}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                    <DropdownMenuItem
+                        disabled={editing}
+                        onSelect={() => onAction('create')}
+                    >
+                        <Plus />
+                        Nuovo piano
+                    </DropdownMenuItem>
+                </DropdownMenuGroup>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function FloorActions({ floor, editing = false, onAction }: FloorMenuProps) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <IconButton
+                    label={`Azioni piano ${floor.code}`}
+                    disabled={editing}
+                >
+                    <Ellipsis />
+                </IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => onAction('edit')}>
+                    <Pencil />
+                    Modifica piano
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => onAction('delete')}
+                >
+                    <Trash2 />
+                    Elimina piano
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
 
@@ -390,16 +398,18 @@ function FloorWithoutPlan({ company, site, floors, floor }: FloorProps) {
             <Head title={`${floor.code} · Planimetrie · ${context}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6">
                 <ListPageHeader
-                    title={`Piano ${floor.code}`}
-                    icon={MapIcon}
-                    actions={
-                        <FloorMenu
+                    title={
+                        <FloorSwitcher
                             company={company}
                             site={site}
                             floors={floors}
                             floor={floor}
                             onAction={setAction}
                         />
+                    }
+                    icon={MapIcon}
+                    actions={
+                        <FloorActions floor={floor} onAction={setAction} />
                     }
                 />
                 <Empty className="min-h-[60vh] rounded-xl border">
@@ -447,7 +457,8 @@ function FloorEditor({
     types,
     snipeIt,
     snipeItImport,
-}: FloorProps & { image: FloorImage }) {
+    onReplace,
+}: FloorProps & { image: FloorImage; onReplace: () => void }) {
     const route = { company: company.id, site: site.id };
     const context = useSiteContext(company, site);
     const { auth } = usePage().props;
@@ -463,8 +474,9 @@ function FloorEditor({
     const [selected, setSelected] = useState<string | null>(select);
     const [showLinks, setShowLinks] = useState(initialShowLinks);
     const [search, setSearch] = useState('');
-    const [kinds, setKinds] = useState<Kind[]>(['device', 'rack']);
-    const [labels, setLabels] = useState(true);
+    // View filters of the drawing, never saved with the layout: element kinds, names and single layers.
+    const [shown, setShown] = useState<string[]>(['device', 'rack', 'labels']);
+    const [hiddenKeys, setHiddenKeys] = useState<string[]>([]);
     const [tab, setTab] = useState(floor.items.length ? 'layers' : 'unplaced');
     const [zoom, setZoom] = useState(1);
     const [error, setError] = useState('');
@@ -519,7 +531,7 @@ function FloorEditor({
             detail: [
                 `${rack.height_u}U`,
                 rack.floor,
-                `${rack.devices_count} dispositivi`,
+                counted(rack.devices_count, 'dispositivo', 'dispositivi'),
             ]
                 .filter(Boolean)
                 .join(' · '),
@@ -555,26 +567,31 @@ function FloorEditor({
     ];
     const byKey = new Map(entries.map((entry) => [entry.key, entry]));
     const term = search.trim().toLocaleLowerCase();
-    const matches = entries.filter(
-        (entry) =>
-            kinds.includes(entry.kind) &&
-            entry.terms.toLocaleLowerCase().includes(term),
+    const matches = entries.filter((entry) =>
+        entry.terms.toLocaleLowerCase().includes(term),
     );
     const unplaced = matches.filter((entry) => !placed.has(entry.key));
     // Catalog models become new elements; listed when searching, to keep the list short.
-    const modelMatches = term
-        ? models
-              .filter((model) =>
-                  [model.name, model.manufacturer.name, model.model_type?.name]
-                      .join(' ')
-                      .toLocaleLowerCase()
-                      .includes(term),
-              )
-              .slice(0, 8)
-        : [];
+    const modelMatches =
+        term && editing
+            ? models
+                  .filter((model) =>
+                      [
+                          model.name,
+                          model.manufacturer.name,
+                          model.model_type?.name,
+                      ]
+                          .join(' ')
+                          .toLocaleLowerCase()
+                          .includes(term),
+                  )
+                  .slice(0, 8)
+            : [];
     const markers: FloorMarker[] = items.flatMap((item) => {
         const entry = byKey.get(itemKey(item));
-        return entry && !item.hidden && kinds.includes(entry.kind)
+        return entry &&
+            !hiddenKeys.includes(entry.key) &&
+            shown.includes(entry.kind)
             ? [
                   {
                       key: entry.key,
@@ -604,7 +621,7 @@ function FloorEditor({
                       label: entry.label,
                       detail: entry.detail,
                       group: entry.group,
-                      hidden: item.hidden,
+                      hidden: hiddenKeys.includes(entry.key),
                       locked: item.locked,
                   },
               ]
@@ -675,10 +692,8 @@ function FloorEditor({
         form.clearErrors();
         form.setData('items', next);
     }
-    /** Changes saved with the layout: any of them opens the edit mode. */
     function patch(keys: string[], change: Partial<FloorItem>) {
-        if (processing) return;
-        setEditing(true);
+        if (!editing || processing) return;
         setItems(
             items.map((item) =>
                 keys.includes(itemKey(item)) ? { ...item, ...change } : item,
@@ -691,7 +706,7 @@ function FloorEditor({
         y: number,
         footprint?: Pick<FloorItem, 'width' | 'height'>,
     ) {
-        if (processing) return;
+        if (!editing || processing) return;
         const id = Number(key.slice(2));
         setItems([
             ...items.filter((item) => itemKey(item) !== key),
@@ -706,6 +721,11 @@ function FloorEditor({
                 height: footprint?.height ?? null,
             },
         ]);
+        // What has just been placed is always visible, whatever the view filters.
+        setHiddenKeys(hiddenKeys.filter((hidden) => hidden !== key));
+        setShown([
+            ...new Set([...shown, key.startsWith('r-') ? 'rack' : 'device']),
+        ]);
         setSelected(key);
     }
     function move(key: string, x: number, y: number) {
@@ -717,18 +737,17 @@ function FloorEditor({
         );
     }
     function remove(key: string) {
-        if (processing || itemOf(key)?.locked) return;
-        setEditing(true);
+        if (!editing || processing || itemOf(key)?.locked) return;
         setItems(items.filter((item) => itemKey(item) !== key));
         setSelected(null);
     }
     function hide(keys: string[], hidden: boolean) {
-        patch(keys, { hidden });
+        const rest = hiddenKeys.filter((key) => !keys.includes(key));
+        setHiddenKeys(hidden ? [...rest, ...keys] : rest);
         if (hidden && selected && keys.includes(selected)) setSelected(null);
     }
     function restackItem(key: string, order: LayerOrderAction) {
-        if (processing) return;
-        setEditing(true);
+        if (!editing || processing) return;
         setItems(restack(items, key, order));
     }
     function toggleFootprint(key: string) {
@@ -797,8 +816,7 @@ function FloorEditor({
     function paste(point: Point) {
         // Elements of another site cannot be placed here: its clipboard is ignored.
         const source = clipboard?.siteId === site.id ? clipboard : null;
-        if (!source || processing) return;
-        setEditing(true);
+        if (!source || !editing || processing) return;
         if (source.mode === 'cut') {
             clipboard = null;
             setPasteable(null);
@@ -839,7 +857,6 @@ function FloorEditor({
                     if (!device) return;
                     setCreated((list) => [...list, device]);
                     setCreating(null);
-                    setEditing(true);
                     place(`d-${device.id}`, point.x, point.y, footprint);
                 },
                 onError: (errors) =>
@@ -859,9 +876,19 @@ function FloorEditor({
             ...(point ?? canvas.current?.center() ?? { x: 0.5, y: 0.5 }),
         });
     }
+    function replacePlan() {
+        // The new plan reloads the floor: a draft would be lost.
+        if (unsaved) {
+            setError(
+                'Salva o annulla le modifiche prima di sostituire la planimetria.',
+            );
+            return;
+        }
+        onReplace();
+        setAction('image');
+    }
     function startCrop() {
-        if (processing) return;
-        setEditing(true);
+        if (!editing || processing) return;
         setSelected(null);
         setCropDraft(crop ?? { x: 0, y: 0, width: 1, height: 1 });
         setMode('crop');
@@ -874,13 +901,11 @@ function FloorEditor({
         setMode('normal');
     }
     function resetCrop() {
-        setEditing(true);
         form.setData('crop', null);
         setMode('normal');
     }
     function startMeasure() {
-        if (processing) return;
-        setEditing(true);
+        if (!editing || processing) return;
         setSelected(null);
         setMode('measure');
     }
@@ -910,7 +935,8 @@ function FloorEditor({
             cancelMode();
             return;
         }
-        if (!(event.ctrlKey || event.metaKey) || mode !== 'normal') return;
+        if (!editing || !(event.ctrlKey || event.metaKey) || mode !== 'normal')
+            return;
         const key = event.key.toLowerCase();
         if (key === 'c' && selected) copy(selected);
         else if (key === 'x' && selected) cut(selected);
@@ -922,9 +948,7 @@ function FloorEditor({
     }
     function placeAtCenter(key: string) {
         const center = canvas.current?.center();
-        if (!center) return;
-        setEditing(true);
-        place(key, center.x, center.y);
+        if (center) place(key, center.x, center.y);
     }
     function locate(entry: Entry) {
         setSelected(entry.key);
@@ -984,6 +1008,7 @@ function FloorEditor({
                 };
                 form.setDefaults(data);
                 form.setData(data);
+                setError('');
                 setCreated([]);
                 setMode('normal');
                 setEditing(false);
@@ -1038,15 +1063,17 @@ function FloorEditor({
                     />
                 )}
                 {content}
-                <IconButton
-                    label={`Posiziona ${entry.label} al centro della vista`}
-                    variant="ghost"
-                    className="size-8"
-                    disabled={processing}
-                    onClick={() => placeAtCenter(entry.key)}
-                >
-                    <MapPinPlus />
-                </IconButton>
+                {editing && (
+                    <IconButton
+                        label={`Posiziona ${entry.label} al centro della vista`}
+                        variant="ghost"
+                        className="size-8"
+                        disabled={processing}
+                        onClick={() => placeAtCenter(entry.key)}
+                    >
+                        <MapPinPlus />
+                    </IconButton>
+                )}
             </li>
         );
     }
@@ -1110,7 +1137,7 @@ function FloorEditor({
                     {row.issues.map((issue) => (
                         <span
                             key={issue}
-                            className="block text-xs break-words text-destructive"
+                            className="block text-xs break-words text-destructive-foreground"
                         >
                             {issue}
                         </span>
@@ -1224,53 +1251,32 @@ function FloorEditor({
             <Head title={`${floor.code} · Planimetrie · ${context}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
                 <ListPageHeader
-                    title={`Piano ${floor.code}`}
-                    icon={MapIcon}
-                    actions={
-                        <FloorMenu
+                    title={
+                        <FloorSwitcher
                             company={company}
                             site={site}
                             floors={floors}
                             floor={floor}
                             editing={editing}
                             onAction={setAction}
-                        >
-                            <ToggleGroup
-                                type="single"
-                                variant="outline"
-                                value={editing ? 'edit' : 'view'}
-                                onValueChange={changeMode}
-                                disabled={processing}
-                                aria-label="Modalità planimetria"
-                            >
-                                <ToggleGroupItem value="view">
-                                    <Eye />
-                                    Esplora
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="edit">
-                                    <Pencil />
-                                    Modifica
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                            {editing && (
-                                <>
-                                    <Button
-                                        variant="outline"
-                                        disabled={processing}
-                                        onClick={() => changeMode('view')}
-                                    >
-                                        <Undo2 />
-                                        Annulla
-                                    </Button>
-                                    <SaveButton
-                                        type="button"
-                                        processing={processing}
-                                        saved={!isDirty}
-                                        onClick={() => save()}
-                                    />
-                                </>
-                            )}
-                        </FloorMenu>
+                        />
+                    }
+                    icon={MapIcon}
+                    actions={
+                        <>
+                            <EditModeActions
+                                editing={editing}
+                                dirty={unsaved && mode === 'normal'}
+                                processing={processing}
+                                onModeChange={changeMode}
+                                onSave={() => save()}
+                            />
+                            <FloorActions
+                                floor={floor}
+                                editing={editing}
+                                onAction={setAction}
+                            />
+                        </>
                     }
                 />
                 {feedback && (
@@ -1301,7 +1307,7 @@ function FloorEditor({
                             className="min-h-0 flex-1 gap-0"
                         >
                             <TabsList
-                                className="mx-3 mt-3 grid grid-cols-2"
+                                className="mx-3 mt-3 w-[calc(100%-1.5rem)] *:flex-auto"
                                 aria-label="Elementi della sede"
                             >
                                 <TabsTrigger value="unplaced">
@@ -1319,7 +1325,7 @@ function FloorEditor({
                                         variant="secondary"
                                         className="tabular-nums"
                                     >
-                                        {items.length}
+                                        {layers.length}
                                     </Badge>
                                 </TabsTrigger>
                             </TabsList>
@@ -1327,38 +1333,51 @@ function FloorEditor({
                                 value="unplaced"
                                 className="m-0 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3"
                             >
-                                <div className="flex flex-wrap gap-2">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={processing}
-                                        onClick={() => openCreate(null)}
-                                    >
-                                        <Plus />
-                                        Nuovo dispositivo
-                                    </Button>
-                                    {snipeIt && (
-                                        <SnipeItImport
-                                            company={company}
-                                            site={site}
-                                            data={snipeItImport}
-                                            label="Importa da Snipe-IT"
+                                {editing && (
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            variant="outline"
                                             size="sm"
-                                        />
-                                    )}
-                                </div>
+                                            disabled={processing}
+                                            onClick={() => openCreate(null)}
+                                        >
+                                            <Plus />
+                                            Nuovo dispositivo
+                                        </Button>
+                                        {snipeIt && (
+                                            <SnipeItImport
+                                                company={company}
+                                                site={site}
+                                                data={snipeItImport}
+                                                label="Importa da Snipe-IT"
+                                                size="sm"
+                                            />
+                                        )}
+                                    </div>
+                                )}
                                 {unplaced.length ? (
                                     <ul className="flex flex-col gap-2">
                                         {unplaced.map(entryRow)}
                                     </ul>
                                 ) : (
-                                    <p className="px-2 py-4 text-center text-sm text-muted-foreground">
-                                        {term
-                                            ? 'Nessun elemento trovato'
-                                            : entries.length
-                                              ? 'Tutto è posizionato'
-                                              : 'Nessun dispositivo o rack nella sede'}
-                                    </p>
+                                    <EmptyState
+                                        compact
+                                        className="flex-none"
+                                        icon={
+                                            term
+                                                ? Search
+                                                : entries.length
+                                                  ? MapPinCheck
+                                                  : Monitor
+                                        }
+                                        title={
+                                            term
+                                                ? 'Nessun risultato'
+                                                : entries.length
+                                                  ? 'Tutto è posizionato'
+                                                  : 'Nessun dispositivo o rack nella sede'
+                                        }
+                                    />
                                 )}
                                 {modelMatches.length > 0 && (
                                     <section
@@ -1372,9 +1391,7 @@ function FloorEditor({
                                             {modelMatches.map((model) => (
                                                 <li
                                                     key={model.id}
-                                                    draggable={
-                                                        editing && !processing
-                                                    }
+                                                    draggable={!processing}
                                                     onDragStart={(event) => {
                                                         event.dataTransfer.setData(
                                                             FLOOR_PLAN_DRAG_TYPE,
@@ -1383,23 +1400,12 @@ function FloorEditor({
                                                         event.dataTransfer.effectAllowed =
                                                             'copy';
                                                     }}
-                                                    className={cn(
-                                                        'flex items-center gap-2 rounded-lg border border-dashed bg-background py-1.5 pr-1.5 pl-2 transition-colors',
-                                                        editing &&
-                                                            'cursor-grab hover:border-primary/50 hover:bg-accent active:cursor-grabbing',
-                                                    )}
+                                                    className="flex cursor-grab items-center gap-2 rounded-lg border border-dashed bg-background py-1.5 pr-1.5 pl-2 transition-colors hover:border-primary/50 hover:bg-accent active:cursor-grabbing"
                                                 >
-                                                    {editing ? (
-                                                        <GripVertical
-                                                            className="size-4 shrink-0 text-muted-foreground"
-                                                            aria-hidden
-                                                        />
-                                                    ) : (
-                                                        <Plus
-                                                            className="size-4 shrink-0 text-muted-foreground"
-                                                            aria-hidden
-                                                        />
-                                                    )}
+                                                    <GripVertical
+                                                        className="size-4 shrink-0 text-muted-foreground"
+                                                        aria-hidden
+                                                    />
                                                     <span className="min-w-0 flex-1">
                                                         <span className="block truncate text-sm font-medium">
                                                             {model.name}
@@ -1441,6 +1447,7 @@ function FloorEditor({
                                     <FloorLayers
                                         layers={layers}
                                         selected={selected}
+                                        editing={editing}
                                         disabled={processing}
                                         onLocate={(key) => {
                                             const entry = byKey.get(key);
@@ -1456,11 +1463,15 @@ function FloorEditor({
                                         }
                                     />
                                 ) : (
-                                    <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-                                        {term
-                                            ? 'Nessun risultato'
-                                            : 'Nessun elemento sul piano'}
-                                    </p>
+                                    <EmptyState
+                                        compact
+                                        icon={term ? Search : Layers}
+                                        title={
+                                            term
+                                                ? 'Nessun risultato'
+                                                : 'Nessun elemento sul piano'
+                                        }
+                                    />
                                 )}
                             </TabsContent>
                         </Tabs>
@@ -1469,57 +1480,91 @@ function FloorEditor({
                         className="relative order-1 flex min-w-0 flex-col overflow-hidden rounded-xl border bg-background lg:order-2"
                         aria-label={`Planimetria del piano ${floor.code}`}
                     >
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b p-2">
-                            <div className="flex items-center gap-2">
+                        <CanvasToolbar
+                            views={
                                 <ToggleGroup
                                     type="multiple"
                                     variant="outline"
                                     size="sm"
-                                    value={kinds}
-                                    onValueChange={(value) =>
-                                        setKinds(value as Kind[])
-                                    }
+                                    value={shown}
+                                    onValueChange={setShown}
                                     aria-label="Elementi visibili"
                                 >
-                                    <ToggleGroupItem value="device">
-                                        <Monitor />
-                                        Dispositivi
-                                    </ToggleGroupItem>
-                                    <ToggleGroupItem value="rack">
-                                        <Server />
-                                        Rack
-                                    </ToggleGroupItem>
+                                    {[
+                                        ['device', 'Dispositivi'],
+                                        ['rack', 'Rack'],
+                                        ['labels', 'Nomi'],
+                                    ].map(([value, label]) => (
+                                        <ToggleGroupItem
+                                            key={value}
+                                            value={value}
+                                            className="px-2.5"
+                                        >
+                                            {shown.includes(value) ? (
+                                                <Eye />
+                                            ) : (
+                                                <EyeOff />
+                                            )}
+                                            {label}
+                                        </ToggleGroupItem>
+                                    ))}
                                 </ToggleGroup>
-                                <Toggle
-                                    variant="outline"
-                                    size="sm"
-                                    pressed={labels}
-                                    onPressedChange={setLabels}
-                                    aria-label="Mostra i nomi"
-                                >
-                                    <Tag />
-                                    Nomi
-                                </Toggle>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={processing || mode !== 'normal'}
-                                    onClick={startCrop}
-                                >
-                                    <Crop />
-                                    Ritaglia
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={processing || mode !== 'normal'}
-                                    onClick={startMeasure}
-                                >
-                                    <Ruler />
-                                    Scala
-                                </Button>
-                            </div>
-                            <div className="flex items-center gap-1">
+                            }
+                            tools={
+                                editing && (
+                                    <>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label="Sostituisci planimetria"
+                                            disabled={
+                                                processing || mode !== 'normal'
+                                            }
+                                            onClick={replacePlan}
+                                        >
+                                            <ImageUp data-icon="inline-start" />
+                                            Sostituisci
+                                            {/* The full name only where the tools stay on one row. */}
+                                            <span className="hidden @4xl:inline">
+                                                planimetria
+                                            </span>
+                                        </Button>
+                                        <Toggle
+                                            variant="outline"
+                                            size="sm"
+                                            className="px-2.5"
+                                            pressed={mode === 'crop'}
+                                            onPressedChange={(on) =>
+                                                on ? startCrop() : cancelMode()
+                                            }
+                                            disabled={
+                                                processing || mode === 'measure'
+                                            }
+                                        >
+                                            <Crop />
+                                            Ritaglia
+                                        </Toggle>
+                                        <Toggle
+                                            variant="outline"
+                                            size="sm"
+                                            className="px-2.5"
+                                            pressed={mode === 'measure'}
+                                            onPressedChange={(on) =>
+                                                on
+                                                    ? startMeasure()
+                                                    : cancelMode()
+                                            }
+                                            disabled={
+                                                processing || mode === 'crop'
+                                            }
+                                        >
+                                            <Ruler />
+                                            Scala
+                                        </Toggle>
+                                    </>
+                                )
+                            }
+                            zoom={
                                 <ZoomControls
                                     zoom={zoom}
                                     onZoom={(factor) =>
@@ -1528,8 +1573,8 @@ function FloorEditor({
                                     onFit={() => canvas.current?.fit()}
                                     fitLabel="Adatta planimetria"
                                 />
-                            </div>
-                        </div>
+                            }
+                        />
                         <div className="relative h-[72vh] min-h-[28rem]">
                             <ContextMenu disabled={mode !== 'normal'}>
                                 <ContextMenuTrigger
@@ -1546,7 +1591,7 @@ function FloorEditor({
                                         selected={selected}
                                         highlighted={highlighted}
                                         lines={[...lines.values()]}
-                                        labels={labels}
+                                        labels={shown.includes('labels')}
                                         editing={editing && !processing}
                                         mode={mode}
                                         cropDraft={cropDraft}
@@ -1599,6 +1644,7 @@ function FloorEditor({
                                               }
                                             : null
                                     }
+                                    editing={editing}
                                     canPaste={!!pasteable}
                                     pasteLabel={
                                         pasteable
@@ -1805,20 +1851,20 @@ function FloorEditor({
                                                     <h3 className="text-sm font-medium">
                                                         Collegamenti
                                                     </h3>
-                                                    <Toggle
-                                                        variant="outline"
-                                                        size="sm"
-                                                        pressed={showLinks}
-                                                        onPressedChange={
-                                                            setShowLinks
-                                                        }
-                                                        disabled={
-                                                            !linked?.rows.length
-                                                        }
-                                                    >
-                                                        <Waypoints />
-                                                        Mostra collegamenti
-                                                    </Toggle>
+                                                    {!!linked?.rows.length && (
+                                                        <Toggle
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="px-2.5"
+                                                            pressed={showLinks}
+                                                            onPressedChange={
+                                                                setShowLinks
+                                                            }
+                                                        >
+                                                            <Waypoints />
+                                                            Mostra collegamenti
+                                                        </Toggle>
+                                                    )}
                                                 </div>
                                                 {!linked ? (
                                                     <div className="flex flex-col gap-2 px-2 pb-2">
@@ -1912,7 +1958,7 @@ function FloorEditor({
                                                             Ingombro
                                                         </h3>
                                                         <Button
-                                                            variant="ghost"
+                                                            variant="outline"
                                                             size="sm"
                                                             disabled={
                                                                 processing ||
@@ -1924,6 +1970,11 @@ function FloorEditor({
                                                                 )
                                                             }
                                                         >
+                                                            {activeItem.width ? (
+                                                                <X />
+                                                            ) : (
+                                                                <RectangleHorizontal />
+                                                            )}
                                                             {activeItem.width
                                                                 ? 'Rimuovi'
                                                                 : 'Disegna'}
@@ -2034,7 +2085,7 @@ function FloorEditor({
                                             <div className="border-t p-3">
                                                 <Button
                                                     variant="outline"
-                                                    className="w-full text-destructive hover:text-destructive"
+                                                    className="w-full text-destructive-foreground hover:bg-destructive/10 hover:text-destructive-foreground"
                                                     disabled={
                                                         processing ||
                                                         !!activeItem?.locked

@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { errorMessage } from '@/lib/http';
 
 export type PdfDocument = {
     blob: Blob;
@@ -69,9 +70,10 @@ export function PrintWorkspace({
                     .catch((reason: unknown) => {
                         if (cancelled) return;
                         setError(
-                            reason instanceof Error
-                                ? reason.message
-                                : 'Generazione del PDF non riuscita. Riprova.',
+                            errorMessage(
+                                reason,
+                                'Generazione del PDF non riuscita. Riprova.',
+                            ),
                         );
                     })
                     .finally(() => {

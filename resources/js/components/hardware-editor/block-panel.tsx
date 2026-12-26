@@ -1,5 +1,5 @@
-import { Check, Grid2X2, X } from 'lucide-react';
-import { IconButton } from '@/components/icon-button';
+import { Check, Grid2X2 } from 'lucide-react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Slider } from '@/components/ui/slider';
@@ -9,10 +9,52 @@ import {
     type BlockOptions,
     type ConnectorType,
 } from '@/lib/hardware-editor/document';
+import { counted } from '@/lib/utils';
 import { ConnectorIcon } from './connector-icon';
 import { Choice, NumberField } from './editor-fields';
 
 const portCounts = [2, 4, 6, 8, 12, 16, 24, 48, 52];
+
+/** One label for a slider and for the number field that sets the same value precisely. */
+function SliderField({
+    label,
+    ticks,
+    children,
+    ...slider
+}: ComponentProps<typeof Slider> & {
+    label: string;
+    /** Values under the track, each with its position from 0 to 1. */
+    ticks: [position: number, value: number][];
+    children: ReactNode;
+}) {
+    const id = useId();
+    return (
+        <Field className="gap-1.5">
+            <FieldLabel id={id}>{label}</FieldLabel>
+            <div className="grid grid-cols-[minmax(0,1fr)_5rem] items-start gap-4">
+                <div>
+                    <Slider aria-labelledby={id} className="h-10" {...slider} />
+                    {/* Inset by half a thumb, so that each value sits under the thumb. */}
+                    <div
+                        className="relative mx-2 h-4 text-xs text-muted-foreground tabular-nums"
+                        aria-hidden="true"
+                    >
+                        {ticks.map(([position, value]) => (
+                            <span
+                                key={value}
+                                className="absolute -translate-x-1/2"
+                                style={{ left: `${position * 100}%` }}
+                            >
+                                {value}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+                {children}
+            </div>
+        </Field>
+    );
+}
 
 export function BlockPanel({
     options,
@@ -54,19 +96,10 @@ export function BlockPanel({
                 onInsert();
             }}
         >
-            <div className="flex items-center justify-between gap-2 border-b p-3">
-                <h2 className="flex items-center gap-2 text-sm font-medium">
-                    <Grid2X2 className="size-4" />
-                    Blocco porte
-                </h2>
-                <IconButton
-                    label="Annulla blocco porte"
-                    variant="ghost"
-                    onClick={onClose}
-                >
-                    <X />
-                </IconButton>
-            </div>
+            <h2 className="flex min-h-14 items-center gap-2 border-b px-4 py-2 text-sm font-medium">
+                <Grid2X2 className="size-4" />
+                Blocco porte
+            </h2>
             <div className="flex-1 overflow-y-auto p-4">
                 <FieldGroup>
                     <Choice
@@ -85,50 +118,33 @@ export function BlockPanel({
                             patch({ type: type as ConnectorType })
                         }
                     />
-                    <div className="grid grid-cols-[minmax(0,1fr)_5rem] items-start gap-3">
-                        <Field className="gap-1.5">
-                            <FieldLabel id="block-count-label">
-                                Numero di porte
-                            </FieldLabel>
-                            <Slider
-                                aria-labelledby="block-count-label"
-                                aria-valuetext={`${options.count} porte`}
-                                className="h-10"
-                                min={0}
-                                max={portCounts.length - 1}
-                                step={1}
-                                value={[sliderValue]}
-                                onValueChange={([index]) =>
-                                    setCount(portCounts[index])
-                                }
-                            />
-                            <div
-                                className="relative h-4 text-xs text-muted-foreground tabular-nums"
-                                aria-hidden="true"
-                            >
-                                {portCounts.map((count, index) => (
-                                    <span
-                                        key={count}
-                                        className="absolute"
-                                        style={{
-                                            left: `${(index / (portCounts.length - 1)) * 100}%`,
-                                            transform: `translateX(${index === 0 ? 0 : index === portCounts.length - 1 ? -100 : -50}%)`,
-                                        }}
-                                    >
-                                        {count}
-                                    </span>
-                                ))}
-                            </div>
-                        </Field>
+                    <SliderField
+                        label="Numero di porte"
+                        ticks={portCounts.map((count, index) => [
+                            index / (portCounts.length - 1),
+                            count,
+                        ])}
+                        aria-valuetext={counted(
+                            options.count,
+                            'porta',
+                            'porte',
+                        )}
+                        min={0}
+                        max={portCounts.length - 1}
+                        step={1}
+                        value={[sliderValue]}
+                        onValueChange={([index]) => setCount(portCounts[index])}
+                    >
                         <NumberField
                             live
-                            label="Porte"
+                            hideLabel
+                            label="Numero di porte"
                             value={options.count}
                             min={1}
                             max={96}
                             onChange={setCount}
                         />
-                    </div>
+                    </SliderField>
                     <div className="grid grid-cols-2 gap-3">
                         <NumberField
                             live
@@ -153,102 +169,60 @@ export function BlockPanel({
                     </div>
                     {(
                         [
-                            ['gapX', 'Spazio orizzontale', 'Orizzontale'],
-                            ['gapY', 'Spazio verticale', 'Verticale'],
+                            ['gapX', 'Spazio orizzontale'],
+                            ['gapY', 'Spazio verticale'],
                         ] as const
-                    ).map(([key, label, shortLabel]) => (
-                        <div
+                    ).map(([key, label]) => (
+                        <SliderField
                             key={key}
-                            className="grid grid-cols-[minmax(0,1fr)_5rem] items-start gap-3"
+                            label={label}
+                            ticks={[0, 75, 150, 225, 300].map((value) => [
+                                value / 300,
+                                value,
+                            ])}
+                            min={0}
+                            max={300}
+                            step={0.1}
+                            value={[options[key]]}
+                            onValueChange={([value]) => patch({ [key]: value })}
                         >
-                            <Field className="gap-1.5">
-                                <FieldLabel id={`block-${key}-label`}>
-                                    {label}
-                                </FieldLabel>
-                                <Slider
-                                    aria-labelledby={`block-${key}-label`}
-                                    className="h-10"
-                                    min={0}
-                                    max={300}
-                                    step={0.1}
-                                    value={[options[key]]}
-                                    onValueChange={([value]) =>
-                                        patch({ [key]: value })
-                                    }
-                                />
-                                <div
-                                    className="relative h-4 text-xs text-muted-foreground tabular-nums"
-                                    aria-hidden="true"
-                                >
-                                    {[0, 75, 150, 225, 300].map((value) => (
-                                        <span
-                                            key={value}
-                                            className="absolute"
-                                            style={{
-                                                left: `${value / 3}%`,
-                                                transform: `translateX(${value === 0 ? 0 : value === 300 ? -100 : -50}%)`,
-                                            }}
-                                        >
-                                            {value}
-                                        </span>
-                                    ))}
-                                </div>
-                            </Field>
                             <NumberField
                                 live
-                                label={shortLabel}
+                                hideLabel
+                                label={label}
                                 value={options[key]}
                                 min={0}
                                 max={300}
                                 step={0.1}
                                 onChange={(value) => patch({ [key]: value })}
                             />
-                        </div>
+                        </SliderField>
                     ))}
-                    <div className="grid grid-cols-[minmax(0,1fr)_5rem] items-start gap-3">
-                        <Field className="gap-1.5">
-                            <FieldLabel id="block-scale-label">
-                                Scala porte %
-                            </FieldLabel>
-                            <Slider
-                                aria-labelledby="block-scale-label"
-                                className="h-10"
-                                min={20}
-                                max={800}
-                                step={0.1}
-                                value={[options.scale * 100]}
-                                onValueChange={([scale]) =>
-                                    patch({ scale: scale / 100 })
-                                }
-                            />
-                            <div
-                                className="relative h-4 text-xs text-muted-foreground tabular-nums"
-                                aria-hidden="true"
-                            >
-                                {[20, 200, 400, 600, 800].map((value) => (
-                                    <span
-                                        key={value}
-                                        className="absolute"
-                                        style={{
-                                            left: `${((value - 20) / 780) * 100}%`,
-                                            transform: `translateX(${value === 20 ? 0 : value === 800 ? -100 : -50}%)`,
-                                        }}
-                                    >
-                                        {value}
-                                    </span>
-                                ))}
-                            </div>
-                        </Field>
+                    <SliderField
+                        label="Scala porte %"
+                        ticks={[20, 200, 400, 600, 800].map((value) => [
+                            (value - 20) / 780,
+                            value,
+                        ])}
+                        min={20}
+                        max={800}
+                        step={0.1}
+                        value={[options.scale * 100]}
+                        onValueChange={([scale]) =>
+                            patch({ scale: scale / 100 })
+                        }
+                    >
                         <NumberField
                             live
-                            label="Scala %"
+                            hideLabel
+                            label="Scala porte %"
                             value={options.scale * 100}
                             min={20}
                             max={800}
                             step={0.1}
                             onChange={(scale) => patch({ scale: scale / 100 })}
                         />
-                    </div>
+                    </SliderField>
                     <Choice
                         label="Rotazione porte"
                         value={String(options.rotation)}
@@ -289,7 +263,7 @@ export function BlockPanel({
                 </Button>
                 <Button type="submit">
                     <Check />
-                    Inserisci {options.count} porte
+                    Inserisci {counted(options.count, 'porta', 'porte')}
                 </Button>
             </div>
         </form>

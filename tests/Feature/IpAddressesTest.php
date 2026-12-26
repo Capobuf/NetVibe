@@ -237,9 +237,16 @@ class IpAddressesTest extends TestCase
         $subnet = $site->subnets()->create(Ipv4Cidr::parse('10.0.0.0/24'));
         $show = route('companies.sites.subnets.show', [$company, $site, $subnet]);
 
-        $this->get($show.'?hide_free=1')->assertOk();
+        // Reading a page with the filter applies it without saving it.
+        $this->get($show.'?hide_free=1')->assertInertia(fn (Assert $page) => $page->where('query.hide_free', 1));
+        $this->get($show)->assertInertia(fn (Assert $page) => $page->where('query.hide_free', 0));
+
+        $this->from($show)->patch(route('preferences.update'), ['subnet_hide_free' => true])
+            ->assertRedirect($show)->assertSessionHasNoErrors();
         $this->get($show)->assertInertia(fn (Assert $page) => $page
             ->where('query.hide_free', 1)->where('auth.user.subnet_table_separators', false));
+        $this->get($show.'?hide_free=0')->assertInertia(fn (Assert $page) => $page
+            ->where('query.hide_free', 0)->where('auth.user.subnet_hide_free', true));
 
         $this->from($show)->patch(route('preferences.update'), ['subnet_table_separators' => true])
             ->assertRedirect($show)->assertSessionHasNoErrors();

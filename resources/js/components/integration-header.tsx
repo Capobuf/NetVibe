@@ -78,8 +78,8 @@ export function IntegrationStatus({
                 aria-hidden="true"
                 className={cn(
                     'size-1.5 rounded-full',
-                    state === 'active' && 'bg-emerald-500',
-                    state === 'suspended' && 'bg-amber-500',
+                    state === 'active' && 'bg-success',
+                    state === 'suspended' && 'bg-warning',
                     state === 'error' && 'bg-current',
                     (state === 'pending' || state === 'unconfigured') &&
                         'bg-muted-foreground',
@@ -124,12 +124,17 @@ export function IntegrationHeader({
     actions?: ReactNode;
 }) {
     return (
-        <Item variant="outline">
+        <Item
+            variant="outline"
+            // Same width as the settings forms, on every page of an integration.
+            className="w-full max-w-3xl"
+        >
             <ItemMedia variant="icon" className="size-10 bg-background">
                 {mark}
             </ItemMedia>
-            <ItemContent className="min-w-0">
-                <ItemTitle className="text-base">
+            {/* The basis sends the actions below on a phone, instead of over the status. */}
+            <ItemContent className="min-w-0 basis-52">
+                <ItemTitle className="flex-wrap text-base">
                     {title}
                     <IntegrationStatus state={state} details={details} />
                 </ItemTitle>
@@ -152,13 +157,9 @@ export type Section<T extends string> = {
     icon: LucideIcon;
     count?: number;
     href?: NonNullable<InertiaLinkProps['href']>;
-    disabled?: boolean;
 };
 
-/**
- * Second-level sections of an integration. The line variant keeps them
- * visually below the integration selector; sections with an href are pages.
- */
+/** Second-level sections of an integration; sections with an href are pages. A single section needs no tabs. */
 export function SectionTabs<T extends string>({
     value,
     sections,
@@ -180,10 +181,10 @@ export function SectionTabs<T extends string>({
                 else onChange?.(next as T);
             }}
         >
-            <TabsList variant="line" aria-label={label}>
+            <TabsList aria-label={label}>
                 {sections.map(
-                    ({ value: key, label, icon: Icon, count, disabled }) => (
-                        <TabsTrigger key={key} value={key} disabled={disabled}>
+                    ({ value: key, label, icon: Icon, count }) => (
+                        <TabsTrigger key={key} value={key}>
                             <Icon aria-hidden="true" />
                             {label}
                             {count ? (

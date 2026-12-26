@@ -65,7 +65,7 @@ class DeviceAssignment
         }
         if ($current?->device_id && (! $deviceId || ($current->device_id === $deviceId && $current->device_interface_id && ! $interfaceId))) {
             throw ValidationException::withMessages([
-                $deviceId ? 'device_interface_id' : 'device_id' => 'Per rimuovere l’associazione, usa «Libera IP» e conferma la cancellazione di tutti i dati dell’IP.',
+                $deviceId ? 'device_interface_id' : 'device_id' => 'Per rimuovere l’associazione, usa «Elimina IP» e conferma la cancellazione di tutti i dati dell’IP.',
             ]);
         }
 

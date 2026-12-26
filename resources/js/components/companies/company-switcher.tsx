@@ -38,7 +38,7 @@ export function CompanySwitcher() {
     const {
         component,
         url,
-        props: { auth, companyNavigation, navigationArea },
+        props: { auth, companyNavigation },
     } = usePage();
     const [open, setOpen] = useState(false);
     const [creating, setCreating] = useState(false);
@@ -49,7 +49,7 @@ export function CompanySwitcher() {
         companyNavigation;
     const company = companies.find((item) => item.id === currentCompanyId);
     const site = sites.find((item) => item.id === currentSiteId);
-    const showSites = navigationArea !== 'administration' && sites.length > 1;
+    const showSites = sites.length > 1;
     const term = search.trim().toLocaleLowerCase();
     const visible = companies.filter((item) =>
         item.name.toLocaleLowerCase().includes(term),

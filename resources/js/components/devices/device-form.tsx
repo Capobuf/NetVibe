@@ -1,8 +1,9 @@
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { CopyValue } from '@/components/copy-value';
 import { Form, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DeviceImage } from '@/components/devices/device-image';
 import {
     ExternalLink,
@@ -13,15 +14,6 @@ import {
 } from 'lucide-react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-    DialogClose,
-} from '@/components/ui/dialog';
 import {
     MikrotikDevice,
     type MikrotikConnection,
@@ -34,7 +26,15 @@ import {
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { SnipeItMark } from '@/components/snipe-it-mark';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SheetContent } from '@/components/ui/sheet';
+import {
+    Sheet,
+    SheetClose,
+    SheetContent,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
 import {
     Field,
     FieldDescription,
@@ -73,8 +73,11 @@ export function DeviceForm({
     mikrotik = null,
     initialManagementTab,
     view = 'infrastructure',
+    trigger,
 }: {
     view?: DeviceView;
+    /** Replaces «Nuovo» as the opener, for the empty state. */
+    trigger?: ReactNode;
     company: number;
     site: number;
     manufacturers: Manufacturer[];
@@ -123,7 +126,7 @@ export function DeviceForm({
         (mikrotik?.sync_status && mikrotik.sync_status !== 'ok') ||
         (mikrotik?.check_status && mikrotik.check_status !== 'ok') ||
         (mikrotik?.sync_summary?.problems ?? 0) > 0;
-    const Content = device ? SheetContent : DialogContent;
+    const integrated = !!device && (isMikrotik || linked);
     const models = manufacturers.flatMap((manufacturer) =>
         (manufacturer.models ?? []).map((model) => ({
             ...model,
@@ -134,10 +137,21 @@ export function DeviceForm({
     const inheritedClassification = selectedModel?.is_infrastructure
         ? 'infrastructure'
         : 'other';
+    function closeModelDraft() {
+        setModelDraft(null);
+        requestAnimationFrame(() =>
+            document.getElementById('device-model')?.focus(),
+        );
+    }
     return (
-        <Dialog
+        <Sheet
             open={open}
             onOpenChange={(value) => {
+                // Leaving the new model goes back to the device, with what was already typed.
+                if (!value && modelDraft) {
+                    closeModelDraft();
+                    return;
+                }
                 setOpen(value);
                 if (value) {
                     setDeleting(false);
@@ -154,7 +168,7 @@ export function DeviceForm({
                 }
             }}
         >
-            <DialogTrigger asChild>
+            <SheetTrigger asChild>
                 {device ? (
                     <Button variant="outline">
                         <Settings2 data-icon="inline-start" />
@@ -162,7 +176,7 @@ export function DeviceForm({
                         {integrationProblem ? (
                             <>
                                 <TriangleAlert
-                                    className="text-destructive"
+                                    className="text-destructive-foreground"
                                     data-icon="inline-end"
                                 />
                                 <span className="sr-only">
@@ -172,36 +186,35 @@ export function DeviceForm({
                         ) : null}
                     </Button>
                 ) : (
-                    <NewItemButton aria-label="Nuovo: crea dispositivo" />
+                    (trigger ?? (
+                        <NewItemButton aria-label="Nuovo: crea dispositivo" />
+                    ))
                 )}
-            </DialogTrigger>
-            <Content
-                className={cn(
-                    'flex flex-col gap-0 overflow-hidden p-0',
-                    device
-                        ? tab === 'general' || deleting
-                            ? 'w-full sm:max-w-2xl'
-                            : 'w-full sm:max-w-5xl'
-                        : 'max-h-[90dvh] sm:max-w-xl',
-                )}
+            </SheetTrigger>
+            <SheetContent
+                // The integration tabs hold tables; the width never changes between tabs.
+                size={integrated ? 'wide' : 'default'}
+                className={modelDraft ? 'overflow-y-auto' : 'overflow-hidden'}
                 aria-describedby={undefined}
             >
-                <DialogHeader className="shrink-0 border-b p-6 pr-12">
-                    <DialogTitle>
-                        {device
-                            ? `${deleting ? 'Elimina' : 'Gestisci'} ${device.name}`
-                            : 'Nuovo dispositivo'}
-                    </DialogTitle>
-                </DialogHeader>
+                {modelDraft ? null : (
+                    <SheetHeader>
+                        <SheetTitle>
+                            {device
+                                ? `${deleting ? 'Elimina' : 'Gestisci'} ${device.name}`
+                                : 'Nuovo dispositivo'}
+                        </SheetTitle>
+                    </SheetHeader>
+                )}
                 <Tabs
                     value={tab}
                     onValueChange={setSelectedTab}
                     className={cn(
                         'min-h-0 min-w-0 flex-1 gap-0',
-                        deleting && 'hidden',
+                        (deleting || modelDraft) && 'hidden',
                     )}
                 >
-                    {device && (isMikrotik || snipeIt) ? (
+                    {integrated ? (
                         <div className="shrink-0 overflow-x-auto border-b px-6 py-4">
                             <TabsList aria-label="Gestione dispositivo">
                                 <TabsTrigger value="general">
@@ -215,7 +228,7 @@ export function DeviceForm({
                                 ) : null}
                                 {snipeIt ? (
                                     <TabsTrigger value="snipe-it">
-                                        <SnipeItMark className="size-5" />
+                                        <SnipeItMark />
                                         Snipe-IT
                                     </TabsTrigger>
                                 ) : null}
@@ -448,131 +461,135 @@ export function DeviceForm({
                                                         message={errors.image}
                                                     />
                                                 </Field>
-                                                <Field
-                                                    data-invalid={!!errors.name}
-                                                >
-                                                    <FieldLabel htmlFor="device-name">
-                                                        Nome *
-                                                    </FieldLabel>
-                                                    <Input
-                                                        id="device-name"
-                                                        name="name"
-                                                        defaultValue={
-                                                            device?.name
+                                                <div className="grid items-start gap-7 @2xl/field-group:grid-cols-2">
+                                                    <Field
+                                                        data-invalid={!!errors.name}
+                                                    >
+                                                        <FieldLabel htmlFor="device-name">
+                                                            Nome *
+                                                        </FieldLabel>
+                                                        <Input
+                                                            id="device-name"
+                                                            name="name"
+                                                            defaultValue={
+                                                                device?.name
+                                                            }
+                                                            maxLength={255}
+                                                            autoFocus={
+                                                                tab === 'general'
+                                                            }
+                                                            required
+                                                            disabled={processing}
+                                                            aria-invalid={
+                                                                !!errors.name
+                                                            }
+                                                        />
+                                                        <InputError
+                                                            message={errors.name}
+                                                        />
+                                                    </Field>
+                                                    <Field
+                                                        data-invalid={
+                                                            !!errors.device_model_id
                                                         }
-                                                        maxLength={255}
-                                                        autoFocus={
-                                                            tab === 'general'
-                                                        }
-                                                        required
-                                                        disabled={processing}
-                                                        aria-invalid={
-                                                            !!errors.name
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={errors.name}
-                                                    />
-                                                </Field>
-                                                <Field
-                                                    data-invalid={
-                                                        !!errors.device_model_id
-                                                    }
-                                                >
-                                                    <FieldLabel htmlFor="device-model">
-                                                        Modello *
-                                                    </FieldLabel>
-                                                    <CatalogCombobox
-                                                        id="device-model"
-                                                        name="device_model_id"
-                                                        items={models}
-                                                        required
-                                                        value={model}
-                                                        onChange={setModel}
-                                                        placeholder={
-                                                            auth.user
-                                                                .is_superadmin
-                                                                ? 'Cerca o aggiungi modello…'
-                                                                : 'Cerca modello…'
-                                                        }
-                                                        onCreate={
-                                                            auth.user
-                                                                .is_superadmin
-                                                                ? (name) => {
-                                                                      setModelDraft(
-                                                                          {
-                                                                              name,
-                                                                          },
-                                                                      );
-                                                                  }
-                                                                : undefined
-                                                        }
-                                                        disabled={processing}
-                                                        error={
-                                                            errors.device_model_id
-                                                        }
-                                                    />
-                                                </Field>
-                                                <Field
-                                                    data-invalid={
-                                                        !!errors.serial_number
-                                                    }
-                                                >
-                                                    <FieldLabel htmlFor="device-serial">
-                                                        Seriale
-                                                    </FieldLabel>
-                                                    <Input
-                                                        id="device-serial"
-                                                        name="serial_number"
-                                                        defaultValue={
-                                                            device?.serial_number ??
-                                                            ''
-                                                        }
-                                                        maxLength={255}
-                                                        disabled={processing}
-                                                        aria-invalid={
+                                                    >
+                                                        <FieldLabel htmlFor="device-model">
+                                                            Modello *
+                                                        </FieldLabel>
+                                                        <CatalogCombobox
+                                                            id="device-model"
+                                                            name="device_model_id"
+                                                            items={models}
+                                                            required
+                                                            value={model}
+                                                            onChange={setModel}
+                                                            placeholder={
+                                                                auth.user
+                                                                    .is_superadmin
+                                                                    ? 'Cerca o aggiungi modello…'
+                                                                    : 'Cerca modello…'
+                                                            }
+                                                            onCreate={
+                                                                auth.user
+                                                                    .is_superadmin
+                                                                    ? (name) => {
+                                                                          setModelDraft(
+                                                                              {
+                                                                                  name,
+                                                                              },
+                                                                          );
+                                                                      }
+                                                                    : undefined
+                                                            }
+                                                            disabled={processing}
+                                                            error={
+                                                                errors.device_model_id
+                                                            }
+                                                        />
+                                                    </Field>
+                                                    <Field
+                                                        data-invalid={
                                                             !!errors.serial_number
                                                         }
-                                                        aria-describedby="device-serial-error"
-                                                    />
-                                                    <InputError
-                                                        id="device-serial-error"
-                                                        message={
-                                                            errors.serial_number
-                                                        }
-                                                    />
-                                                </Field>
-                                                <Field
-                                                    data-invalid={
-                                                        !!errors.asset_tag
-                                                    }
-                                                >
-                                                    <FieldLabel htmlFor="device-asset-tag">
-                                                        Asset tag
-                                                    </FieldLabel>
-                                                    <Input
-                                                        id="device-asset-tag"
-                                                        name="asset_tag"
-                                                        defaultValue={
-                                                            device?.asset_tag ??
-                                                            ''
-                                                        }
-                                                        maxLength={255}
-                                                        disabled={processing}
-                                                        aria-invalid={
+                                                    >
+                                                        <FieldLabel htmlFor="device-serial">
+                                                            Seriale
+                                                        </FieldLabel>
+                                                        <Input
+                                                            id="device-serial"
+                                                            name="serial_number"
+                                                            defaultValue={
+                                                                device?.serial_number ??
+                                                                ''
+                                                            }
+                                                            maxLength={255}
+                                                            disabled={processing}
+                                                            aria-invalid={
+                                                                !!errors.serial_number
+                                                            }
+                                                            aria-describedby="device-serial-error"
+                                                        />
+                                                        <InputError
+                                                            id="device-serial-error"
+                                                            message={
+                                                                errors.serial_number
+                                                            }
+                                                        />
+                                                    </Field>
+                                                    <Field
+                                                        data-invalid={
                                                             !!errors.asset_tag
                                                         }
-                                                    />
-                                                    <InputError
-                                                        message={
-                                                            errors.asset_tag
-                                                        }
-                                                    />
-                                                </Field>
+                                                    >
+                                                        <FieldLabel htmlFor="device-asset-tag">
+                                                            Asset tag
+                                                        </FieldLabel>
+                                                        <Input
+                                                            id="device-asset-tag"
+                                                            name="asset_tag"
+                                                            defaultValue={
+                                                                device?.asset_tag ??
+                                                                ''
+                                                            }
+                                                            maxLength={255}
+                                                            disabled={processing}
+                                                            aria-invalid={
+                                                                !!errors.asset_tag
+                                                            }
+                                                        />
+                                                        <InputError
+                                                            message={
+                                                                errors.asset_tag
+                                                            }
+                                                        />
+                                                    </Field>
+                                                </div>
                                             </FieldGroup>
                                         )}
                                         <FieldGroup>
                                             <Field
+                                                // One column of the fields above.
+                                                className="@2xl/field-group:w-[calc(50%-0.875rem)]"
                                                 data-invalid={
                                                     !!errors.infrastructure_override
                                                 }
@@ -658,23 +675,19 @@ export function DeviceForm({
                                             </Field>
                                         </FieldGroup>
                                     </div>
-                                    <DialogFooter className="shrink-0 border-t p-6 sm:flex-wrap">
+                                    <SheetFooter>
                                         {device ? (
-                                            <Button
-                                                type="button"
-                                                variant="destructive"
+                                            <DeleteButton
                                                 id="device-delete"
-                                                className="sm:mr-auto"
+                                                className="mr-auto"
+                                                aria-label="Elimina dispositivo"
                                                 disabled={processing}
                                                 onClick={() =>
                                                     setDeleting(true)
                                                 }
-                                            >
-                                                <Trash2 data-icon="inline-start" />
-                                                Elimina dispositivo
-                                            </Button>
+                                            />
                                         ) : null}
-                                        <DialogClose asChild>
+                                        <SheetClose asChild>
                                             <Button
                                                 type="button"
                                                 variant="outline"
@@ -682,14 +695,16 @@ export function DeviceForm({
                                             >
                                                 Annulla
                                             </Button>
-                                        </DialogClose>
+                                        </SheetClose>
                                         <SaveButton
+                                            // Keeps the three actions on one line on a phone.
+                                            className="min-w-0 sm:min-w-36"
                                             processing={processing}
                                             disabled={!!modelDraft}
                                         >
                                             {device ? 'Salva' : 'Crea'}
                                         </SaveButton>
-                                    </DialogFooter>
+                                    </SheetFooter>
                                 </>
                             )}
                         </Form>
@@ -698,7 +713,7 @@ export function DeviceForm({
                         <TabsContent
                             value="mikrotik"
                             forceMount
-                            className="min-h-0 overflow-y-auto p-6 data-[state=inactive]:hidden"
+                            className="flex min-h-0 flex-col gap-5 overflow-y-auto p-6 data-[state=inactive]:hidden"
                         >
                             <MikrotikDevice
                                 company={company}
@@ -754,9 +769,9 @@ export function DeviceForm({
                 {modelDraft && (
                     <CatalogForm
                         title="Nuovo modello"
-                        open
+                        embedded
                         onOpenChange={(value) => {
-                            if (!value) setModelDraft(null);
+                            if (!value) closeModelDraft();
                         }}
                         initialName={modelDraft.name}
                         manufacturers={manufacturers}
@@ -771,7 +786,7 @@ export function DeviceForm({
                         }}
                     />
                 )}
-            </Content>
-        </Dialog>
+            </SheetContent>
+        </Sheet>
     );
 }

@@ -162,7 +162,7 @@ export function UnifiObservationIndicator({
                 )}
             </SheetTrigger>
             <SheetContent
-                className="w-full overflow-y-auto sm:max-w-xl"
+                className="overflow-y-auto"
                 aria-describedby={undefined}
                 onOpenAutoFocus={focusPanel}
                 onClick={(event) => event.stopPropagation()}
@@ -170,10 +170,10 @@ export function UnifiObservationIndicator({
                 <SheetHeader>
                     <SheetTitle className="flex items-center gap-2">
                         <UnifiMark className="size-5" />
-                        Rilevato da UniFi
+                        Rilevamenti UniFi
                     </SheetTitle>
                 </SheetHeader>
-                <div className="flex flex-col gap-5 px-4 pb-6">
+                <div className="flex flex-col gap-5 p-6">
                     {documented ? (
                         <dl className="text-sm">
                             <dt className="text-muted-foreground">
@@ -183,22 +183,43 @@ export function UnifiObservationIndicator({
                         </dl>
                     ) : null}
                     <MacConflictAlert macs={macConflict} />
-                    {[
-                        ...Map.groupBy(
-                            observations,
-                            (observation) => observation.source,
-                        ).values(),
-                    ].map((group) => (
-                        <UnifiFacts
-                            key={group[0].source}
-                            observations={group}
-                            company={company}
-                            site={site}
-                        />
-                    ))}
+                    <UnifiDetails
+                        observations={observations}
+                        company={company}
+                        site={site}
+                    />
                 </div>
             </SheetContent>
         </Sheet>
+    );
+}
+
+/** The observations of one object, one sheet per UniFi site. */
+export function UnifiDetails({
+    observations,
+    company,
+    site,
+}: {
+    observations: UnifiObservation[];
+    company: number;
+    site: number;
+}) {
+    return (
+        <div className="flex flex-col gap-3">
+            {[
+                ...Map.groupBy(
+                    observations,
+                    (observation) => observation.source,
+                ).values(),
+            ].map((group) => (
+                <UnifiFacts
+                    key={group[0].source}
+                    observations={group}
+                    company={company}
+                    site={site}
+                />
+            ))}
+        </div>
     );
 }
 

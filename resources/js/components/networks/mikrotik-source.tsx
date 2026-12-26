@@ -22,13 +22,6 @@ import {
 import { useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { MikrotikMark } from '@/components/mikrotik-mark';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import { CopyCell } from '@/components/copy-value';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -344,34 +337,6 @@ export function SourceDetails({ sources }: { sources: MikrotikSource[] }) {
     );
 }
 
-export function MikrotikSourcesDialog({
-    sources,
-}: {
-    sources: MikrotikSource[];
-}) {
-    if (!sources.length) return null;
-    return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button type="button" variant="ghost" size="sm">
-                    <MikrotikMark />
-                    Fonti MikroTik
-                </Button>
-            </DialogTrigger>
-            <DialogContent
-                className="sm:max-w-xl"
-                aria-describedby={undefined}
-                onOpenAutoFocus={focusPanel}
-            >
-                <DialogHeader>
-                    <DialogTitle>Fonti MikroTik</DialogTitle>
-                </DialogHeader>
-                <SourceDetails sources={sources} />
-            </DialogContent>
-        </Dialog>
-    );
-}
-
 export function MacConflictAlert({ macs }: { macs?: string[] }) {
     if (!macs?.length) return null;
     return (
@@ -386,37 +351,19 @@ export function MacConflictAlert({ macs }: { macs?: string[] }) {
 
 export function MikrotikIndicator({
     sources,
-    mac,
-    field = 'ip',
     avatar = false,
     macConflict,
 }: {
     sources: MikrotikSource[];
-    mac?: string | null;
-    field?: 'ip' | 'mac';
     avatar?: boolean;
     macConflict?: string[];
 }) {
     const [open, setOpen] = useState(false);
-    const relevant =
-        field === 'mac'
-            ? sources.filter((source) => source.data.mac)
-            : sources;
-    if (!relevant.length) return null;
-    const current = relevant.filter((source) => source.state !== 'missing');
-    const macs = new Set(
-        current.map((source) => source.data.mac?.toUpperCase()).filter(Boolean),
-    );
+    if (!sources.length) return null;
+    const current = sources.filter((source) => source.state !== 'missing');
     const mismatch =
         Boolean(macConflict?.length) ||
-        current.some((source) => source.problem) ||
-        (field === 'mac' &&
-            (macs.size > 1 ||
-                (mac &&
-                    [...macs].some(
-                        (value) =>
-                            value !== mac.toUpperCase().replaceAll('-', ':'),
-                    ))));
+        current.some((source) => source.problem);
     const state: SourceState | null = mismatch
         ? 'review'
         : !current.length
@@ -438,11 +385,9 @@ export function MikrotikIndicator({
                             state === 'review'
                                 ? (current.find((source) => source.problem)
                                       ?.problem ??
-                                  (macConflict?.length
-                                      ? `MAC diversi: ${macConflict.join(', ')}`
-                                      : 'MAC diverso dal documentato'))
+                                  `MAC diversi: ${macConflict?.join(', ')}`)
                                 : lastRead(
-                                      relevant.map((source) => source.seen_at),
+                                      sources.map((source) => source.seen_at),
                                   )
                         }
                     >
@@ -468,30 +413,20 @@ export function MikrotikIndicator({
                 )}
             </SheetTrigger>
             <SheetContent
-                className="w-full gap-5 overflow-y-auto sm:max-w-xl"
+                className="overflow-y-auto"
                 aria-describedby={undefined}
                 onOpenAutoFocus={focusPanel}
                 onClick={(event) => event.stopPropagation()}
             >
-                <SheetHeader className="px-5 pt-6 pr-12">
+                <SheetHeader>
                     <SheetTitle className="flex items-center gap-2.5">
                         <MikrotikMark variant="solid" className="h-5" />
-                        {field === 'mac'
-                            ? 'MAC rilevato da MikroTik'
-                            : 'Rilevamenti'}
+                        Rilevamenti MikroTik
                     </SheetTitle>
                 </SheetHeader>
-                <div className="flex flex-col gap-4 px-5 pb-6">
-                    {field === 'mac' && mac ? (
-                        <dl className="rounded-lg border p-4 text-sm">
-                            <dt className="mb-1 text-muted-foreground">
-                                MAC documentato in NetVibe
-                            </dt>
-                            <dd className="tabular-nums">{mac}</dd>
-                        </dl>
-                    ) : null}
+                <div className="flex flex-col gap-4 p-6">
                     <MacConflictAlert macs={macConflict} />
-                    <SourceDetails sources={relevant} />
+                    <SourceDetails sources={sources} />
                 </div>
             </SheetContent>
         </Sheet>

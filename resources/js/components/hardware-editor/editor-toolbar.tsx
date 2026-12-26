@@ -225,6 +225,7 @@ export function EditorToolbar({
                     <TooltipTrigger asChild>
                         <Toggle
                             variant="outline"
+                            tone="quiet"
                             pressed={layers}
                             onPressedChange={setLayers}
                             aria-label="Livelli"
@@ -240,6 +241,7 @@ export function EditorToolbar({
                     <TooltipTrigger asChild>
                         <Toggle
                             variant="outline"
+                            tone="quiet"
                             pressed={snap}
                             onPressedChange={setSnap}
                             aria-label="Guide magnetiche"
@@ -393,6 +395,7 @@ export function EditorToolbar({
                     <TooltipTrigger asChild>
                         <Toggle
                             variant="outline"
+                            tone="quiet"
                             pressed={inspector}
                             onPressedChange={setInspector}
                             aria-label="Pannello laterale"

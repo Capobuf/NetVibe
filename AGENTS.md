@@ -31,7 +31,7 @@ Instructions for all coding agents. The Product Owner makes product decisions an
 ## 2a. UI/UX quality and user-facing content
 
 - Non usare sottolineature per link, pulsanti o altro testo interattivo, neppure negli stati hover e focus. Mantieni riconoscibili le azioni tramite i componenti shadcn/ui, il contrasto e un indicatore di focus visibile da tastiera.
-- Tutte le tabelle principali devono offrire ricerca sull’intero elenco, ordinamento dalle intestazioni con ciclo ascendente → discendente → predefinito e selettore delle colonne integrato nell’intestazione, a destra. Il selettore permette di mostrare, nascondere e riordinare le colonne. Ricerca e configurazione devono essere mantenute durante ordinamento e paginazione. Riutilizzare i componenti condivisi.
+- Tutte le tabelle principali devono offrire ricerca sull’intero elenco, ordinamento dalle intestazioni con ciclo ascendente → discendente → predefinito e selettore delle colonne integrato nell’intestazione, a destra. Il selettore permette di mostrare, nascondere e riordinare le colonne. Il selettore si apre in un `Popover` e non compare nelle tabelle con una sola colonna. Ricerca e configurazione devono essere mantenute durante ordinamento e paginazione. Riutilizzare i componenti condivisi.
 - Minimalism applies to implementation complexity and feature scope, not to visual quality, usability or interface completeness.
 - Design interfaces around the user's actual tasks and information hierarchy, not merely around database entities or backend structure.
 - Make full and appropriate use of the Laravel React/Inertia starter kit, its layouts, navigation patterns and shadcn/ui ecosystem.
@@ -45,6 +45,25 @@ Instructions for all coding agents. The Product Owner makes product decisions an
 - Preserve essential labels, validation feedback, actionable errors, accessibility information and warnings about concrete operational consequences.
 - Exercise autonomy in visual composition and component selection, but never introduce unapproved product behavior or functional requirements.
 - Present complete, usable UI flows for Product Owner review before PR creation or merge.
+
+## 2b. Convenzioni UI condivise
+
+Valgono per ogni schermata, nuova o modificata.
+
+- **Intestazione di pagina.** Usare `ListPageHeader`: icona della voce di sidebar, titolo, azioni a destra. Nessun nome di azienda o sede sotto il titolo. Nelle pagine di dettaglio il titolo è il nome dell’oggetto.
+- **Ritorno.** Solo il breadcrumb, completo e con la stessa radice in ogni pagina. Nessun link o freccia «Indietro» accanto al titolo.
+- **Azione primaria.** Un solo pulsante pieno per pagina, nell’intestazione a destra; per creare l’entità della pagina è `NewItemButton`. Le azioni secondarie sono a contorno.
+- **Aprire un elemento da una tabella.** L’intera riga è cliccabile e il nome nella prima colonna è l’unico link della riga. Nessun pulsante freccia. Nelle tabelle la copia di un valore passa da un’icona esplicita.
+- **Modifica.** In riga è un `IconButton` con matita; nelle pagine di dettaglio è un pulsante a contorno «Modifica» nell’intestazione. Il menu «…» esiste solo con almeno due azioni.
+- **Eliminazione.** Parte da un pulsante con testo «Elimina», ghost o a contorno in colore distruttivo, in basso a sinistra nel contenitore di modifica, e dalla voce «Elimina» del menu «…» di riga dove esiste. Il rosso pieno è riservato alla conferma finale del flusso guidato.
+- **Dialog o Sheet.** `Dialog` per i form brevi senza scorrimento; `Sheet` per i form lunghi, con schede o sezioni. Creazione e modifica della stessa entità usano lo stesso contenitore. Il piè con «Annulla» e l’azione primaria resta sempre visibile. Nessun `Dialog` o `Sheet` aperto sopra un altro; la larghezza non cambia tra le schede.
+- **Schede e opzioni.** Le `Tabs` cambiano contenuto nella stessa area e non aprono overlay; mai una barra con una sola scheda. `ToggleGroup` con testo per le scelte esclusive da due a sette opzioni; mai un menu per due sole opzioni.
+- **Tabelle.** Usare `DataTable`, con lo stesso contenitore ovunque. Conteggio solo in fondo a sinistra. Nessun pulsante «Filtri» senza un filtro applicabile. Nell’ordinamento i valori vuoti vanno in coda.
+- **Form.** Asterisco sui campi obbligatori, nessun «(facoltativo)». Conferma con `SaveButton`: «Crea» in creazione, «Salva» con il dischetto in modifica; sempre attiva, con validazione all’invio. «Annulla» testuale a contorno. Nessun controllo nativo del browser (`datalist`, frecce numeriche, selettore file). Il titolo dell’overlay ripete l’etichetta del pulsante che lo apre.
+- **Stati vuoti.** `Empty` con icona e titolo senza punto finale; con il pulsante di creazione quando l’elenco è vuoto, solo titolo quando è vuoto per ricerca o filtro.
+- **Editor visuali.** Selettori di vista in alto a sinistra dell’area di disegno, zoom in alto a destra, modalità «Visualizza | Modifica». Gli strumenti di modifica compaiono solo in modifica; «Annulla» e «Salva» solo con modifiche presenti.
+- **Azioni e testi.** Le azioni di pagina e di dettaglio hanno un’etichetta di testo; la sola icona è ammessa nelle righe di tabella e nelle barre degli strumenti, sempre con `IconButton`. Una sola parola per ogni concetto; singolare e plurale corretti; messaggi in italiano, senza percorsi tecnici.
+- **Tema.** Avvisi con `Alert`, stati con `Badge`, colori solo dai token del tema. Lo stato di configurazione usa `IntegrationStatus`.
 
 ## 3. Product boundaries and architecture
 

@@ -97,7 +97,8 @@ export default function HardwareEditor({
     const file = useRef<HTMLInputElement>(null);
     const [tool, setTool] = useState('select');
     const [snap, setSnap] = useState(true);
-    const [inspector, setInspector] = useState(true);
+    // Below lg the panel floats over the drawing: there it opens on request.
+    const [inspector, setInspector] = useState(() => window.innerWidth >= 1024);
     const [inspectorTab, setInspectorTab] = useState('properties');
     const [layers, setLayers] = useState(false);
     const [zoom, setZoom] = useState(1);

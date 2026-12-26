@@ -181,7 +181,7 @@ function SourceBadge({ source }: { source: DeviceSource }) {
                                 className={cn(
                                     'size-1.5 rounded-full',
                                     source.seen_at
-                                        ? 'bg-emerald-500'
+                                        ? 'bg-success'
                                         : 'bg-muted-foreground',
                                 )}
                             />
@@ -999,67 +999,65 @@ export default function DeviceShow({
                               : null
                     }
                 >
-                    {interfaceIps.length > 0 && (
-                        <>
-                            <Separator />
-                            <section
-                                aria-label="IPv4 collegati"
-                                className="flex min-w-0 flex-col gap-4"
+                    <Separator />
+                    <section
+                        aria-label="IPv4 collegati"
+                        className="flex min-w-0 flex-col gap-4"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h3 className="text-sm font-medium">
+                                IPv4 collegati ({interfaceIps.length})
+                            </h3>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={(event) =>
+                                    openInterfaceStep(
+                                        'link',
+                                        event.currentTarget,
+                                    )
+                                }
                             >
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <h3 className="text-sm font-medium">
-                                        IPv4 collegati ({interfaceIps.length})
-                                    </h3>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={(event) =>
-                                            openInterfaceStep(
-                                                'link',
-                                                event.currentTarget,
-                                            )
-                                        }
+                                <Link2 data-icon="inline-start" />
+                                Collega IP
+                            </Button>
+                        </div>
+                        {interfaceIps.length > 0 && (
+                            <ul className="divide-y rounded-lg border">
+                                {interfaceIps.map((ip) => (
+                                    <li
+                                        key={ip.id}
+                                        className="flex items-center justify-between gap-3 px-3 py-2"
                                     >
-                                        <Link2 data-icon="inline-start" />
-                                        Collega IP
-                                    </Button>
-                                </div>
-                                <ul className="divide-y rounded-lg border">
-                                    {interfaceIps.map((ip) => (
-                                        <li
-                                            key={ip.id}
-                                            className="flex items-center justify-between gap-3 px-3 py-2"
-                                        >
-                                            <div className="min-w-0">
-                                                <TextLink
-                                                    href={ipUrl(ip)}
-                                                    className="tabular-nums"
-                                                >
-                                                    {ip.ip}
-                                                </TextLink>
-                                                <p className="truncate text-xs text-muted-foreground">
-                                                    {ip.subnet.cidr}
-                                                    {ip.hostname
-                                                        ? ` · ${ip.hostname}`
-                                                        : ''}
-                                                </p>
-                                            </div>
-                                            <DeleteRowButton
-                                                name={`IP ${ip.ip}`}
-                                                onClick={(event) =>
-                                                    openInterfaceStep(
-                                                        ip,
-                                                        event.currentTarget,
-                                                    )
-                                                }
-                                            />
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        </>
-                    )}
+                                        <div className="min-w-0">
+                                            <TextLink
+                                                href={ipUrl(ip)}
+                                                className="tabular-nums"
+                                            >
+                                                {ip.ip}
+                                            </TextLink>
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                {ip.subnet.cidr}
+                                                {ip.hostname
+                                                    ? ` · ${ip.hostname}`
+                                                    : ''}
+                                            </p>
+                                        </div>
+                                        <DeleteRowButton
+                                            name={`IP ${ip.ip}`}
+                                            onClick={(event) =>
+                                                openInterfaceStep(
+                                                    ip,
+                                                    event.currentTarget,
+                                                )
+                                            }
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
                 </InterfaceForm>
             )}
             <Popover open={portOpen && !!port} onOpenChange={setPortOpen}>

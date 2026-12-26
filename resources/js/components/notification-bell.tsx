@@ -75,7 +75,7 @@ function NotificationRow({
                         'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full',
                         data.failed
                             ? 'bg-destructive/10 text-destructive-foreground'
-                            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                            : 'bg-success/10 text-success-foreground',
                     )}
                 >
                     <Icon aria-hidden="true" className="size-4" />

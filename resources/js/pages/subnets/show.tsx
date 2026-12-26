@@ -289,6 +289,21 @@ export default function SubnetShow({
             delay,
         );
     }
+    // Like the grid, the choice lives on the profile: it is saved first, then the table restarts from its first page.
+    function saveHideFree(hide_free: 0 | 1) {
+        visit(() =>
+            router.patch(
+                updatePreferences.url(),
+                { subnet_hide_free: hide_free === 1 },
+                {
+                    only: ['auth'],
+                    preserveState: true,
+                    preserveScroll: true,
+                    onSuccess: () => updateTable({ hide_free }),
+                },
+            ),
+        );
+    }
 
     return (
         <>
@@ -494,9 +509,7 @@ export default function SubnetShow({
                             value={query.hide_free ? 'used' : 'all'}
                             onValueChange={(value) => {
                                 if (value)
-                                    updateTable({
-                                        hide_free: value === 'used' ? 1 : 0,
-                                    });
+                                    saveHideFree(value === 'used' ? 1 : 0);
                             }}
                             aria-label="Indirizzi mostrati"
                         >

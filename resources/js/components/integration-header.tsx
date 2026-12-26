@@ -78,8 +78,8 @@ export function IntegrationStatus({
                 aria-hidden="true"
                 className={cn(
                     'size-1.5 rounded-full',
-                    state === 'active' && 'bg-emerald-500',
-                    state === 'suspended' && 'bg-amber-500',
+                    state === 'active' && 'bg-success',
+                    state === 'suspended' && 'bg-warning',
                     state === 'error' && 'bg-current',
                     (state === 'pending' || state === 'unconfigured') &&
                         'bg-muted-foreground',

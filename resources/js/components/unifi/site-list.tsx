@@ -259,7 +259,7 @@ export function UnifiSiteList({
                                                     ) : failure ? (
                                                         <Badge
                                                             variant="outline"
-                                                            className="text-amber-700 dark:text-amber-500"
+                                                            className="text-warning-foreground"
                                                             title={
                                                                 failure.message ??
                                                                 undefined
@@ -617,7 +617,7 @@ function SiteRow({
                                 variant="outline"
                                 className={cn(
                                     fallback &&
-                                        'text-amber-700 dark:text-amber-500',
+                                        'text-warning-foreground',
                                 )}
                             >
                                 {access}

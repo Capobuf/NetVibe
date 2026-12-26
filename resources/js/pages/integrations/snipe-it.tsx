@@ -246,9 +246,9 @@ function StatusLine({
                 aria-hidden="true"
                 className={cn(
                     'size-1.5 shrink-0 rounded-full',
-                    tone === 'ok' && 'bg-emerald-500',
+                    tone === 'ok' && 'bg-success',
                     tone === 'error' && 'bg-destructive',
-                    tone === 'warning' && 'bg-amber-500',
+                    tone === 'warning' && 'bg-warning',
                     tone === 'muted' && 'bg-muted-foreground',
                 )}
             />
@@ -946,7 +946,7 @@ function SnipeItForm({
             >
                 <DialogContent>
                     <form
-                        className="grid gap-5"
+                        className="flex flex-col gap-5"
                         onSubmit={(event) => {
                             event.preventDefault();
                             confirmUrl();

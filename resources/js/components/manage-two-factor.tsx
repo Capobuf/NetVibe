@@ -1,10 +1,21 @@
 import { Form } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import { disable, enable } from '@/routes/two-factor';
 
@@ -59,19 +70,53 @@ export default function ManageTwoFactor(props: Props) {
                                 Durante l’accesso dovrai inserire il codice temporaneo generato dall’app TOTP sul tuo telefono.
                             </p>
 
-                            <div className="relative inline">
-                                <Form {...disable.form()}>
-                                    {({ processing }) => (
-                                        <Button
-                                            variant="destructive"
-                                            type="submit"
-                                            disabled={processing}
-                                        >
-                                            Disattiva 2FA
-                                        </Button>
-                                    )}
-                                </Form>
-                            </div>
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline">
+                                        Disattiva 2FA
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>
+                                            Disattivare l’autenticazione a due fattori?
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            Per accedere non servirà più il codice dell’app e i codici di recupero attuali non saranno più validi.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <Form
+                                        {...disable.form()}
+                                        options={{ preserveScroll: true }}
+                                    >
+                                        {({ processing }) => (
+                                            <DialogFooter>
+                                                <DialogClose asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        disabled={processing}
+                                                    >
+                                                        Annulla
+                                                    </Button>
+                                                </DialogClose>
+                                                <Button
+                                                    type="submit"
+                                                    variant="destructive"
+                                                    disabled={processing}
+                                                >
+                                                    {processing ? (
+                                                        <Spinner />
+                                                    ) : (
+                                                        <ShieldOff data-icon="inline-start" />
+                                                    )}
+                                                    Disattiva 2FA
+                                                </Button>
+                                            </DialogFooter>
+                                        )}
+                                    </Form>
+                                </DialogContent>
+                            </Dialog>
                         </div>
                     ) : (
                         <div className="flex flex-col items-start justify-start space-y-4">
@@ -81,7 +126,10 @@ export default function ManageTwoFactor(props: Props) {
 
                             <div>
                                 {hasSetupData ? (
-                                    <Button onClick={() => setShowSetupModal(true)}>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setShowSetupModal(true)}
+                                    >
                                         <ShieldCheck />
                                         Continua la configurazione
                                     </Button>
@@ -91,7 +139,11 @@ export default function ManageTwoFactor(props: Props) {
                                         onSuccess={() => setShowSetupModal(true)}
                                     >
                                         {({ processing }) => (
-                                            <Button type="submit" disabled={processing}>
+                                            <Button
+                                                type="submit"
+                                                variant="outline"
+                                                disabled={processing}
+                                            >
                                                 Attiva 2FA
                                             </Button>
                                         )}

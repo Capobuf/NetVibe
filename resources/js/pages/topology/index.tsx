@@ -883,7 +883,7 @@ function TopologyView({
                                                                         .unifi
                                                                         .state ===
                                                                         'ONLINE' &&
-                                                                    'bg-emerald-500',
+                                                                    'bg-success',
                                                                 !selectedNode
                                                                     .unifi
                                                                     .stale &&

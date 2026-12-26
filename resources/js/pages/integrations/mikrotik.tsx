@@ -157,7 +157,7 @@ export default function Mikrotik({ company, gateways, candidates }: Props) {
                                                 <ItemActions>
                                                     {device.problems ? (
                                                         <Badge variant="outline">
-                                                            <AlertTriangle className="text-amber-600 dark:text-amber-500" />
+                                                            <AlertTriangle className="text-warning-foreground" />
                                                             {device.problems} da
                                                             verificare
                                                         </Badge>

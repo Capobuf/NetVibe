@@ -98,7 +98,7 @@ export function UnifiInventoryPreview({
                     else setOpen(value);
                 }}
             >
-                <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-6xl">
+                <DialogContent className="max-h-[90dvh] *:shrink sm:max-w-6xl">
                     {selection ? (
                         <ResolveDevice
                             key={selection.device.id}

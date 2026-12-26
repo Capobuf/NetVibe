@@ -608,7 +608,7 @@ function Records({
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <AlertTriangle
-                                    className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-500"
+                                    className="mt-0.5 size-4 shrink-0 text-warning-foreground"
                                     aria-label={problemText(row).replace(
                                         /[\n\t]/g,
                                         ' ',
@@ -737,7 +737,7 @@ function Records({
                                     >
                                         {counts.problems_by_view[item.value] ? (
                                             <AlertTriangle
-                                                className="text-amber-600 dark:text-amber-500"
+                                                className="text-warning-foreground in-aria-checked:text-current"
                                                 aria-label="Contiene asset da verificare"
                                             />
                                         ) : null}

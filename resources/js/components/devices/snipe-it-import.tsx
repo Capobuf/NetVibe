@@ -387,7 +387,7 @@ function AssetItem({
                         </span>
                     ) : null}
                     {asset.problem ? (
-                        <span className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-500">
+                        <span className="flex items-start gap-1.5 text-xs text-warning-foreground">
                             <AlertTriangle className="mt-px size-3.5 shrink-0" />
                             {asset.problem}
                         </span>

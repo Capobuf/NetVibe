@@ -29,7 +29,8 @@ class ProfileController extends Controller
     public function updatePreferences(Request $request): RedirectResponse
     {
         $request->user()->forceFill($request->validate([
-            'subnet_table_separators' => ['required', 'boolean'],
+            'subnet_table_separators' => ['sometimes', 'required', 'boolean'],
+            'subnet_hide_free' => ['sometimes', 'required', 'boolean'],
         ]))->save();
 
         return back();

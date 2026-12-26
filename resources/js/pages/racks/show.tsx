@@ -29,7 +29,6 @@ import {
     cableCode,
     cableError,
     bundleKey,
-    devicePorts,
     endKey,
     endLabel,
     normalizeCableType,

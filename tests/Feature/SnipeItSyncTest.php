@@ -703,6 +703,15 @@ class SnipeItSyncTest extends TestCase
             ->where('rows.total', 1)->where('rows.data.0.snapshot.name', 'Device 3'));
         $this->get($this->url('records').'?view=linked&q=10.0.0.10&sort=ip&direction=asc')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('rows.total', 1)->where('rows.data.0.snapshot.network.ip', '10.0.0.10'));
+        // Device 1 has no IP: it stays last in both directions.
+        foreach (['asc', 'desc'] as $direction) {
+            $this->get($this->url('records').'?view=linked&sort=ip&direction='.$direction)->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('rows.total', 2)->where('rows.data.0.snapshot.name', 'Device 2')->where('rows.data.1.snapshot.name', 'Device 1'));
+        }
+        foreach (['local', 'name', 'category', 'model', 'serial'] as $sort) {
+            $this->get($this->url('records').'?view=linked&sort='.$sort.'&direction=asc')->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('rows.total', 2)->where('rows.data.0.snapshot.name', 'Device 1'));
+        }
     }
 
     public function test_clients_document_only_ipam_retry_missing_subnets_and_preserve_manual_data(): void

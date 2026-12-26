@@ -1,5 +1,12 @@
+import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
 import { Choice } from '@/components/hardware-editor/editor-fields';
+import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     Field,
     FieldError,
@@ -163,11 +170,18 @@ export function LabelLengthSettings({
                     }
                 />
             )}
-            <details>
-                <summary className="cursor-pointer rounded-sm text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                    Limite di lunghezza
-                </summary>
-                <div className="pt-4">
+            <Collapsible>
+                <CollapsibleTrigger asChild>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="group w-full justify-between"
+                    >
+                        Limite di lunghezza
+                        <ChevronDown className="group-data-[state=open]:rotate-180" />
+                    </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="pt-5">
                     <Millimetres
                         label="Lunghezza massima della faccia (mm)"
                         value={settings.max_length}
@@ -184,8 +198,8 @@ export function LabelLengthSettings({
                             })
                         }
                     />
-                </div>
-            </details>
+                </CollapsibleContent>
+            </Collapsible>
         </FieldGroup>
     );
 }

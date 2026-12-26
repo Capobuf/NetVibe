@@ -14,8 +14,7 @@ export const sourceStates = {
     review: {
         label: 'Da verificare',
         icon: TriangleAlert,
-        className:
-            'fill-amber-300 text-amber-700 dark:fill-amber-500/40 dark:text-amber-300',
+        className: 'fill-warning/40 text-warning-foreground',
     },
     missing: {
         label: 'Non più presente',

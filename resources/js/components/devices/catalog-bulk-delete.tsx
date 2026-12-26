@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
-import { Button } from '@/components/ui/button';
+import { DeleteButton } from '@/components/delete-button';
 import {
     Dialog,
     DialogContent,
@@ -25,10 +24,7 @@ export function CatalogBulkDelete({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="destructive" size="sm">
-                    <Trash2 data-icon="inline-start" />
-                    Elimina selezionati
-                </Button>
+                <DeleteButton size="sm">Elimina selezionati</DeleteButton>
             </DialogTrigger>
             <DialogContent aria-describedby={undefined}>
                 <DialogHeader>

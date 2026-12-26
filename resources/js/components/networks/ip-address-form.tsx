@@ -2,6 +2,7 @@ import {
     UnifiObservationIndicator,
     type UnifiObservation,
 } from '@/components/networks/unifi-observation';
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { MikrotikSourcesLoader } from '@/components/devices/mikrotik-sources-loader';
 import { SnipeItIp } from '@/components/networks/snipe-it-ip';
@@ -11,14 +12,7 @@ import {
     type MikrotikSource,
 } from '@/components/networks/mikrotik-source';
 import { Form, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Network,
-    Plus,
-    Server,
-    Trash2,
-    TriangleAlert,
-} from 'lucide-react';
+import { ArrowRight, Network, Plus, Server, TriangleAlert } from 'lucide-react';
 import { type ComponentProps, useId, useState } from 'react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
 import { CopyValue } from '@/components/copy-value';
@@ -26,7 +20,6 @@ import { EditButton } from '@/components/edit-button';
 import { DeviceAssociation } from '@/components/devices/device-association';
 import { IpAssignmentFields } from '@/components/devices/ip-assignment-fields';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
-import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
 import IpMetadataFields from '@/components/networks/ip-metadata-fields';
 import { TagBadge } from '@/components/networks/tag-badge';
@@ -547,16 +540,13 @@ export default function IpAddressForm({
                                               'sticky bottom-0 -mx-6 -mb-6 flex-row flex-wrap justify-end border-t bg-background px-6 py-4'
                                     }
                                 >
-                                    {ipAddress && canEdit && (
-                                        <IconButton
-                                            label="Elimina dati IP"
-                                            variant="destructive"
+                                    {ipAddress && canEdit && !releasing && (
+                                        <DeleteButton
+                                            aria-label="Elimina dati IP"
                                             className="mr-auto"
                                             disabled={processing}
                                             onClick={() => setDeleting(true)}
-                                        >
-                                            <Trash2 />
-                                        </IconButton>
+                                        />
                                     )}
                                     <Button
                                         type="button"
@@ -572,19 +562,19 @@ export default function IpAddressForm({
                                     </Button>
                                     {canEdit &&
                                         (releasing ? (
-                                            <Button
-                                                type="button"
-                                                variant="destructive"
+                                            <DeleteButton
+                                                className="sm:mr-0"
                                                 disabled={processing}
                                                 onClick={() =>
                                                     setDeleting(true)
                                                 }
                                             >
-                                                <Trash2 />
                                                 Libera IP…
-                                            </Button>
+                                            </DeleteButton>
                                         ) : (
                                             <SaveButton
+                                                // Keeps the three actions on one line on a phone.
+                                                className="min-w-0 sm:min-w-36"
                                                 processing={processing}
                                                 disabled={loadingSources}
                                             >

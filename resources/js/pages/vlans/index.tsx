@@ -26,6 +26,7 @@ import { TableColumns } from '@/components/table-columns';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
 import { sortTableRows, type TableSort } from '@/lib/table-sort';
+import { NetworkRowMenu } from '@/components/networks/network-row-menu';
 import VlanForm from '@/components/networks/vlan-form';
 import {
     Table,
@@ -264,27 +265,32 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                         ))}
                                         <TableCell className="text-right">
                                             <div className="flex items-center justify-end gap-2">
-                                                {auth.canEditIpam ? (
+                                                {!auth.canEditIpam ? null : vlan.excluded_at ? (
+                                                    <NetworkExclusionAction
+                                                        company={company.id}
+                                                        site={site.id}
+                                                        kind="vlan"
+                                                        id={vlan.id}
+                                                        label={`VLAN ${vlan.tag}`}
+                                                        excluded
+                                                        compact
+                                                    />
+                                                ) : (
                                                     <>
-                                                        {!vlan.excluded_at ? (
-                                                            <VlanForm
-                                                                {...formContext}
-                                                                vlan={vlan}
-                                                            />
-                                                        ) : null}
-                                                        <NetworkExclusionAction
+                                                        <VlanForm
+                                                            {...formContext}
+                                                            vlan={vlan}
+                                                        />
+                                                        <NetworkRowMenu
                                                             company={company.id}
                                                             site={site.id}
+                                                            context={context}
                                                             kind="vlan"
                                                             id={vlan.id}
                                                             label={`VLAN ${vlan.tag}`}
-                                                            excluded={Boolean(
-                                                                vlan.excluded_at,
-                                                            )}
-                                                            compact
                                                         />
                                                     </>
-                                                ) : null}
+                                                )}
                                             </div>
                                         </TableCell>
                                     </ClickableRow>

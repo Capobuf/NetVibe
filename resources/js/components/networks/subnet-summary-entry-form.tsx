@@ -1,8 +1,8 @@
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { Form } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type ComponentProps } from 'react';
-import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -258,13 +258,11 @@ function DeleteEntry({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <IconButton
-                    label={`Elimina ${entry.name}`}
-                    variant="ghost"
+                <DeleteButton
+                    aria-label={`Elimina ${entry.name}`}
+                    className="w-full sm:w-auto"
                     disabled={disabled}
-                >
-                    <Trash2 />
-                </IconButton>
+                />
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>

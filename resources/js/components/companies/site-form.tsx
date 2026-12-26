@@ -1,7 +1,8 @@
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { useId, useState } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
@@ -150,17 +151,13 @@ export default function SiteForm({
                                         message={errors.name}
                                     />
                                 </Field>
-                                <DialogFooter className="flex-row flex-wrap items-center justify-end">
+                                <DialogFooter>
                                     {site ? (
-                                        <IconButton
-                                            label="Elimina sede"
-                                            variant="destructive"
-                                            className="mr-auto"
+                                        <DeleteButton
+                                            aria-label="Elimina sede"
                                             onClick={() => setDeleting(true)}
                                             disabled={processing}
-                                        >
-                                            <Trash2 />
-                                        </IconButton>
+                                        />
                                     ) : null}
                                     <DialogClose asChild>
                                         <Button

@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/delete-button';
 import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
@@ -11,7 +12,6 @@ import {
     Pencil,
     Sparkles,
     Tag,
-    Trash2,
     type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -178,6 +178,11 @@ export function CatalogForm({
                             action={deletion}
                             onCancel={() => setRemoving(false)}
                             onSuccess={() => setOpen(false)}
+                            submitLabel={
+                                kind === 'type'
+                                    ? 'Elimina tipo'
+                                    : 'Elimina produttore'
+                            }
                         >
                             <p>
                                 {deletionMessage ??
@@ -406,16 +411,10 @@ export function CatalogForm({
                                 )}
                                 <DialogFooter>
                                     {deletion && (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            className="text-destructive-foreground hover:bg-destructive/10 hover:text-destructive-foreground sm:mr-auto"
+                                        <DeleteButton
                                             onClick={() => setRemoving(true)}
                                             disabled={processing || creating}
-                                        >
-                                            <Trash2 data-icon="inline-start" />
-                                            Elimina
-                                        </Button>
+                                        />
                                     )}
                                     <DialogClose asChild>
                                         <Button

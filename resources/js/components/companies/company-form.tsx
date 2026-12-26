@@ -1,10 +1,10 @@
+import { DeleteButton } from '@/components/delete-button';
 import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { Form } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
-import { IconButton } from '@/components/icon-button';
 import { Button } from '@/components/ui/button';
 import InputError from '@/components/input-error';
 import {
@@ -116,17 +116,14 @@ export default function CompanyForm({
                                         message={errors.name}
                                     />
                                 </Field>
-                                <DialogFooter className="flex-row flex-wrap items-center justify-end">
+                                <DialogFooter>
                                     {company ? (
-                                        <IconButton
-                                            label="Elimina azienda"
-                                            variant="destructive"
-                                            className="mr-auto"
+                                        <DeleteButton
                                             onClick={() => setDeleting(true)}
                                             disabled={processing}
                                         >
-                                            <Trash2 />
-                                        </IconButton>
+                                            Elimina azienda
+                                        </DeleteButton>
                                     ) : null}
                                     <DialogClose asChild>
                                         <Button

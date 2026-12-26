@@ -14,6 +14,7 @@ import { Fragment, useState } from 'react';
 import { ClickableRow } from '@/components/clickable-row';
 import { ListPageHeader } from '@/components/list-page-header';
 import { IpamExportMenu } from '@/components/networks/ipam-export-menu';
+import { NetworkRowMenu } from '@/components/networks/network-row-menu';
 import { TableSearch } from '@/components/table-search';
 import { useTablePagination } from '@/hooks/use-table-pagination';
 import SubnetForm from '@/components/networks/subnet-form';
@@ -541,31 +542,54 @@ function SubnetList({
                                                 <TableCell className="text-right">
                                                     {auth.canEditIpam ? (
                                                         <div className="flex items-center justify-end gap-2">
-                                                            {!isExcluded(
+                                                            {isExcluded(
                                                                 subnet,
                                                             ) ? (
-                                                                <SubnetForm
-                                                                    {...formContext}
-                                                                    subnet={
-                                                                        subnet
+                                                                <NetworkExclusionAction
+                                                                    company={
+                                                                        company.id
                                                                     }
+                                                                    site={
+                                                                        site.id
+                                                                    }
+                                                                    kind="subnet"
+                                                                    id={
+                                                                        subnet.id
+                                                                    }
+                                                                    label={
+                                                                        subnet.cidr
+                                                                    }
+                                                                    excluded
+                                                                    compact
                                                                 />
-                                                            ) : null}
-                                                            <NetworkExclusionAction
-                                                                company={
-                                                                    company.id
-                                                                }
-                                                                site={site.id}
-                                                                kind="subnet"
-                                                                id={subnet.id}
-                                                                label={
-                                                                    subnet.cidr
-                                                                }
-                                                                excluded={isExcluded(
-                                                                    subnet,
-                                                                )}
-                                                                compact
-                                                            />
+                                                            ) : (
+                                                                <>
+                                                                    <SubnetForm
+                                                                        {...formContext}
+                                                                        subnet={
+                                                                            subnet
+                                                                        }
+                                                                    />
+                                                                    <NetworkRowMenu
+                                                                        company={
+                                                                            company.id
+                                                                        }
+                                                                        site={
+                                                                            site.id
+                                                                        }
+                                                                        context={
+                                                                            context
+                                                                        }
+                                                                        kind="subnet"
+                                                                        id={
+                                                                            subnet.id
+                                                                        }
+                                                                        label={
+                                                                            subnet.cidr
+                                                                        }
+                                                                    />
+                                                                </>
+                                                            )}
                                                         </div>
                                                     ) : null}
                                                 </TableCell>

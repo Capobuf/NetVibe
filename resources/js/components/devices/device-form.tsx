@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { CopyValue } from '@/components/copy-value';
@@ -660,19 +661,14 @@ export function DeviceForm({
                                     </div>
                                     <DialogFooter className="shrink-0 border-t p-6 sm:flex-wrap">
                                         {device ? (
-                                            <Button
-                                                type="button"
-                                                variant="destructive"
+                                            <DeleteButton
                                                 id="device-delete"
-                                                className="sm:mr-auto"
+                                                aria-label="Elimina dispositivo"
                                                 disabled={processing}
                                                 onClick={() =>
                                                     setDeleting(true)
                                                 }
-                                            >
-                                                <Trash2 data-icon="inline-start" />
-                                                Elimina dispositivo
-                                            </Button>
+                                            />
                                         ) : null}
                                         <DialogClose asChild>
                                             <Button

@@ -1,8 +1,9 @@
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
 import { Form } from '@inertiajs/react';
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -377,16 +378,10 @@ export function InterfaceForm({
                         {children}
                         <DialogFooter>
                             {item && !item.connector_id && (
-                                <Button
-                                    type="button"
-                                    variant="destructive"
-                                    className="sm:mr-auto"
+                                <DeleteButton
                                     onClick={() => setRemoving(true)}
                                     disabled={submitting}
-                                >
-                                    <Trash2 data-icon="inline-start" />
-                                    Elimina
-                                </Button>
+                                />
                             )}
                             <DialogClose asChild>
                                 <Button

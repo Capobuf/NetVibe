@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 import * as React from "react"
 
+import { focusPageIfLost, leaveEscapeToList } from "@/lib/focus"
 import { cn } from "@/lib/utils"
 
 function Dialog({
@@ -47,6 +48,8 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  onEscapeKeyDown,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
@@ -55,9 +58,18 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-96 data-[state=open]:slide-in-from-bottom-2 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full overflow-y-auto overscroll-contain max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg",
+          // A column, not a grid: a sticky footer cannot leave its own grid row. Content scrolls instead of shrinking.
+          "*:shrink-0 bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-96 data-[state=open]:slide-in-from-bottom-2 fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-y-auto overscroll-contain max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg",
           className
         )}
+        onEscapeKeyDown={(event) => {
+          leaveEscapeToList(event)
+          onEscapeKeyDown?.(event)
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          focusPageIfLost()
+        }}
         {...props}
       >
         {children}
@@ -85,7 +97,8 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        // Stays in view when a long form scrolls under it: the margins cancel the dialog padding and cover the focus rings.
+        "sticky -bottom-6 z-10 -mx-1 -mb-6 flex flex-col-reverse gap-2 bg-background px-1 pb-6 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-background before:to-transparent sm:flex-row sm:justify-end",
         className
       )}
       {...props}

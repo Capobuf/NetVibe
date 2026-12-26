@@ -38,6 +38,7 @@ import {
     type CableEnd,
     type PortAnchor,
 } from '@/lib/rack-cabling';
+import { counted } from '@/lib/utils';
 import type { RackDevice, RackItem } from '@/types/rack';
 
 // Rack frame drawn above and below the units.
@@ -174,9 +175,9 @@ export function RackCables({
         Record<string, number>
     >({});
     const animationProgress = useRef(bundleProgress);
-    const ink = dark ? '#cbd5e1' : '#475569';
+    const ink = dark ? '#d4d4d4' : '#475569';
     const accent = dark ? '#93c5fd' : '#1d4ed8';
-    const background = dark ? '#0f172a' : '#ffffff';
+    const background = dark ? '#171717' : '#ffffff';
     const cableUnit = Math.min(2, Math.max(0.85, Math.sqrt(zoom))) / scale;
     useEffect(() => {
         const cancel = (event: KeyboardEvent) => {
@@ -263,7 +264,7 @@ export function RackCables({
     const font = Math.min(30, 11 / scale);
     const tagHeight = font + 10;
     const tagWidth = (text: string) => textWidth(text, font) + 12;
-    const strong = dark ? '#f1f5f9' : '#0f172a';
+    const strong = dark ? '#fafafa' : '#0f172a';
     const destinationHeight = font * 2.1;
     // Where a link leaving the view ends up: an arrow with the device and its location.
     function destination(
@@ -705,10 +706,14 @@ export function RackCables({
                     const x = (corridor.left + corridor.right) / 2;
                     const ys = ends.map((end) => end.y);
                     const middle = (Math.min(...ys) + Math.max(...ys)) / 2;
-                    const label = `${localTrunks.reduce(
-                        (sum, trunk) => sum + trunk.segments.length,
-                        0,
-                    )} cavi`;
+                    const label = counted(
+                        localTrunks.reduce(
+                            (sum, trunk) => sum + trunk.segments.length,
+                            0,
+                        ),
+                        'cavo',
+                        'cavi',
+                    );
                     const labelWidth = textWidth(label, font, true) + font;
                     const open = () => setTunnelOpen(true);
                     return (
@@ -1210,7 +1215,7 @@ export function RackCables({
                                 width={width}
                                 height={(lines.length * 18 + 14) * unit}
                                 fill={background}
-                                stroke={dark ? '#334155' : '#cbd5e1'}
+                                stroke={dark ? '#404040' : '#cbd5e1'}
                                 strokeWidth={unit}
                                 cornerRadius={8 * unit}
                                 shadowColor="#000000"

@@ -92,7 +92,6 @@ export function UnifiObservationIndicator({
     documented,
     children,
     avatar = false,
-    showIndicator = true,
     macConflict,
 }: {
     observations: UnifiObservation[];
@@ -101,7 +100,6 @@ export function UnifiObservationIndicator({
     documented?: string | null;
     children?: ReactNode;
     avatar?: boolean;
-    showIndicator?: boolean;
     macConflict?: string[];
 }) {
     if (!observations.length) return null;
@@ -156,17 +154,15 @@ export function UnifiObservationIndicator({
                                   )
                         }
                     >
-                        {showIndicator ? (
-                            <SourceMark state={state}>
-                                <UnifiMark />
-                            </SourceMark>
-                        ) : null}
+                        <SourceMark state={state}>
+                            <UnifiMark />
+                        </SourceMark>
                         {children}
                     </Button>
                 )}
             </SheetTrigger>
             <SheetContent
-                className="w-full overflow-y-auto sm:max-w-xl"
+                className="overflow-y-auto"
                 aria-describedby={undefined}
                 onOpenAutoFocus={focusPanel}
                 onClick={(event) => event.stopPropagation()}
@@ -174,10 +170,10 @@ export function UnifiObservationIndicator({
                 <SheetHeader>
                     <SheetTitle className="flex items-center gap-2">
                         <UnifiMark className="size-5" />
-                        Rilevato da UniFi
+                        Rilevamenti UniFi
                     </SheetTitle>
                 </SheetHeader>
-                <div className="flex flex-col gap-5 px-4 pb-6">
+                <div className="flex flex-col gap-5 p-6">
                     {documented ? (
                         <dl className="text-sm">
                             <dt className="text-muted-foreground">
@@ -187,22 +183,43 @@ export function UnifiObservationIndicator({
                         </dl>
                     ) : null}
                     <MacConflictAlert macs={macConflict} />
-                    {[
-                        ...Map.groupBy(
-                            observations,
-                            (observation) => observation.source,
-                        ).values(),
-                    ].map((group) => (
-                        <UnifiFacts
-                            key={group[0].source}
-                            observations={group}
-                            company={company}
-                            site={site}
-                        />
-                    ))}
+                    <UnifiDetails
+                        observations={observations}
+                        company={company}
+                        site={site}
+                    />
                 </div>
             </SheetContent>
         </Sheet>
+    );
+}
+
+/** The observations of one object, one sheet per UniFi site. */
+export function UnifiDetails({
+    observations,
+    company,
+    site,
+}: {
+    observations: UnifiObservation[];
+    company: number;
+    site: number;
+}) {
+    return (
+        <div className="flex flex-col gap-3">
+            {[
+                ...Map.groupBy(
+                    observations,
+                    (observation) => observation.source,
+                ).values(),
+            ].map((group) => (
+                <UnifiFacts
+                    key={group[0].source}
+                    observations={group}
+                    company={company}
+                    site={site}
+                />
+            ))}
+        </div>
     );
 }
 
@@ -478,14 +495,15 @@ export function UnifiObservedValue({
     site,
     value,
     field,
-    showIndicator = true,
+    opensSources = true,
 }: {
     observations: UnifiObservation[];
     company: number;
     site: number;
     value: string | null;
     field: 'mac' | 'hostname_observed';
-    showIndicator?: boolean;
+    /** False where the row already has a sources column: the value is then plain text. */
+    opensSources?: boolean;
 }) {
     const relevant = observations.filter(
         (observation) => observation.data[field],
@@ -504,14 +522,8 @@ export function UnifiObservedValue({
     ];
     if (!values.length) return null;
     const warning = `${field === 'mac' ? 'MAC' : 'Hostname'} discordanti per lo stesso IP`;
-    return (
-        <UnifiObservationIndicator
-            observations={relevant}
-            company={company}
-            site={site}
-            documented={value}
-            showIndicator={showIndicator}
-        >
+    const content = (
+        <>
             <span className="flex flex-col items-start gap-1">
                 {values.map((observed) => (
                     <Tooltip key={observed}>
@@ -529,7 +541,7 @@ export function UnifiObservedValue({
                     <TooltipTrigger asChild>
                         <span>
                             <TriangleAlert
-                                data-icon="inline-end"
+                                className="size-4"
                                 aria-hidden="true"
                             />
                             <span className="sr-only">{warning}</span>
@@ -543,6 +555,18 @@ export function UnifiObservedValue({
                     Differente
                 </span>
             ) : null}
+        </>
+    );
+    return opensSources ? (
+        <UnifiObservationIndicator
+            observations={relevant}
+            company={company}
+            site={site}
+            documented={value}
+        >
+            {content}
         </UnifiObservationIndicator>
+    ) : (
+        <span className="inline-flex items-center gap-2">{content}</span>
     );
 }

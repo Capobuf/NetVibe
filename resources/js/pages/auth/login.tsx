@@ -1,7 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
+import { CircleCheck } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -21,9 +23,17 @@ export default function Login({ status, canResetPassword }: Props) {
         <>
             <Head title="Accedi" />
 
+            {status && (
+                <Alert>
+                    <CircleCheck />
+                    <AlertDescription>{status}</AlertDescription>
+                </Alert>
+            )}
+
             <PasskeyVerify />
 
             <Form
+                noValidate
                 {...store.form()}
                 resetOnSuccess={['password']}
                 className="flex flex-col gap-6"
@@ -42,6 +52,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={1}
                                     autoComplete="email"
                                     placeholder="email@example.com"
+                                    aria-invalid={!!errors.email}
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -52,7 +63,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="ml-auto text-sm"
+                                            className="ml-auto text-sm font-normal text-muted-foreground hover:text-foreground"
                                             tabIndex={5}
                                         >
                                             Hai dimenticato la password?
@@ -65,7 +76,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    aria-invalid={!!errors.password}
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -93,17 +104,10 @@ export default function Login({ status, canResetPassword }: Props) {
                     </>
                 )}
             </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
         </>
     );
 }
 
 Login.layout = {
     title: 'Accedi al tuo account',
-    description: 'Inserisci email e password per accedere',
 };

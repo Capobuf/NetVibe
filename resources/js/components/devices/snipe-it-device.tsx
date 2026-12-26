@@ -1,6 +1,6 @@
 import { formatDateTime } from '@/lib/utils';
 import { useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ExternalLink, TriangleAlert, Unlink } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -13,15 +13,6 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogTrigger,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { detach } from '@/routes/companies/settings/integrations/snipe-it';
@@ -212,7 +203,7 @@ export function SnipeItDevice({
     );
 }
 
-export function SnipeItDetach({
+function SnipeItDetach({
     company,
     assetId,
 }: {
@@ -221,83 +212,78 @@ export function SnipeItDetach({
 }) {
     const { auth } = usePage().props;
     const [open, setOpen] = useState(false);
+    const trigger = useRef<HTMLButtonElement>(null);
     const form = useForm({
         asset_id: assetId,
         confirmed: true,
         exclude: true,
     });
     if (!auth.user.is_superadmin) return null;
+    // Inside the panel of the device: the confirmation takes the place of the button, without a dialog.
+    if (!open)
+        return (
+            <Button
+                ref={trigger}
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(true)}
+            >
+                <Unlink data-icon="inline-start" />
+                Scollega da Snipe-IT
+            </Button>
+        );
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!form.processing) setOpen(value);
-            }}
-        >
-            <DialogTrigger asChild>
+        <section className="flex w-full flex-col gap-4">
+            <div className="flex flex-col gap-1">
+                <h3 className="text-sm font-medium">Scollega da Snipe-IT</h3>
+                <p className="text-sm text-muted-foreground">
+                    Il dispositivo diventa manuale. IP, interfacce, rack,
+                    cablaggi e note restano conservati.
+                </p>
+            </div>
+            <Field orientation="horizontal">
+                <Checkbox
+                    id="exclude-detached"
+                    checked={form.data.exclude}
+                    disabled={form.processing}
+                    onCheckedChange={(value) =>
+                        form.setData('exclude', value === true)
+                    }
+                />
+                <FieldLabel htmlFor="exclude-detached">
+                    Escludi dalle prossime importazioni
+                </FieldLabel>
+            </Field>
+            {Object.values(form.errors)[0] ? (
+                <Alert variant="destructive">
+                    <AlertDescription>
+                        {Object.values(form.errors)[0]}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-2">
                 <Button
                     type="button"
                     variant="outline"
+                    autoFocus
                     disabled={form.processing}
-                    aria-label="Scollega da Snipe-IT"
+                    onClick={() => {
+                        setOpen(false);
+                        requestAnimationFrame(() => trigger.current?.focus());
+                    }}
                 >
-                    <Unlink data-icon="inline-start" />
-                    Scollega da Snipe-IT
+                    Annulla
                 </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Scollega da Snipe-IT</DialogTitle>
-                    <DialogDescription>
-                        Il dispositivo diventa manuale. IP, interfacce, rack,
-                        cablaggi e note restano conservati.
-                    </DialogDescription>
-                </DialogHeader>
-                <Field orientation="horizontal">
-                    <Checkbox
-                        id="exclude-detached"
-                        checked={form.data.exclude}
-                        disabled={form.processing}
-                        onCheckedChange={(value) =>
-                            form.setData('exclude', value === true)
-                        }
-                    />
-                    <FieldLabel htmlFor="exclude-detached">
-                        Escludi dalle prossime importazioni
-                    </FieldLabel>
-                </Field>
-                {Object.values(form.errors)[0] ? (
-                    <Alert variant="destructive">
-                        <AlertDescription>
-                            {Object.values(form.errors)[0]}
-                        </AlertDescription>
-                    </Alert>
-                ) : null}
-                <DialogFooter>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={form.processing}
-                        onClick={() => setOpen(false)}
-                    >
-                        Annulla
-                    </Button>
-                    <Button
-                        type="button"
-                        disabled={form.processing}
-                        onClick={() =>
-                            form.submit(detach(company), {
-                                preserveScroll: true,
-                                onSuccess: () => {
-                                    setOpen(false);
-                                },
-                            })
-                        }
-                    >
-                        {form.processing ? <Spinner /> : null}Scollega
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                <Button
+                    type="button"
+                    disabled={form.processing}
+                    onClick={() =>
+                        form.submit(detach(company), { preserveScroll: true })
+                    }
+                >
+                    {form.processing ? <Spinner /> : null}Scollega
+                </Button>
+            </div>
+        </section>
     );
 }

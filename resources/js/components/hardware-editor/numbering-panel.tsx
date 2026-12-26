@@ -7,6 +7,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { Numbering } from '@/lib/hardware-editor/document';
+import { counted } from '@/lib/utils';
 import { Choice, NumberField } from './editor-fields';
 import type { Editor } from './use-editor';
 
@@ -175,7 +176,8 @@ export function NumberingPanel({
                         <Separator />
                         {mode === 'quick' && (
                             <Badge variant="secondary" className="self-start">
-                                Anteprima su {e.selected.length} porte
+                                Anteprima su{' '}
+                                {counted(e.selected.length, 'porta', 'porte')}
                             </Badge>
                         )}
                         {conflict && (

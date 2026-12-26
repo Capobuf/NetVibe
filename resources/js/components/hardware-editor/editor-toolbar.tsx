@@ -6,14 +6,17 @@ import {
     Hand,
     Hash,
     ImagePlus,
+    Keyboard,
     Magnet,
     Layers,
     MoreHorizontal,
     MousePointer2,
+    PanelRight,
     Plus,
     Redo2,
     RotateCw,
     Scan,
+    SquareDashedMousePointer,
     Trash2,
     Undo2,
     Ungroup,
@@ -81,10 +84,13 @@ export function EditorToolbar({
     setSnap,
     layers,
     setLayers,
+    inspector,
+    setInspector,
     add,
     image,
     onBlock,
     onNumbering,
+    onShortcuts,
 }: {
     editor: Editor;
     blocked: boolean;
@@ -95,16 +101,19 @@ export function EditorToolbar({
     setSnap: (snap: boolean) => void;
     layers: boolean;
     setLayers: (open: boolean) => void;
+    inspector: boolean;
+    setInspector: (open: boolean) => void;
     add: (type: ConnectorType) => void;
     image: () => void;
     onBlock: () => void;
     onNumbering: (mode: 'quick' | 'click') => void;
+    onShortcuts: () => void;
 }) {
     return (
         <div className="flex flex-wrap items-center gap-2 border-y bg-background px-3 py-2">
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button disabled={blocked || e.loading}>
+                    <Button variant="outline" disabled={blocked || e.loading}>
                         <Plus />
                         Aggiungi
                         <ChevronDown />
@@ -216,6 +225,7 @@ export function EditorToolbar({
                     <TooltipTrigger asChild>
                         <Toggle
                             variant="outline"
+                            tone="quiet"
                             pressed={layers}
                             onPressedChange={setLayers}
                             aria-label="Livelli"
@@ -231,6 +241,7 @@ export function EditorToolbar({
                     <TooltipTrigger asChild>
                         <Toggle
                             variant="outline"
+                            tone="quiet"
                             pressed={snap}
                             onPressedChange={setSnap}
                             aria-label="Guide magnetiche"
@@ -245,7 +256,10 @@ export function EditorToolbar({
                 </Tooltip>
             </div>
 
-            <Separator orientation="vertical" className="mx-1 h-6" />
+            <Separator
+                orientation="vertical"
+                className="mx-1 data-[orientation=vertical]:h-6"
+            />
             <IconButton
                 label="Annulla · Ctrl/Cmd+Z"
                 variant="ghost"
@@ -286,6 +300,7 @@ export function EditorToolbar({
                             }}
                             disabled={!e.ports.length}
                         >
+                            <SquareDashedMousePointer />
                             Seleziona tutte le porte
                             <DropdownMenuShortcut>
                                 ⌘/Ctrl A
@@ -367,6 +382,32 @@ export function EditorToolbar({
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
+
+            <div className="ml-auto flex items-center gap-2">
+                <IconButton
+                    label="Scorciatoie"
+                    variant="ghost"
+                    onClick={onShortcuts}
+                >
+                    <Keyboard />
+                </IconButton>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Toggle
+                            variant="outline"
+                            tone="quiet"
+                            pressed={inspector}
+                            onPressedChange={setInspector}
+                            aria-label="Pannello laterale"
+                            aria-expanded={inspector}
+                            className="size-10"
+                        >
+                            <PanelRight />
+                        </Toggle>
+                    </TooltipTrigger>
+                    <TooltipContent>Pannello laterale</TooltipContent>
+                </Tooltip>
+            </div>
         </div>
     );
 }

@@ -1,8 +1,8 @@
-import { Plus, Printer } from 'lucide-react';
+import { Cable as CableIcon, Printer } from 'lucide-react';
 import { DataTable } from '@/components/data-table';
 import { IconButton } from '@/components/icon-button';
+import { NewItemButton } from '@/components/new-item-button';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { cableCode, cableTypes, endLabel, type Cable } from '@/lib/rack-cabling';
 import type { RackDevice } from '@/types/rack';
 
@@ -29,10 +29,13 @@ export function RackCableTable({
         <section className="flex flex-col gap-4" aria-label="Cablaggi del rack">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="text-base font-medium">Cablaggi</h2>
-                <Button disabled={createDisabled} onClick={onCreate}>
-                    <Plus />
-                    Nuovo
-                </Button>
+                {cables.length ? (
+                    <NewItemButton
+                        variant="outline"
+                        disabled={createDisabled}
+                        onClick={onCreate}
+                    />
+                ) : null}
             </div>
             <DataTable
                 name="rack-cables"
@@ -92,7 +95,17 @@ export function RackCableTable({
                         <Printer />
                     </IconButton>
                 )}
+                icon={CableIcon}
                 empty="Nessun cavo documentato"
+                emptyAction={
+                    <NewItemButton
+                        variant="outline"
+                        disabled={createDisabled}
+                        onClick={onCreate}
+                    >
+                        Nuovo cavo
+                    </NewItemButton>
+                }
             />
         </section>
     );

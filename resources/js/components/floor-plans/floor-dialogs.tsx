@@ -1,10 +1,13 @@
 import { Form, router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { FileUp, Plus } from 'lucide-react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
 import InputError from '@/components/input-error';
-import { RackFloorField } from '@/components/racks/rack-floor-field';
+import {
+    FloorCombobox,
+    RackFloorField,
+} from '@/components/racks/rack-floor-field';
 import { SaveButton } from '@/components/save-button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -17,12 +20,16 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import {
+    Field,
+    FieldGroup,
+    FieldTitle,
+} from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { openPdf, renderPdfPage } from '@/lib/floor-plan-pdf';
-import { cn } from '@/lib/utils';
+import { focusFirstInvalid } from '@/lib/focus';
+import { cn, counted } from '@/lib/utils';
 import { destroy, plans, store, update } from '@/routes/companies/sites/floors';
 import type { Floor, FloorListItem } from '@/types/floor';
 
@@ -72,6 +79,7 @@ export function FloorDialog({
                     </DialogTitle>
                 </DialogHeader>
                 <Form
+                    noValidate
                     {...(floor
                         ? update.form({ company, site, floor: floor.id })
                         : store.form({ company, site }))}
@@ -97,7 +105,7 @@ export function FloorDialog({
                             <InputError message={errors.revision} />
                             <Footer
                                 processing={processing}
-                                label={floor ? 'Salva' : 'Crea piano'}
+                                label={floor ? 'Salva' : 'Crea'}
                             />
                         </FieldGroup>
                     )}
@@ -118,8 +126,6 @@ type Page = {
     source: File | null;
 };
 
-const FLOOR_SUGGESTIONS = ['PT', 'P1', 'P2', 'P3', 'P-1', 'P-2'];
-
 /**
  * Uploads floor plans: an image goes to one floor, each page of a PDF to the
  * floor typed beside it. A code that does not exist yet creates the floor.
@@ -134,6 +140,9 @@ export function FloorPlansDialog({
 }: DialogProps & { floors: FloorListItem[]; floor?: Floor }) {
     const id = useId();
     const pdf = useRef<PDFDocumentProxy | null>(null);
+    const fileInput = useRef<HTMLInputElement>(null);
+    // Keep the floor popups inside the dialog's focus and pointer boundary.
+    const [fileName, setFileName] = useState('');
     const [pages, setPages] = useState<Page[]>([]);
     const [reading, setReading] = useState('');
     const [processing, setProcessing] = useState(false);
@@ -157,6 +166,7 @@ export function FloorPlansDialog({
         setErrors({});
         setPositions('');
         setPages([]);
+        setFileName(file?.name ?? '');
         pdf.current?.loadingTask.destroy();
         pdf.current = null;
         if (!file) return;
@@ -247,9 +257,22 @@ export function FloorPlansDialog({
     }
     async function submit(event: FormEvent) {
         event.preventDefault();
-        if (processing || repeated.size) return;
-        if (!assigned.length) {
-            setErrors({ pages: 'Indica il piano di almeno una pagina.' });
+        if (processing) return;
+        const problem: Record<string, string> | null = !pages.length
+            ? { file: errors.file ?? 'Scegli un file.' }
+            : !assigned.length
+              ? { pages: 'Indica il piano di almeno una pagina.' }
+              : repeated.size
+                ? { pages: 'Ogni piano può ricevere una sola planimetria.' }
+                : reshaped.length && !positions
+                  ? {
+                        positions:
+                            'Scegli se mantenere o rimuovere le posizioni.',
+                    }
+                  : null;
+        if (problem) {
+            setErrors(problem);
+            focusFirstInvalid();
             return;
         }
         setProcessing(true);
@@ -295,7 +318,7 @@ export function FloorPlansDialog({
             setErrors({ pages: 'Impossibile preparare le pagine del PDF.' });
         }
     }
-    const generalError = [errors.file, errors.pages, errors.positions]
+    const generalError = [errors.pages, errors.positions]
         .filter(Boolean)
         .join(' ');
     return (
@@ -305,33 +328,49 @@ export function FloorPlansDialog({
                 if (!processing) onOpenChange(next);
             }}
         >
-            <DialogContent
-                className="sm:max-w-2xl"
-                aria-describedby={undefined}
-            >
+            <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                     <DialogTitle>
                         {floor?.image
                             ? 'Sostituisci planimetria'
-                            : 'Carica planimetria'}
+                            : floor
+                              ? 'Carica planimetria'
+                              : 'Carica planimetrie'}
                     </DialogTitle>
                 </DialogHeader>
-                <form onSubmit={submit}>
+                <form noValidate onSubmit={submit}>
                     <FieldGroup>
                         <Field data-invalid={!!errors.file}>
-                            <FieldLabel htmlFor={id}>File</FieldLabel>
-                            <Input
-                                id={id}
+                            <FieldTitle>File *</FieldTitle>
+                            <input
+                                ref={fileInput}
                                 type="file"
                                 accept="image/png,image/jpeg,application/pdf"
-                                required
-                                autoFocus
-                                disabled={processing || !!reading}
-                                aria-describedby={`${id}-formats`}
+                                className="hidden"
                                 onChange={(event) =>
                                     void choose(event.target.files?.[0])
                                 }
                             />
+                            <div className="flex min-w-0 items-center gap-3 text-foreground">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={processing || !!reading}
+                                    aria-invalid={!!errors.file}
+                                    aria-describedby={`${id}-name ${id}-formats ${id}-file-error`}
+                                    onClick={() => fileInput.current?.click()}
+                                >
+                                    <FileUp data-icon="inline-start" />
+                                    Scegli file
+                                </Button>
+                                <span
+                                    id={`${id}-name`}
+                                    aria-live="polite"
+                                    className="min-w-0 truncate text-sm"
+                                >
+                                    {fileName}
+                                </span>
+                            </div>
                             <p
                                 id={`${id}-formats`}
                                 className="text-xs text-muted-foreground"
@@ -339,6 +378,10 @@ export function FloorPlansDialog({
                                 PNG, JPG o PDF · immagini fino a 20 MB e 8192 ×
                                 8192 px
                             </p>
+                            <InputError
+                                id={`${id}-file-error`}
+                                message={errors.file}
+                            />
                         </Field>
                         {reading && (
                             <p
@@ -401,18 +444,15 @@ export function FloorPlansDialog({
                                                     ))}
                                                 <InputError message={problem} />
                                             </div>
-                                            <Input
+                                            <FloorCombobox
                                                 aria-label={`Piano per ${page.label}`}
-                                                list={`${id}-floors`}
+                                                codes={floors.map(
+                                                    (item) => item.code,
+                                                )}
                                                 value={page.floor}
-                                                onChange={(event) =>
-                                                    assign(
-                                                        page.number,
-                                                        event.target.value,
-                                                    )
+                                                onChange={(code) =>
+                                                    assign(page.number, code)
                                                 }
-                                                maxLength={12}
-                                                pattern="PT|P-?[1-9][0-9]*"
                                                 placeholder="Piano"
                                                 disabled={processing}
                                                 aria-invalid={!!problem}
@@ -423,16 +463,6 @@ export function FloorPlansDialog({
                                 })}
                             </ul>
                         )}
-                        <datalist id={`${id}-floors`}>
-                            {[
-                                ...new Set([
-                                    ...floors.map((item) => item.code),
-                                    ...FLOOR_SUGGESTIONS,
-                                ]),
-                            ].map((code) => (
-                                <option key={code} value={code} />
-                            ))}
-                        </datalist>
                         {(reshaped.length > 0 || errors.positions) && (
                             <Field data-invalid={!!errors.positions}>
                                 <Alert>
@@ -472,12 +502,7 @@ export function FloorPlansDialog({
                         <InputError message={generalError} />
                         <Footer
                             processing={processing}
-                            disabled={
-                                !!reading ||
-                                !assigned.length ||
-                                repeated.size > 0 ||
-                                (reshaped.length > 0 && !positions)
-                            }
+                            disabled={!!reading}
                             label={
                                 assigned.length > 1
                                     ? `Carica ${assigned.length} planimetrie`
@@ -518,7 +543,7 @@ export function FloorDeleteDialog({
                     )}
                 >
                     {floor.image
-                        ? `Verranno eliminati il piano, la planimetria e ${floor.items.length} posizioni.`
+                        ? `Verranno eliminati il piano, la planimetria e ${counted(floor.items.length, 'posizione', 'posizioni')}.`
                         : 'Verrà eliminato il piano.'}{' '}
                     Dispositivi e rack resteranno documentati.
                 </DeletionConfirmation>

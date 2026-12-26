@@ -107,7 +107,7 @@ export function SnipeItIp({
                                 tabIndex={0}
                                 role="img"
                                 aria-label={problem}
-                                className="rounded-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="rounded-sm text-destructive-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                                 <TriangleAlert className="size-4" />
                             </span>

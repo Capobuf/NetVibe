@@ -1,9 +1,11 @@
+import { EthernetPort } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
     mikrotikPorts,
     unifiPorts,
 } from '@/actions/App/Http/Controllers/ModelPanelController';
-import { postJson } from '@/lib/http';
+import { EmptyState } from '@/components/empty-state';
+import { errorMessage, postJson } from '@/lib/http';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -88,9 +90,10 @@ export function IntegrationPortsPanel({
             } catch (error) {
                 if (!controller.signal.aborted)
                     setError(
-                        error instanceof Error
-                            ? error.message
-                            : 'Lettura non riuscita.',
+                        errorMessage(
+                            error,
+                            `Impossibile caricare le porte ${vendorName}. Controlla la connessione e riprova.`,
+                        ),
                     );
             }
         }, 150);
@@ -253,9 +256,11 @@ export function IntegrationPortsPanel({
                 );
             })}
             {!ports.length && (
-                <p className="text-sm text-muted-foreground">
-                    Nessuna porta di rete su questa faccia.
-                </p>
+                <EmptyState
+                    compact
+                    icon={EthernetPort}
+                    title="Nessuna porta di rete su questa faccia"
+                />
             )}
         </div>
     );

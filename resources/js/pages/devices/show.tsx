@@ -1,6 +1,17 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useId, useRef, useState } from 'react';
-import { ArrowLeft, Cable, Pencil, Unlink, Unplug, X, Zap } from 'lucide-react';
+import {
+    Cable,
+    EthernetPort,
+    Link2,
+    Monitor,
+    Network,
+    Pencil,
+    Radar,
+    Unplug,
+    X,
+    Zap,
+} from 'lucide-react';
 import {
     UnifiDeviceSummary,
     UnifiPorts,
@@ -14,14 +25,15 @@ import { SnipeItMark } from '@/components/snipe-it-mark';
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { UnifiMark } from '@/components/unifi-mark';
 import {
-    SourceAvatar,
+    sourceStates,
     type SourceState,
 } from '@/components/networks/source-avatar';
-import { AvatarGroup } from '@/components/ui/avatar';
-import { formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
 import type { MikrotikConnection } from '@/components/devices/mikrotik-device';
 import { type SnipeDevice } from '@/components/devices/snipe-it-device';
 import { DataTable } from '@/components/data-table';
+import { DeleteRowButton } from '@/components/delete-button';
+import { EmptyState } from '@/components/empty-state';
 import {
     PanelViewer,
     type PortAnchor,
@@ -52,7 +64,16 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import TextLink from '@/components/text-link';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
     Popover,
@@ -62,6 +83,11 @@ import {
     PopoverHeader,
     PopoverTitle,
 } from '@/components/ui/popover';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { index, show } from '@/routes/companies/sites/devices';
 import { edit as editModel } from '@/routes/manufacturers/models';
 import { index as modelIndex } from '@/routes/device-models';
@@ -78,12 +104,13 @@ import {
     type MikrotikInterface,
 } from '@/types/device';
 import type { Company, Site } from '@/types/company';
-import type {
-    Subnet,
-    Vlan,
-    ExcludedRange,
-    IpStatus,
-    Tag,
+import {
+    vlanLabel,
+    type Subnet,
+    type Vlan,
+    type ExcludedRange,
+    type IpStatus,
+    type Tag,
 } from '@/types/network';
 
 type LinkedIp = AvailableIp & {
@@ -124,11 +151,58 @@ type DeviceSource = {
     state: SourceState | null;
     issue: string | null;
 };
-const sourceNames = {
-    'snipe-it': 'Snipe-IT',
-    mikrotik: 'MikroTik',
-    unifi: 'UniFi',
+const vendors = {
+    'snipe-it': { name: 'Snipe-IT', Mark: SnipeItMark },
+    mikrotik: { name: 'MikroTik', Mark: MikrotikMark },
+    unifi: { name: 'UniFi', Mark: UnifiMark },
 } as const;
+
+/** One integration of the device and its state; it is managed from «Gestisci». */
+function SourceBadge({ source }: { source: DeviceSource }) {
+    const { name, Mark } = vendors[source.vendor];
+    const state = source.state ? sourceStates[source.state] : null;
+    const Icon = state?.icon;
+
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Badge variant="outline" tabIndex={0} className="gap-1.5 py-1">
+                    <Mark className="size-3.5" />
+                    {name}
+                    <span className="flex items-center gap-1 font-normal text-muted-foreground">
+                        {Icon ? (
+                            <Icon
+                                aria-hidden="true"
+                                className={cn('size-3', state.className)}
+                            />
+                        ) : (
+                            <span
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-1.5 rounded-full',
+                                    source.seen_at
+                                        ? 'bg-success'
+                                        : 'bg-muted-foreground',
+                                )}
+                            />
+                        )}
+                        {state?.label ??
+                            (source.seen_at ? 'Aggiornato' : 'Mai aggiornato')}
+                    </span>
+                </Badge>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-80">
+                {source.issue ? <p>{source.issue}</p> : null}
+                <p>
+                    {source.seen_at
+                        ? `Ultimo aggiornamento ${formatDateTime(source.seen_at)}`
+                        : 'Mai aggiornato'}
+                </p>
+            </TooltipContent>
+        </Tooltip>
+    );
+}
+
 export default function DeviceShow({
     view,
     company,
@@ -155,9 +229,28 @@ export default function DeviceShow({
     cabling,
     sources,
 }: Props) {
-    const page = usePage();
-    const { auth } = page.props;
+    const { auth } = usePage().props;
     const [tab, setTab] = useState(initialTab);
+    const [creating, setCreating] = useState<'interface' | 'ip' | null>(null);
+    const newTrigger = useRef<HTMLButtonElement>(null);
+    // The button of an empty tab disappears once the first item exists: then the focus goes to «Nuovo».
+    const emptyTrigger = useRef<HTMLElement | null>(null);
+    function create(kind: 'interface' | 'ip', trigger?: HTMLElement) {
+        emptyTrigger.current = trigger ?? null;
+        setCreating(kind);
+    }
+    const newDialog = {
+        onOpenChange: (open: boolean) => {
+            if (!open) setCreating(null);
+        },
+        onCloseAutoFocus: (event: Event) => {
+            event.preventDefault();
+            (emptyTrigger.current?.isConnected
+                ? emptyTrigger.current
+                : newTrigger.current
+            )?.focus();
+        },
+    };
     const [releasingIp, setReleasingIp] = useState<{
         id: number;
         ip: string;
@@ -245,6 +338,22 @@ export default function DeviceShow({
         Props['subnets'][number] | null
     >(null);
     const returnFocus = useRef<HTMLElement | null>(null);
+    // «Collega IP» and the deletion of an IP are steps of the interface dialog, not dialogs over it.
+    const [interfaceStep, setInterfaceStep] = useState<
+        'link' | { id: number; ip: string } | null
+    >(null);
+    const stepFocus = useRef<HTMLElement | null>(null);
+    function openInterfaceStep(
+        step: NonNullable<typeof interfaceStep>,
+        trigger: HTMLElement,
+    ) {
+        stepFocus.current = trigger;
+        setInterfaceStep(step);
+    }
+    function closeInterfaceStep() {
+        setInterfaceStep(null);
+        requestAnimationFrame(() => stepFocus.current?.focus());
+    }
     const editingInterface = device.interfaces.find(
         (item) => item.id === interfaceId,
     );
@@ -293,13 +402,13 @@ export default function DeviceShow({
                     ? interfaceName(row, ports)
                     : row.label || connectorTypes[row.type].name;
             case 'connector':
-                return connector?.label || '—';
+                return connector?.label || null;
             case 'port_type':
                 return connector?.type === 'rj45'
                     ? 'Ethernet (RJ45)'
                     : connector
                       ? connectorTypes[connector.type].name
-                      : '—';
+                      : null;
             case 'kind':
                 return item?.kind === 'logical' ? 'Logica' : 'Fisica';
             case 'link': {
@@ -409,105 +518,41 @@ export default function DeviceShow({
         <>
             <Head title={`${device.name} · ${context}`} />
             <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
-                <div>
-                    <Button variant="ghost" size="sm" asChild>
-                        <Link href={index(route, { query: { view } })}>
-                            <ArrowLeft data-icon="inline-start" />
-                            Dispositivi
-                        </Link>
-                    </Button>
-                </div>
-                <header className="flex min-w-0 flex-col gap-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex min-w-0 flex-1 flex-col gap-2">
-                            <p className="text-sm text-muted-foreground">
-                                {context}
-                            </p>
-                            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-                                <h1 className="min-w-0 text-3xl font-semibold tracking-tight break-words">
-                                    {device.name}
-                                </h1>
-                                {device.model?.model_type?.name ? (
-                                    <Badge variant="secondary">
-                                        {device.model.model_type.name}
-                                    </Badge>
-                                ) : null}
-                            </div>
-                            {sources.length > 0 && (
-                                <AvatarGroup
-                                    aria-label={`Fonti per ${device.name}`}
-                                    className="py-1"
-                                >
-                                    {sources.map((source) => {
-                                        // Superadmins manage MikroTik and Snipe-IT from the device dialog.
-                                        const manage =
-                                            auth.user.is_superadmin &&
-                                            source.vendor !== 'unifi' &&
-                                            (source.vendor !== 'mikrotik' ||
-                                                !!mikrotik);
-                                        return (
-                                            <SourceAvatar
-                                                key={source.vendor}
-                                                source={
-                                                    sourceNames[source.vendor]
-                                                }
-                                                action={
-                                                    manage
-                                                        ? `Gestisci ${sourceNames[source.vendor]}`
-                                                        : undefined
-                                                }
-                                                state={source.state}
-                                                detail={[
-                                                    source.issue,
-                                                    source.seen_at
-                                                        ? `Ultimo aggiornamento ${formatDateTime(source.seen_at)}`
-                                                        : 'Mai aggiornato',
-                                                ]
-                                                    .filter(Boolean)
-                                                    .join(' · ')}
-                                                interactive={manage}
-                                                onClick={() =>
-                                                    router.visit(
-                                                        show(route, {
-                                                            query: {
-                                                                view,
-                                                                manage: source.vendor,
-                                                            },
-                                                        }),
-                                                    )
-                                                }
-                                            >
-                                                {source.vendor ===
-                                                'snipe-it' ? (
-                                                    <SnipeItMark />
-                                                ) : source.vendor ===
-                                                  'mikrotik' ? (
-                                                    <MikrotikMark />
-                                                ) : (
-                                                    <UnifiMark />
-                                                )}
-                                            </SourceAvatar>
-                                        );
+                <ListPageHeader
+                    title={device.name}
+                    icon={Monitor}
+                    extra={
+                        <>
+                            {device.model?.model_type?.name ? (
+                                <Badge variant="secondary">
+                                    {device.model.model_type.name}
+                                </Badge>
+                            ) : null}
+                            {sources.map((source) => (
+                                <SourceBadge
+                                    key={source.vendor}
+                                    source={source}
+                                />
+                            ))}
+                        </>
+                    }
+                    description={
+                        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                            {device.manufacturer.name}
+                            {device.model?.name ? (
+                                <TextLink
+                                    href={modelIndex({
+                                        query: { model: device.model.id },
                                     })}
-                                </AvatarGroup>
-                            )}
-                            <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-                                <span className="text-muted-foreground">
-                                    {device.manufacturer.name}
-                                </span>
-                                {device.model?.name ? (
-                                    <TextLink
-                                        href={modelIndex({
-                                            query: { model: device.model.id },
-                                        })}
-                                        className="min-w-0 break-words"
-                                    >
-                                        {device.model.name}
-                                    </TextLink>
-                                ) : null}
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                                    className="min-w-0 break-words"
+                                >
+                                    {device.model.name}
+                                </TextLink>
+                            ) : null}
+                        </p>
+                    }
+                    actions={
+                        <>
                             <DeviceForm
                                 view={view}
                                 company={company.id}
@@ -519,33 +564,59 @@ export default function DeviceShow({
                                 mikrotik={mikrotik}
                                 initialManagementTab={initialManagementTab}
                             />
-                        </div>
-                    </div>
-                    {device.serial_number || device.asset_tag ? (
-                        <dl className="flex min-w-0 flex-wrap gap-x-10 gap-y-3 border-t pt-4">
-                            {device.serial_number ? (
-                                <div className="flex min-w-0 flex-col gap-1">
-                                    <dt className="text-xs text-muted-foreground">
-                                        Seriale
-                                    </dt>
-                                    <dd className="text-sm font-medium break-all">
-                                        {device.serial_number}
-                                    </dd>
-                                </div>
-                            ) : null}
-                            {device.asset_tag ? (
-                                <div className="flex min-w-0 flex-col gap-1">
-                                    <dt className="text-xs text-muted-foreground">
-                                        Asset tag
-                                    </dt>
-                                    <dd className="text-sm font-medium break-all">
-                                        {device.asset_tag}
-                                    </dd>
-                                </div>
-                            ) : null}
-                        </dl>
-                    ) : null}
-                </header>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <NewItemButton ref={newTrigger} />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="end"
+                                    onCloseAutoFocus={(event) => {
+                                        if (creating) event.preventDefault();
+                                    }}
+                                >
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuItem
+                                            onSelect={() => create('interface')}
+                                        >
+                                            <EthernetPort />
+                                            Interfaccia
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            onSelect={() => create('ip')}
+                                        >
+                                            <Link2 />
+                                            Collega IP
+                                        </DropdownMenuItem>
+                                    </DropdownMenuGroup>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </>
+                    }
+                />
+                {device.serial_number || device.asset_tag ? (
+                    <dl className="flex min-w-0 flex-wrap gap-x-10 gap-y-3 border-t pt-4">
+                        {device.serial_number ? (
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <dt className="text-xs text-muted-foreground">
+                                    Seriale
+                                </dt>
+                                <dd className="text-sm font-medium break-all">
+                                    {device.serial_number}
+                                </dd>
+                            </div>
+                        ) : null}
+                        {device.asset_tag ? (
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <dt className="text-xs text-muted-foreground">
+                                    Asset tag
+                                </dt>
+                                <dd className="text-sm font-medium break-all">
+                                    {device.asset_tag}
+                                </dd>
+                            </div>
+                        ) : null}
+                    </dl>
+                ) : null}
                 {device.unifi ? (
                     <UnifiDeviceSummary source={device.unifi} />
                 ) : null}
@@ -558,14 +629,11 @@ export default function DeviceShow({
                     <PanelViewer
                         editHref={
                             auth.user.is_superadmin && device.model
-                                ? editModel.url(
-                                      {
-                                          manufacturer:
-                                              device.model.manufacturer_id,
-                                          model: device.model.id,
-                                      },
-                                      { query: { from: page.url } },
-                                  )
+                                ? editModel.url({
+                                      manufacturer:
+                                          device.model.manufacturer_id,
+                                      model: device.model.id,
+                                  })
                                 : undefined
                         }
                         initialPortId={initialPort?.id}
@@ -607,230 +675,276 @@ export default function DeviceShow({
                     />
                 ) : null}
                 <Tabs
-                    value={
-                        (tab === 'ips' && ips.length === 0) ||
-                        (tab === 'observed' && observed.length === 0)
-                            ? 'interfaces'
-                            : tab
-                    }
+                    value={tab}
                     onValueChange={setTab}
-                    className="min-w-0"
+                    className="min-w-0 gap-4"
                 >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <TabsList>
-                            <TabsTrigger
-                                value="interfaces"
-                                className="flex-none px-3"
-                            >
-                                Porte e interfacce ({interfaceRows.length})
+                    <TabsList aria-label="Contenuto del dispositivo">
+                        {(
+                            [
+                                [
+                                    'interfaces',
+                                    'Porte e interfacce',
+                                    interfaceRows.length,
+                                ],
+                                ['ips', 'IP', ips.length],
+                                [
+                                    'observed',
+                                    'Rilevati a valle',
+                                    observed.length,
+                                ],
+                            ] as const
+                        ).map(([value, label, count]) => (
+                            <TabsTrigger key={value} value={value}>
+                                {label}
+                                <Badge
+                                    variant="secondary"
+                                    className="tabular-nums"
+                                >
+                                    {count}
+                                </Badge>
                             </TabsTrigger>
-                            {ips.length > 0 && (
-                                <TabsTrigger
-                                    value="ips"
-                                    className="flex-none px-3"
-                                >
-                                    IP ({ips.length})
-                                </TabsTrigger>
-                            )}
-                            {observed.length > 0 && (
-                                <TabsTrigger
-                                    value="observed"
-                                    className="flex-none px-3"
-                                >
-                                    Rilevati a valle ({observed.length})
-                                </TabsTrigger>
-                            )}
-                        </TabsList>
-                        <div className="flex flex-wrap gap-2">
-                            <InterfaceForm {...route} ports={ports} />
-                            <AddIpForm
-                                {...route}
-                                device={device}
-                                ports={ports}
-                                ips={availableIps}
-                                subnets={subnets}
-                                statuses={statuses}
-                                tags={tags}
-                            />
-                        </div>
-                    </div>
-                    <TabsContent value="interfaces" className="pt-4">
-                        <DataTable
-                            name="device-interfaces"
-                            defaultSort={{ column: 'name', direction: 'asc' }}
-                            rows={interfaceRows}
-                            columns={[
-                                {
-                                    id: 'name',
-                                    label: 'Porta / interfaccia',
-                                    visible: true,
-                                },
-                                {
-                                    id: 'connector',
-                                    label: 'Porta fisica',
-                                    visible: true,
-                                },
-                                {
-                                    id: 'port_type',
-                                    label: 'Tipo porta',
-                                    visible: true,
-                                },
-                                {
-                                    id: 'kind',
-                                    label: 'Tipo interfaccia',
-                                    visible: true,
-                                },
-                                {
-                                    id: 'mac_address',
-                                    label: 'MAC interfaccia',
-                                    visible: true,
-                                },
-                                { id: 'ips', label: 'IPv4', visible: true },
-                                {
-                                    id: 'link',
-                                    label: 'Collegamento',
-                                    visible: true,
-                                },
-                            ]}
-                            value={interfaceRowValue}
-                            actions={portLinkAction}
-                            hiddenColumns={
-                                new Set(
-                                    interfaceRows.map((row) =>
-                                        interfaceRowValue(row, 'kind'),
-                                    ),
-                                ).size > 1
-                                    ? []
-                                    : ['kind']
-                            }
-                            onRowClick={openInterfaceRow}
-                            isRowClickable={(row) => 'connector_id' in row}
-                            render={(row, column) => {
-                                if (column === 'link') {
-                                    const link = linkOn(portOf(row));
-                                    return link ? (
-                                        <TextLink
-                                            href={show({
-                                                ...siteRoute,
-                                                device: link.peer.device_id,
-                                            })}
-                                        >
-                                            {interfaceRowValue(row, column)}
-                                        </TextLink>
-                                    ) : (
-                                        '—'
-                                    );
+                        ))}
+                    </TabsList>
+                    <TabsContent value="interfaces">
+                        {interfaceRows.length ? (
+                            <DataTable
+                                name="device-interfaces"
+                                icon={EthernetPort}
+                                defaultSort={{ column: 'name', direction: 'asc' }}
+                                rows={interfaceRows}
+                                columns={[
+                                    {
+                                        id: 'name',
+                                        label: 'Porta / interfaccia',
+                                        visible: true,
+                                    },
+                                    {
+                                        id: 'connector',
+                                        label: 'Porta fisica',
+                                        visible: true,
+                                    },
+                                    {
+                                        id: 'port_type',
+                                        label: 'Tipo porta',
+                                        visible: true,
+                                    },
+                                    {
+                                        id: 'kind',
+                                        label: 'Tipo interfaccia',
+                                        visible: true,
+                                    },
+                                    {
+                                        id: 'mac_address',
+                                        label: 'MAC interfaccia',
+                                        visible: true,
+                                    },
+                                    { id: 'ips', label: 'IPv4', visible: true },
+                                    {
+                                        id: 'link',
+                                        label: 'Collegamento',
+                                        visible: true,
+                                    },
+                                ]}
+                                value={interfaceRowValue}
+                                actions={portLinkAction}
+                                hiddenColumns={
+                                    new Set(
+                                        interfaceRows.map((row) =>
+                                            interfaceRowValue(row, 'kind'),
+                                        ),
+                                    ).size > 1
+                                        ? []
+                                        : ['kind']
                                 }
-                                if (column !== 'name')
+                                onRowClick={openInterfaceRow}
+                                isRowClickable={(row) => 'connector_id' in row}
+                                render={(row, column) => {
+                                    if (column === 'link') {
+                                        const link = linkOn(portOf(row));
+                                        return link ? (
+                                            <TextLink
+                                                href={show({
+                                                    ...siteRoute,
+                                                    device: link.peer.device_id,
+                                                })}
+                                            >
+                                                {interfaceRowValue(row, column)}
+                                            </TextLink>
+                                        ) : (
+                                            '—'
+                                        );
+                                    }
+                                    if (column !== 'name')
+                                        return (
+                                            interfaceRowValue(row, column) || '—'
+                                        );
+                                    const item = 'connector_id' in row ? row : null;
+                                    if (!item)
+                                        return (
+                                            <span className="font-medium">
+                                                {interfaceRowValue(row, 'name')}
+                                            </span>
+                                        );
                                     return (
-                                        interfaceRowValue(row, column) || '—'
+                                        <div className="flex items-center gap-2">
+                                            {item?.mikrotik && (
+                                                <MikrotikInterfaceBadge
+                                                    iconOnly
+                                                    source={item.mikrotik}
+                                                    manualMac={item.mac_address}
+                                                />
+                                            )}
+                                            <button
+                                                type="button"
+                                                id={`interface-${row.id}`}
+                                                aria-haspopup="dialog"
+                                                onClick={() =>
+                                                    openInterfaceRow(row)
+                                                }
+                                                className="rounded-sm text-left font-medium transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                            >
+                                                {interfaceRowValue(row, 'name')}
+                                            </button>
+                                        </div>
                                     );
-                                const item = 'connector_id' in row ? row : null;
-                                if (!item)
-                                    return (
-                                        <span className="font-medium">
-                                            {interfaceRowValue(row, 'name')}
-                                        </span>
-                                    );
-                                return (
-                                    <div className="flex items-center gap-2">
-                                        {item?.mikrotik && (
-                                            <MikrotikInterfaceBadge
-                                                iconOnly
-                                                source={item.mikrotik}
-                                                manualMac={item.mac_address}
-                                            />
-                                        )}
-                                        <button
-                                            type="button"
-                                            id={`interface-${row.id}`}
-                                            aria-haspopup="dialog"
-                                            onClick={() =>
-                                                openInterfaceRow(row)
-                                            }
-                                            className="rounded-sm text-left font-medium transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                        >
-                                            {interfaceRowValue(row, 'name')}
-                                        </button>
-                                    </div>
-                                );
-                            }}
-                            empty="Nessuna porta o interfaccia."
-                        />
-                    </TabsContent>
-                    <TabsContent value="ips" className="pt-4">
-                        <DataTable
-                            name="device-ips"
-                            rows={ips}
-                            columns={[
-                                { id: 'ip', label: 'IPv4', visible: true },
-                                {
-                                    id: 'interface',
-                                    label: 'Interfaccia',
-                                    visible: true,
-                                },
-                                {
-                                    id: 'hostname',
-                                    label: 'Hostname',
-                                    visible: true,
-                                },
-                                {
-                                    id: 'mac_address',
-                                    label: 'MAC IP',
-                                    visible: true,
-                                },
-                                {
-                                    id: 'subnet',
-                                    label: 'Subnet / VLAN',
-                                    visible: true,
-                                },
-                            ]}
-                            value={(ip, c) =>
-                                c === 'interface'
-                                    ? interfaceValue(ip.device_interface_id)
-                                    : c === 'subnet'
-                                      ? `${ip.subnet.cidr} · ${ip.subnet.vlan ? `VLAN ${ip.subnet.vlan.tag}` : 'Senza VLAN'}`
-                                      : ip[c]
-                            }
-                            render={(ip, c) =>
-                                c === 'ip' ? (
-                                    <TextLink
-                                        href={ipUrl(ip)}
-                                        className="tabular-nums"
-                                    >
-                                        {ip.ip}
-                                    </TextLink>
-                                ) : c === 'interface' ? (
-                                    interfaceValue(ip.device_interface_id)
-                                ) : c === 'subnet' ? (
-                                    `${ip.subnet.cidr} · ${ip.subnet.vlan ? `VLAN ${ip.subnet.vlan.tag}` : 'Senza VLAN'}`
-                                ) : (
-                                    ip[c] || '—'
-                                )
-                            }
-                            actions={(ip) => (
-                                <IconButton
-                                    label={`Scollega e libera ${ip.ip}`}
+                                }}
+                            />
+                        ) : (
+                            <EmptyState
+                                className="border"
+                                icon={EthernetPort}
+                                title="Nessuna porta o interfaccia"
+                            >
+                                <NewItemButton
+                                    variant="outline"
                                     onClick={(event) =>
-                                        releaseIp(ip, event.currentTarget)
+                                        create('interface', event.currentTarget)
                                     }
                                 >
-                                    <Unlink />
-                                </IconButton>
-                            )}
-                            empty="Nessun IP collegato."
-                        />
+                                    Nuova interfaccia
+                                </NewItemButton>
+                            </EmptyState>
+                        )}
                     </TabsContent>
-                    <TabsContent value="observed" className="pt-4">
-                        <ObservedHostsTable
-                            rows={observed}
-                            route={siteRoute}
-                            links={links}
-                            actions={observedLinkAction}
-                        />
+                    <TabsContent value="ips">
+                        {ips.length ? (
+                            <DataTable
+                                name="device-ips"
+                                icon={Network}
+                                rows={ips}
+                                columns={[
+                                    { id: 'ip', label: 'IPv4', visible: true },
+                                    {
+                                        id: 'interface',
+                                        label: 'Interfaccia',
+                                        visible: true,
+                                    },
+                                    {
+                                        id: 'hostname',
+                                        label: 'Hostname',
+                                        visible: true,
+                                    },
+                                    {
+                                        id: 'mac_address',
+                                        label: 'MAC IP',
+                                        visible: true,
+                                    },
+                                    {
+                                        id: 'subnet',
+                                        label: 'Subnet / VLAN',
+                                        visible: true,
+                                    },
+                                ]}
+                                value={(ip, c) =>
+                                    c === 'interface'
+                                        ? interfaceValue(ip.device_interface_id)
+                                        : c === 'subnet'
+                                          ? `${ip.subnet.cidr} · ${vlanLabel(ip.subnet.vlan)}`
+                                          : ip[c]
+                                }
+                                render={(ip, c) =>
+                                    c === 'ip' ? (
+                                        <TextLink
+                                            href={ipUrl(ip)}
+                                            className="tabular-nums"
+                                        >
+                                            {ip.ip}
+                                        </TextLink>
+                                    ) : c === 'interface' ? (
+                                        interfaceValue(ip.device_interface_id)
+                                    ) : c === 'subnet' ? (
+                                        `${ip.subnet.cidr} · ${vlanLabel(ip.subnet.vlan)}`
+                                    ) : (
+                                        ip[c] || '—'
+                                    )
+                                }
+                                onRowClick={(ip) => router.visit(ipUrl(ip))}
+                                rowOpensDialog={false}
+                                actions={(ip) => (
+                                    <DeleteRowButton
+                                        name={`IP ${ip.ip}`}
+                                        onClick={(event) =>
+                                            releaseIp(ip, event.currentTarget)
+                                        }
+                                    />
+                                )}
+                            />
+                        ) : (
+                            <EmptyState
+                                className="border"
+                                icon={Network}
+                                title="Nessun IP collegato"
+                            >
+                                <Button
+                                    variant="outline"
+                                    onClick={(event) =>
+                                        create('ip', event.currentTarget)
+                                    }
+                                >
+                                    <Link2 data-icon="inline-start" />
+                                    Collega IP
+                                </Button>
+                            </EmptyState>
+                        )}
+                    </TabsContent>
+                    <TabsContent value="observed">
+                        {observed.length ? (
+                            <ObservedHostsTable
+                                rows={observed}
+                                route={siteRoute}
+                                links={links}
+                                actions={observedLinkAction}
+                            />
+                        ) : (
+                            <EmptyState
+                                className="border"
+                                icon={Radar}
+                                title="Nessun dispositivo rilevato"
+                            />
+                        )}
                     </TabsContent>
                 </Tabs>
             </div>
+            <InterfaceForm
+                {...route}
+                {...newDialog}
+                ports={ports}
+                open={creating === 'interface'}
+            />
+            {creating === 'ip' && (
+                <AddIpForm
+                    {...route}
+                    {...newDialog}
+                    device={device}
+                    ports={ports}
+                    ips={availableIps}
+                    subnets={subnets}
+                    statuses={statuses}
+                    tags={tags}
+                    open
+                />
+            )}
             {editingInterface && (
                 <InterfaceForm
                     {...route}
@@ -848,70 +962,102 @@ export default function DeviceShow({
                         event.preventDefault();
                         returnFocus.current?.focus();
                     }}
-                >
-                    {interfaceIps.length > 0 && (
-                        <>
-                            <Separator />
-                            <section
-                                aria-label="IPv4 collegati"
-                                className="flex min-w-0 flex-col gap-4"
-                            >
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <h3 className="text-sm font-medium">
-                                        IPv4 collegati ({interfaceIps.length})
-                                    </h3>
-                                    <div className="flex flex-wrap gap-2">
-                                        <AddIpForm
+                    onStepClose={closeInterfaceStep}
+                    step={
+                        interfaceStep === 'link'
+                            ? {
+                                  title: `Collega IP · ${interfaceName(editingInterface, ports)}`,
+                                  content: (
+                                      <AddIpForm
+                                          {...route}
+                                          device={device}
+                                          ports={ports}
+                                          ips={availableIps}
+                                          subnets={subnets}
+                                          statuses={statuses}
+                                          tags={tags}
+                                          initialInterface={
+                                              editingInterface.id
+                                          }
+                                          embedded
+                                          onOpenChange={closeInterfaceStep}
+                                      />
+                                  ),
+                              }
+                            : interfaceStep
+                              ? {
+                                    title: `Elimina IP ${interfaceStep.ip}`,
+                                    content: (
+                                        <ReleaseIp
                                             {...route}
-                                            device={device}
-                                            ports={ports}
-                                            ips={availableIps}
-                                            subnets={subnets}
-                                            statuses={statuses}
-                                            tags={tags}
-                                            initialInterface={
-                                                editingInterface.id
+                                            ip={interfaceStep}
+                                            embedded
+                                            onClose={closeInterfaceStep}
+                                        />
+                                    ),
+                                }
+                              : null
+                    }
+                >
+                    <Separator />
+                    <section
+                        aria-label="IPv4 collegati"
+                        className="flex min-w-0 flex-col gap-4"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h3 className="text-sm font-medium">
+                                IPv4 collegati ({interfaceIps.length})
+                            </h3>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={(event) =>
+                                    openInterfaceStep(
+                                        'link',
+                                        event.currentTarget,
+                                    )
+                                }
+                            >
+                                <Link2 data-icon="inline-start" />
+                                Collega IP
+                            </Button>
+                        </div>
+                        {interfaceIps.length > 0 && (
+                            <ul className="divide-y rounded-lg border">
+                                {interfaceIps.map((ip) => (
+                                    <li
+                                        key={ip.id}
+                                        className="flex items-center justify-between gap-3 px-3 py-2"
+                                    >
+                                        <div className="min-w-0">
+                                            <TextLink
+                                                href={ipUrl(ip)}
+                                                className="tabular-nums"
+                                            >
+                                                {ip.ip}
+                                            </TextLink>
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                {ip.subnet.cidr}
+                                                {ip.hostname
+                                                    ? ` · ${ip.hostname}`
+                                                    : ''}
+                                            </p>
+                                        </div>
+                                        <DeleteRowButton
+                                            name={`IP ${ip.ip}`}
+                                            onClick={(event) =>
+                                                openInterfaceStep(
+                                                    ip,
+                                                    event.currentTarget,
+                                                )
                                             }
                                         />
-                                    </div>
-                                </div>
-                                <ul className="divide-y rounded-lg border">
-                                    {interfaceIps.map((ip) => (
-                                        <li
-                                            key={ip.id}
-                                            className="flex items-center justify-between gap-3 px-3 py-2"
-                                        >
-                                            <div className="min-w-0">
-                                                <TextLink
-                                                    href={ipUrl(ip)}
-                                                    className="tabular-nums"
-                                                >
-                                                    {ip.ip}
-                                                </TextLink>
-                                                <p className="truncate text-xs text-muted-foreground">
-                                                    {ip.subnet.cidr}
-                                                    {ip.hostname
-                                                        ? ` · ${ip.hostname}`
-                                                        : ''}
-                                                </p>
-                                            </div>
-                                            <IconButton
-                                                label={`Scollega e libera ${ip.ip}`}
-                                                onClick={(event) =>
-                                                    releaseIp(
-                                                        ip,
-                                                        event.currentTarget,
-                                                    )
-                                                }
-                                            >
-                                                <Unlink />
-                                            </IconButton>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        </>
-                    )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
                 </InterfaceForm>
             )}
             <Popover open={portOpen && !!port} onOpenChange={setPortOpen}>
@@ -1022,14 +1168,12 @@ export default function DeviceShow({
                                         ip.device_interface_id === selected?.id,
                                 )}
                                 ipActions={(ip) => (
-                                    <IconButton
-                                        label={`Scollega e libera ${ip.ip}`}
+                                    <DeleteRowButton
+                                        name={`IP ${ip.ip}`}
                                         onClick={(event) =>
                                             releaseIp(ip, event.currentTarget)
                                         }
-                                    >
-                                        <Unlink />
-                                    </IconButton>
+                                    />
                                 )}
                             />
                             {port && portLink && (

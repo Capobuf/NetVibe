@@ -1,7 +1,10 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import { Bell } from 'lucide-react';
+import { ListPageHeader } from '@/components/list-page-header';
+import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { edit, preferences } from '@/routes/notifications';
+import { edit as editProfile } from '@/routes/profile';
 
 const sources = {
     notify_snipe_it: 'Snipe-IT',
@@ -31,54 +34,44 @@ export default function Notifications() {
 
     return (
         <>
-            <Head title="Notifiche" />
+            <Head title="Notifiche · Impostazioni personali" />
 
-            <h1 className="sr-only">Notifiche</h1>
+            <ListPageHeader title="Notifiche" icon={Bell} />
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Notifiche"
-                    description="Scegli quando ricevere una notifica"
-                />
-                <div className="overflow-hidden rounded-xl border">
-                    <div className="border-b bg-muted/40 px-4 py-2 text-sm text-muted-foreground">
-                        Sincronizzazioni
-                    </div>
-                    <ul className="divide-y">
-                        {(Object.keys(sources) as Source[]).map((source) => (
-                            <li
-                                key={source}
-                                className="flex items-center justify-between gap-4 px-4 py-3"
-                            >
-                                <label
-                                    htmlFor={source}
-                                    className="flex min-w-0 flex-col gap-0.5"
-                                >
-                                    <span className="text-sm font-medium">
-                                        {sources[source]}
-                                    </span>
-                                    <span className="text-sm text-muted-foreground">
-                                        Sincronizzazione non riuscita o
-                                        ripristinata
-                                    </span>
-                                </label>
-                                <Switch
-                                    id={source}
-                                    checked={user[source]}
-                                    onCheckedChange={(checked) =>
-                                        toggle(source, checked)
-                                    }
-                                />
-                            </li>
-                        ))}
-                    </ul>
+            <Card className="gap-0 overflow-hidden py-0">
+                <div className="border-b bg-muted/40 px-6 py-2 text-sm text-muted-foreground">
+                    Sincronizzazione non riuscita o ripristinata
                 </div>
-            </div>
+                <ul className="divide-y">
+                    {(Object.keys(sources) as Source[]).map((source) => (
+                        <li
+                            key={source}
+                            className="flex items-center justify-between gap-4 px-6 py-3"
+                        >
+                            <label
+                                htmlFor={source}
+                                className="min-w-0 text-sm font-medium"
+                            >
+                                {sources[source]}
+                            </label>
+                            <Switch
+                                id={source}
+                                checked={user[source]}
+                                onCheckedChange={(checked) =>
+                                    toggle(source, checked)
+                                }
+                            />
+                        </li>
+                    ))}
+                </ul>
+            </Card>
         </>
     );
 }
 
 Notifications.layout = {
-    breadcrumbs: [{ title: 'Notifiche', href: edit() }],
+    breadcrumbs: [
+        { title: 'Impostazioni personali', href: editProfile() },
+        { title: 'Notifiche', href: edit() },
+    ],
 };

@@ -1,10 +1,13 @@
 import { SaveButton } from '@/components/save-button';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
+import { CircleCheck, UserRound } from 'lucide-react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { ListPageHeader } from '@/components/list-page-header';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
@@ -26,29 +29,23 @@ export default function Profile({
 
     return (
         <>
-            <Head title="Impostazioni del profilo" />
+            <Head title="Profilo · Impostazioni personali" />
 
-            <h1 className="sr-only">Impostazioni del profilo</h1>
+            <ListPageHeader title="Profilo" icon={UserRound} />
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profilo"
-                    description="Aggiorna il tuo nome e indirizzo email"
-                />
-
+            <Card>
                 <Form
+                    noValidate
                     {...ProfileController.update.form()}
                     options={{
                         preserveScroll: true,
                     }}
-                    className="space-y-6"
                     setDefaultsOnSuccess
                 >
                     {({ processing, errors, isDirty }) => (
-                        <>
+                        <CardContent className="flex flex-col gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Nome</Label>
+                                <Label htmlFor="name">Nome *</Label>
 
                                 <Input
                                     id="name"
@@ -59,6 +56,7 @@ export default function Profile({
                                     required
                                     autoComplete="name"
                                     placeholder="Nome completo"
+                                    aria-invalid={!!errors.name}
                                 />
 
                                 <InputError
@@ -68,7 +66,7 @@ export default function Profile({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Indirizzo email</Label>
+                                <Label htmlFor="email">Indirizzo email *</Label>
 
                                 <Input
                                     id="email"
@@ -79,7 +77,7 @@ export default function Profile({
                                     readOnly={processing}
                                     required
                                     autoComplete="username"
-                                    placeholder="Indirizzo email"
+                                    aria-invalid={!!errors.email}
                                 />
 
                                 <InputError
@@ -106,10 +104,14 @@ export default function Profile({
 
                                         {status ===
                                             'verification-link-sent' && (
-                                            <div className="mt-2 text-sm font-medium text-green-600">
-                                                Abbiamo inviato un nuovo link di
-                                                verifica al tuo indirizzo email.
-                                            </div>
+                                            <Alert className="mt-2">
+                                                <CircleCheck />
+                                                <AlertDescription>
+                                                    Abbiamo inviato un nuovo
+                                                    link di verifica al tuo
+                                                    indirizzo email.
+                                                </AlertDescription>
+                                            </Alert>
                                         )}
                                     </div>
                                 )}
@@ -121,10 +123,10 @@ export default function Profile({
                                     data-test="update-profile-button"
                                 />
                             </div>
-                        </>
+                        </CardContent>
                     )}
                 </Form>
-            </div>
+            </Card>
 
             <DeleteUser />
         </>
@@ -133,9 +135,7 @@ export default function Profile({
 
 Profile.layout = {
     breadcrumbs: [
-        {
-            title: 'Impostazioni del profilo',
-            href: edit(),
-        },
+        { title: 'Impostazioni personali', href: edit() },
+        { title: 'Profilo', href: edit() },
     ],
 };

@@ -1,4 +1,4 @@
-import { ImageIcon } from 'lucide-react';
+import { Monitor } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
@@ -20,10 +20,10 @@ export function DeviceImage({
                 referrerPolicy="no-referrer"
             />
             <AvatarFallback
-                className="rounded-md bg-muted/30 text-muted-foreground"
+                className="rounded-md bg-muted text-muted-foreground"
                 aria-label="Immagine non disponibile"
             >
-                <ImageIcon className="size-5" aria-hidden="true" />
+                <Monitor className="h-1/2 max-h-8 w-auto" aria-hidden="true" />
             </AvatarFallback>
         </Avatar>
     );

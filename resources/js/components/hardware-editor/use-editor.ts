@@ -30,6 +30,7 @@ import {
     type Point,
 } from '@/lib/hardware-editor/document';
 import { decodeImage, type Assets } from '@/lib/hardware-editor/storage';
+import { errorMessage } from '@/lib/http';
 
 type History = {
     past: PanelDocument[];
@@ -122,10 +123,7 @@ export function useEditor(catalogModel: CatalogModel) {
                 if (!cancelled) {
                     setLoadFailed(true);
                     reportError(
-                        (e instanceof Error
-                            ? e.message
-                            : 'Disegno non leggibile.') +
-                            ' Ricarica per riprovare.',
+                        `${errorMessage(e, 'Disegno non leggibile.')} Ricarica per riprovare.`,
                     );
                 }
             } finally {
@@ -215,9 +213,8 @@ export function useEditor(catalogModel: CatalogModel) {
             toast.success('Pannello del modello salvato');
             return true;
         } catch (e) {
-            const message = e instanceof Error ? `${e.message} ` : '';
             reportError(
-                `Salvataggio fallito. ${message}Riprova senza chiudere l’editor.`,
+                `Salvataggio fallito. ${errorMessage(e, 'Controlla la connessione.')} Riprova senza chiudere l’editor.`,
             );
             return false;
         } finally {
@@ -560,9 +557,10 @@ export function useEditor(catalogModel: CatalogModel) {
             setSelection({ kind: 'image', ids: [] });
         } catch (e) {
             reportError(
-                e instanceof Error
-                    ? e.message
-                    : 'Importazione fallita. Riprova con un’altra immagine.',
+                errorMessage(
+                    e,
+                    'Importazione fallita. Riprova con un’altra immagine.',
+                ),
             );
         } finally {
             setImporting(false);

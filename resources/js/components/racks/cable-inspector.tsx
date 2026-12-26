@@ -92,7 +92,7 @@ export function EndpointPicker({
         <FieldGroup ref={popupContainer} className="gap-3">
             <Field>
                 <FieldLabel htmlFor={`${id}-device`}>
-                    {label} · Dispositivo
+                    {label} · Dispositivo *
                 </FieldLabel>
                 <Combobox
                     items={grouped ? groups : options}
@@ -137,7 +137,7 @@ export function EndpointPicker({
                 </Combobox>
             </Field>
             <Field>
-                <FieldLabel htmlFor={`${id}-port`}>Porta</FieldLabel>
+                <FieldLabel htmlFor={`${id}-port`}>Porta *</FieldLabel>
                 <Combobox
                     items={ports}
                     value={

@@ -1,11 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { MapPin } from 'lucide-react';
 import SiteForm from '@/components/companies/site-form';
 import { DataTable } from '@/components/data-table';
-import { IconButton } from '@/components/icon-button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import { show as companyShow } from '@/routes/companies';
+import TextLink from '@/components/text-link';
+import { EmptyState } from '@/components/empty-state';
+import { NewItemButton } from '@/components/new-item-button';
 import { show as siteShow } from '@/routes/companies/sites';
 import { show as settingsShow } from '@/routes/companies/settings';
 import type { Company, Site } from '@/types/company';
@@ -17,6 +16,9 @@ export default function CompanyShow({
     company: Company;
     sites: Site[];
 }) {
+    const siteUrl = (site: Site) =>
+        siteShow({ company: company.id, site: site.id });
+
     return (
         <>
             <Head
@@ -24,84 +26,51 @@ export default function CompanyShow({
             />
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
                 {sites.length > 1 ? (
-                    <section
-                        className="flex flex-col gap-4"
-                        aria-labelledby="sites-heading"
-                    >
-                        <header className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                                <MapPin className="size-5 text-muted-foreground" />
-                                <h2
-                                    id="sites-heading"
-                                    className="text-base font-medium"
-                                >
-                                    Sedi
-                                </h2>
-                                <Badge variant="secondary">
-                                    {sites.length}
-                                </Badge>
-                            </div>
+                    <DataTable
+                        name="sites"
+                        variant="list"
+                        searchLabel="Cerca sedi"
+                        rows={sites}
+                        columns={[
+                            { id: 'name', label: 'Nome sede', visible: true },
+                        ]}
+                        value={(site, column) => site[column]}
+                        render={(site) => (
+                            <TextLink
+                                href={siteUrl(site)}
+                                className="flex w-fit items-center gap-3"
+                            >
+                                <MapPin className="size-4 shrink-0 text-muted-foreground" />
+                                {site.name}
+                            </TextLink>
+                        )}
+                        onRowClick={(site) => router.visit(siteUrl(site))}
+                        rowOpensDialog={false}
+                        actions={(site) => (
                             <SiteForm
                                 company={company}
                                 sites={sites}
+                                site={site}
                             />
-                        </header>
-                        <DataTable
-                            name="sites"
-                            variant="list"
-                            searchLabel="Cerca sedi"
-                            rows={sites}
-                            columns={[
-                                { id: 'name', label: 'Nome sede', visible: true },
-                            ]}
-                            value={(site, column) => site[column]}
-                            render={(site) => (
-                                <Link
-                                    href={siteShow({
-                                        company: company.id,
-                                        site: site.id,
-                                    })}
-                                    className="flex items-center gap-3 rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                >
-                                    <MapPin className="size-4 shrink-0 text-muted-foreground" />
-                                    {site.name}
-                                </Link>
-                            )}
-                            actions={(site) => (
-                                <>
-                                    <SiteForm
-                                        company={company}
-                                        sites={sites}
-                                        site={site}
-                                    />
-                                    <IconButton
-                                        label={'Apri subnet di ' + site.name}
-                                        asChild
-                                    >
-                                        <Link
-                                            href={siteShow({
-                                                company: company.id,
-                                                site: site.id,
-                                            })}
-                                        >
-                                            <ArrowRight />
-                                        </Link>
-                                    </IconButton>
-                                </>
-                            )}
-                            empty="Nessuna sede"
-                        />
-                    </section>
+                        )}
+                        icon={MapPin}
+                    />
                 ) : (
-                    <Card>
-                        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4">
-                            <CardTitle>Organizzazione</CardTitle>
-                            <SiteForm
-                                company={company}
-                                sites={sites}
-                            />
-                        </CardHeader>
-                    </Card>
+                    <EmptyState
+                        icon={MapPin}
+                        title="Una sola sede"
+                        className="border"
+                    >
+                        <SiteForm
+                            company={company}
+                            sites={sites}
+                            trigger={
+                                <NewItemButton variant="outline">
+                                    Nuova sede
+                                </NewItemButton>
+                            }
+                        />
+                    </EmptyState>
                 )}
             </div>
         </>
@@ -110,7 +79,7 @@ export default function CompanyShow({
 
 CompanyShow.layout = ({ company }: { company: Company }) => ({
     breadcrumbs: [
-        { title: company.name, href: companyShow(company.id) },
-        { title: 'Impostazioni', href: settingsShow(company.id) },
+        { title: 'Impostazioni azienda', href: settingsShow(company.id) },
+        { title: 'Sedi', href: settingsShow(company.id) },
     ],
 });

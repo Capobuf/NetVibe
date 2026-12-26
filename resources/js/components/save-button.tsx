@@ -19,6 +19,8 @@ export function SaveButton({
     ...props
 }: Props) {
     const state = processing ? 'saving' : saved ? 'saved' : 'dirty';
+    // The disk marks saving only: «Crea», «Carica» and the like carry no icon.
+    const showsDisk = String(children).startsWith('Salva');
     return (
         <Button
             {...props}
@@ -37,9 +39,9 @@ export function SaveButton({
                         <LoaderCircle className="motion-safe:animate-spin" />
                     ) : saved ? (
                         <Check />
-                    ) : (
+                    ) : showsDisk ? (
                         <Save />
-                    )}
+                    ) : null}
                     {processing ? 'Salvataggio…' : saved ? 'Salvato' : children}
                 </span>
             </span>

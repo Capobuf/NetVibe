@@ -1,7 +1,9 @@
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
+import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
-import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Pencil } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
 import { Button } from '@/components/ui/button';
@@ -30,10 +32,13 @@ export default function SiteForm({
     company,
     sites,
     site,
+    trigger,
 }: {
     company: Company;
     sites: Site[];
     site?: Site;
+    /** Replaces «Nuovo» as the opener, for the empty state. */
+    trigger?: ReactNode;
 }) {
     const actions = { deletionImpact, destroy, store, update };
     const [open, setOpen] = useState(false);
@@ -55,34 +60,33 @@ export default function SiteForm({
                         <Pencil />
                     </IconButton>
                 ) : (
-                    <Button>
-                        <Plus />
-                        Aggiungi sede
-                    </Button>
+                    (trigger ?? <NewItemButton aria-label="Nuovo: crea sede" />)
                 )}
             </DialogTrigger>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto">
+            <DialogContent
+                className="max-h-[90dvh] overflow-y-auto"
+                aria-describedby={
+                    nameExistingSite ? `${id}-description` : undefined
+                }
+            >
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <MapPin className="size-5" />
+                    <DialogTitle>
                         {deleting
                             ? 'Elimina sede'
                             : site
                               ? 'Modifica sede'
-                              : 'Aggiungi sede'}
+                              : 'Nuova sede'}
                     </DialogTitle>
-                    <DialogDescription>
-                        {deleting
-                            ? 'Verifica cosa verrà rimosso prima di confermare.'
-                            : site
-                              ? 'Aggiorna il nome della sede.'
-                              : nameExistingSite
-                                ? 'Dai un nome alla sede esistente e alla nuova. Tutti i dati già presenti resteranno nella sede esistente.'
-                                : `Aggiungi una sede a ${company.name}.`}
-                    </DialogDescription>
+                    {nameExistingSite ? (
+                        <DialogDescription id={`${id}-description`}>
+                            Dai un nome alla sede esistente e alla nuova. Tutti
+                            i dati già presenti resteranno nella sede esistente.
+                        </DialogDescription>
+                    ) : null}
                 </DialogHeader>
                 <div hidden={deleting}>
                     <Form
+                        noValidate
                         {...(site
                             ? actions.update.form({
                                   company: company.id,
@@ -102,7 +106,7 @@ export default function SiteForm({
                                         )}
                                     >
                                         <FieldLabel htmlFor={`${id}-existing`}>
-                                            Nome della sede esistente
+                                            Nome della sede esistente *
                                         </FieldLabel>
                                         <Input
                                             id={`${id}-existing`}
@@ -129,8 +133,8 @@ export default function SiteForm({
                                 <Field data-invalid={Boolean(errors.name)}>
                                     <FieldLabel htmlFor={id}>
                                         {site
-                                            ? 'Nome sede'
-                                            : 'Nome della nuova sede'}
+                                            ? 'Nome sede *'
+                                            : 'Nome della nuova sede *'}
                                     </FieldLabel>
                                     <Input
                                         id={id}
@@ -151,17 +155,13 @@ export default function SiteForm({
                                         message={errors.name}
                                     />
                                 </Field>
-                                <DialogFooter className="flex-row flex-wrap items-center justify-end">
+                                <DialogFooter>
                                     {site ? (
-                                        <IconButton
-                                            label="Elimina sede"
-                                            variant="destructive"
-                                            className="mr-auto"
+                                        <DeleteButton
+                                            aria-label="Elimina sede"
                                             onClick={() => setDeleting(true)}
                                             disabled={processing}
-                                        >
-                                            <Trash2 />
-                                        </IconButton>
+                                        />
                                     ) : null}
                                     <DialogClose asChild>
                                         <Button
@@ -173,9 +173,7 @@ export default function SiteForm({
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        {site
-                                            ? 'Salva modifiche'
-                                            : 'Aggiungi sede'}
+                                        {site ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </FieldGroup>

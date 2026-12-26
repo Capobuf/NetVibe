@@ -31,7 +31,7 @@ Instructions for all coding agents. The Product Owner makes product decisions an
 ## 2a. UI/UX quality and user-facing content
 
 - Non usare sottolineature per link, pulsanti o altro testo interattivo, neppure negli stati hover e focus. Mantieni riconoscibili le azioni tramite i componenti shadcn/ui, il contrasto e un indicatore di focus visibile da tastiera.
-- Tutte le tabelle principali devono offrire ricerca sull’intero elenco, ordinamento dalle intestazioni con ciclo ascendente → discendente → predefinito e selettore delle colonne integrato nell’intestazione, a destra. Il selettore permette di mostrare, nascondere e riordinare le colonne. Ricerca e configurazione devono essere mantenute durante ordinamento e paginazione. Riutilizzare i componenti condivisi.
+- Tutte le tabelle principali devono offrire ricerca sull’intero elenco, ordinamento dalle intestazioni con ciclo ascendente → discendente → predefinito e selettore delle colonne integrato nell’intestazione, a destra. Il selettore permette di mostrare, nascondere e riordinare le colonne. Il selettore si apre in un `Popover` e non compare nelle tabelle con una sola colonna. Ricerca e configurazione devono essere mantenute durante ordinamento e paginazione. Riutilizzare i componenti condivisi.
 - Minimalism applies to implementation complexity and feature scope, not to visual quality, usability or interface completeness.
 - Design interfaces around the user's actual tasks and information hierarchy, not merely around database entities or backend structure.
 - Make full and appropriate use of the Laravel React/Inertia starter kit, its layouts, navigation patterns and shadcn/ui ecosystem.
@@ -46,6 +46,25 @@ Instructions for all coding agents. The Product Owner makes product decisions an
 - Exercise autonomy in visual composition and component selection, but never introduce unapproved product behavior or functional requirements.
 - Present complete, usable UI flows for Product Owner review before PR creation or merge.
 
+## 2b. Convenzioni UI condivise
+
+Valgono per ogni schermata, nuova o modificata.
+
+- **Intestazione di pagina.** Usare `ListPageHeader`: icona della voce di sidebar, titolo, azioni a destra. Nessun nome di azienda o sede sotto il titolo. Nelle pagine di dettaglio il titolo è il nome dell’oggetto.
+- **Ritorno.** Solo il breadcrumb, completo e con la stessa radice in ogni pagina. Nessun link o freccia «Indietro» accanto al titolo.
+- **Azione primaria.** Un solo pulsante pieno per pagina, nell’intestazione a destra; per creare l’entità della pagina è `NewItemButton`. Le azioni secondarie sono a contorno.
+- **Aprire un elemento da una tabella.** L’intera riga è cliccabile e il nome nella prima colonna è l’unico link della riga. Nessun pulsante freccia. Nelle tabelle la copia di un valore passa da un’icona esplicita.
+- **Modifica.** In riga è un `IconButton` con matita; nelle pagine di dettaglio è un pulsante a contorno «Modifica» nell’intestazione. Il menu «…» esiste solo con almeno due azioni.
+- **Eliminazione.** Parte da un pulsante con testo «Elimina», ghost o a contorno in colore distruttivo, in basso a sinistra nel contenitore di modifica, e dalla voce «Elimina» del menu «…» di riga dove esiste. Il rosso pieno è riservato alla conferma finale del flusso guidato.
+- **Dialog o Sheet.** `Dialog` per i form brevi senza scorrimento; `Sheet` per i form lunghi, con schede o sezioni. Creazione e modifica della stessa entità usano lo stesso contenitore. Il piè con «Annulla» e l’azione primaria resta sempre visibile. Nessun `Dialog` o `Sheet` aperto sopra un altro; la larghezza non cambia tra le schede.
+- **Schede e opzioni.** Le `Tabs` cambiano contenuto nella stessa area e non aprono overlay; mai una barra con una sola scheda. `ToggleGroup` con testo per le scelte esclusive da due a sette opzioni; mai un menu per due sole opzioni.
+- **Tabelle.** Usare `DataTable`, con lo stesso contenitore ovunque. Conteggio solo in fondo a sinistra. Nessun pulsante «Filtri» senza un filtro applicabile. Nell’ordinamento i valori vuoti vanno in coda.
+- **Form.** Asterisco sui campi obbligatori, nessun «(facoltativo)». Conferma con `SaveButton`: «Crea» in creazione, «Salva» con il dischetto in modifica; sempre attiva, con validazione all’invio. «Annulla» testuale a contorno. Nessun controllo nativo del browser (`datalist`, frecce numeriche, selettore file). Il titolo dell’overlay ripete l’etichetta del pulsante che lo apre.
+- **Stati vuoti.** `Empty` con icona e titolo senza punto finale; con il pulsante di creazione quando l’elenco è vuoto, solo titolo quando è vuoto per ricerca o filtro.
+- **Editor visuali.** Selettori di vista in alto a sinistra dell’area di disegno, zoom in alto a destra, modalità «Visualizza | Modifica». Gli strumenti di modifica compaiono solo in modifica; «Annulla» e «Salva» solo con modifiche presenti.
+- **Azioni e testi.** Le azioni di pagina e di dettaglio hanno un’etichetta di testo; la sola icona è ammessa nelle righe di tabella e nelle barre degli strumenti, sempre con `IconButton`. Una sola parola per ogni concetto; singolare e plurale corretti; messaggi in italiano, senza percorsi tecnici.
+- **Tema.** Avvisi con `Alert`, stati con `Badge`, colori solo dai token del tema. Lo stato di configurazione usa `IntegrationStatus`.
+
 ## 3. Product boundaries and architecture
 
 - The currently chosen platform is Laravel + React/Inertia + TypeScript + Tailwind + **shadcn/ui** + MariaDB 11.4 LTS. Docker Compose is the development environment. Framework versions and starter-kit details marked as proposals are **not approved merely by appearing in documentation**.
@@ -58,16 +77,16 @@ Instructions for all coding agents. The Product Owner makes product decisions an
 
 ## 4. Branch, implementation and owner acceptance
 
-1. **Every GitHub issue uses a dedicated branch** named `issue/<number>-<short-name>` from `main`, including small issues unless the owner explicitly instructs otherwise.
+1. **Every GitHub issue uses a dedicated branch** named `issue/<number>-<short-name>` from `develop`, including small issues unless the owner explicitly instructs otherwise.
 2. Requests without an issue, including trivial ones, use `task/<short-name>` and their own PR.
 3. Make only changes necessary for the issue. Do not run repeated tests, linters or audit scripts before/during development.
 4. After implementing or applying feedback, **refresh the actual Docker development instance**, including only required source/asset/dependency/container/migration updates. Preserve its development database and test data. Perform the minimum runtime check needed to know that the preview is accessible.
 5. Explain in Italian what changed, especially in UI, identify the branch, give only verified working page links, and list concrete steps A/B/C (with expected results) for the Product Owner to try. If unavailable, state the limitation; invent no links.
 6. **Owner reviews manually first.** Address feedback in the same branch, refresh Docker, and ask for review again where UI/UX changed.
 7. **Only after owner approval**, execute minimal issue-relevant automated tests on a dedicated MariaDB testing database. If fixes change UI/UX, notify the owner and obtain renewed review. Fixes that leave the approved UI/UX unchanged do not require renewed approval; complete relevant checks and continue the already authorized workflow.
-8. After approval and successful relevant checks, push and create the PR; once its CI is green it is merged automatically (merge right away if already green, otherwise enable GitHub auto-merge), then close the linked issue. **Do not push/open PR/merge/close before approval** unless the Product Owner explicitly asks for GitHub publication as the task's outcome; in that case publish the branch only and do not infer merge approval.
-9. `main` accepts changes only through PRs with green CI (enforced by a GitHub ruleset). Never force-push or rewrite `main`.
-10. Keep branches clean: once a PR is merged, switch any checkout using its branch back to `main`, verify the branch is contained in `origin/main` (`git branch --merged origin/main`), then delete it locally and on `origin`. Never delete a branch that is not in `main`, has an open PR, or is checked out in another worktree; report it instead.
+8. After approval and successful relevant checks, push and create the PR towards `develop`; once its CI is green it is merged automatically (merge right away if already green, otherwise enable GitHub auto-merge), then close the linked issue. **Do not push/open PR/merge/close before approval** unless the Product Owner explicitly asks for GitHub publication as the task's outcome; in that case publish the branch only and do not infer merge approval.
+9. `main` accepts changes only through PRs with green CI (enforced by a GitHub ruleset). `develop` reaches `main` only through a PR opened when the Product Owner asks for it or confirms that `develop` is ready; never open or merge that PR on your own initiative. Never force-push or rewrite `main` or `develop`.
+10. Keep branches clean: once a PR is merged, switch any checkout using its branch back to `develop`, verify the branch is contained in `origin/develop` (`git branch --merged origin/develop`), then delete it locally and on `origin`. Never delete `develop`, nor a branch that is not in `develop`, has an open PR, or is checked out in another worktree; report it instead.
 
 ## 5. Proportional testing and minimal CI
 

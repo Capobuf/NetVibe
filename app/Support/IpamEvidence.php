@@ -133,15 +133,15 @@ class IpamEvidence
     public static function releaseMessage(Subnet $subnet, int $address, bool $declaredBySnipeIt = false): string
     {
         if ($declaredBySnipeIt) {
-            return 'Documentazione rimossa. Snipe-IT dichiara ancora questo indirizzo: sarà documentato di nuovo alla prossima sincronizzazione.';
+            return 'IP eliminato. Snipe-IT dichiara ancora questo indirizzo: sarà documentato di nuovo alla prossima sincronizzazione.';
         }
         if (MikrotikSource::blocking($subnet->site_id)->where('address', $address)->exists()
             || UnifiObservation::blocking($subnet->site_id)->where('address', $address)->exists()) {
-            return 'Documentazione rimossa. L’indirizzo è ancora rilevato dalle integrazioni e può essere documentato di nuovo alla prossima sincronizzazione.';
+            return 'IP eliminato. L’indirizzo è ancora rilevato dalle integrazioni e può essere documentato di nuovo alla prossima sincronizzazione.';
         }
 
-        return $subnet->isExcluded($address) ? 'Documentazione rimossa. L’indirizzo resta escluso dai suggerimenti.'
-            : 'IP liberato e documentazione rimossa.';
+        return $subnet->isExcluded($address) ? 'IP eliminato. L’indirizzo resta escluso dai suggerimenti.'
+            : 'IP eliminato.';
     }
 
     /**

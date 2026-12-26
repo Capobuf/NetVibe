@@ -9,6 +9,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 export function NumberField({
     label,
@@ -19,6 +20,7 @@ export function NumberField({
     step = 1,
     disabled = false,
     live = false,
+    hideLabel = false,
 }: {
     label: string;
     value: number;
@@ -28,6 +30,8 @@ export function NumberField({
     step?: number;
     disabled?: boolean;
     live?: boolean;
+    /** The visible label belongs to the control beside the field. */
+    hideLabel?: boolean;
 }) {
     const id = useId();
     const [text, setText] = useState(String(Math.round(value * 100) / 100));
@@ -53,7 +57,9 @@ export function NumberField({
     }
     return (
         <Field className="gap-1.5" data-invalid={error}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <FieldLabel htmlFor={id} className={cn(hideLabel && 'sr-only')}>
+                {label}
+            </FieldLabel>
             <Input
                 id={id}
                 type="number"

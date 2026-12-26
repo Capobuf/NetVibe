@@ -8,28 +8,30 @@ import {
     Link2,
     MoreHorizontal,
     RotateCcw,
+    Search,
 } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { IntegrationTabs } from '@/components/integration-tabs';
 import {
     SnipeItCompanyHeader,
     SnipeItSections,
     type SnipeItCompanyState,
 } from '@/components/snipe-it-company';
+import { SnipeItMark } from '@/components/snipe-it-mark';
 import { SnipeItModelCell } from '@/components/devices/snipe-it-model-cell';
 import {
     SnipeItPicker,
     type SnipeOption,
 } from '@/components/devices/snipe-it-picker';
 import { TableColumns, type TableColumn } from '@/components/table-columns';
-import { TablePagination } from '@/components/table-pagination';
+import { TableCount, TablePagination } from '@/components/table-pagination';
 import { TableSearch } from '@/components/table-search';
-import { TableSortHead } from '@/components/table-sort-head';
+import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import TextLink from '@/components/text-link';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
 import type { TableSort } from '@/lib/table-sort';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Combobox,
@@ -55,11 +57,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
     Select,
@@ -94,9 +91,13 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { counted } from '@/lib/utils';
+import { show as companySettings } from '@/routes/companies/settings';
+import { show as companyIntegrations } from '@/routes/companies/settings/integrations';
 import {
     bulk,
     confirm,
+    edit,
     records,
 } from '@/routes/companies/settings/integrations/snipe-it';
 import type { Company, Site } from '@/types/company';
@@ -607,7 +608,7 @@ function Records({
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <AlertTriangle
-                                    className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-500"
+                                    className="mt-0.5 size-4 shrink-0 text-warning-foreground"
                                     aria-label={problemText(row).replace(
                                         /[\n\t]/g,
                                         ' ',
@@ -667,8 +668,8 @@ function Records({
     }
 
     const bulkLabels = {
-        create: `Importare ${bulkCount} asset come apparati?`,
-        link: `Collegare ${linkable.length} asset ai dispositivi proposti?`,
+        create: `Importare ${counted(bulkCount, 'asset come apparato', 'asset come apparati')}?`,
+        link: `Collegare ${counted(linkable.length, 'asset al dispositivo proposto', 'asset ai dispositivi proposti')}?`,
         exclude: `Escludere ${bulkCount} asset?`,
         restore: `Riammettere ${bulkCount} asset?`,
     };
@@ -711,8 +712,8 @@ function Records({
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
                     ) : null}
-                    <Card className="gap-0 overflow-hidden py-0">
-                        <CardHeader className="gap-3 py-4">
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <div className="flex flex-col gap-3">
                             <ToggleGroup
                                 type="single"
                                 variant="outline"
@@ -736,7 +737,7 @@ function Records({
                                     >
                                         {counts.problems_by_view[item.value] ? (
                                             <AlertTriangle
-                                                className="text-amber-600 dark:text-amber-500"
+                                                className="text-warning-foreground in-aria-checked:text-current"
                                                 aria-label="Contiene asset da verificare"
                                             />
                                         ) : null}
@@ -837,7 +838,11 @@ function Records({
                                     >
                                         {allMatching
                                             ? `Tutti i ${rows.total} asset selezionati`
-                                            : `${selected.length} selezionati`}
+                                            : counted(
+                                                  selected.length,
+                                                  'selezionato',
+                                                  'selezionati',
+                                              )}
                                     </span>
                                     {pageSelected &&
                                     !allMatching &&
@@ -925,14 +930,14 @@ function Records({
                                     </div>
                                 </div>
                             ) : null}
-                        </CardHeader>
-                        <CardContent className="px-0">
+                        </div>
+                        <div className="min-w-0">
                             <Table
                                 className="text-left data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
                                 data-separators={separators}
                                 aria-label="Asset Snipe-IT"
                             >
-                                <TableHeader className="bg-muted/50">
+                                <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-12" scope="col">
                                             <Checkbox
@@ -978,7 +983,7 @@ function Records({
                                                 }
                                             />
                                         ))}
-                                        <TableHead className="w-12 text-right">
+                                        <TableActionsHead>
                                             <TableColumns
                                                 columns={columns}
                                                 onChange={setColumns}
@@ -987,7 +992,7 @@ function Records({
                                                     setSeparators
                                                 }
                                             />
-                                        </TableHead>
+                                        </TableActionsHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1058,30 +1063,33 @@ function Records({
                                                 colSpan={visible.length + 2}
                                                 className="h-40 text-center whitespace-normal"
                                             >
-                                                <Empty>
-                                                    <EmptyHeader>
-                                                        <EmptyTitle>
-                                                            {!sync
-                                                                ? 'Snipe-IT non configurato per questa azienda'
-                                                                : !sync.synced_at
-                                                                  ? 'Sincronizza per caricare gli asset'
-                                                                  : search ||
-                                                                      filters.category ||
-                                                                      problemOnly
-                                                                    ? 'Nessun asset trovato'
-                                                                    : view ===
-                                                                        'pending'
-                                                                      ? 'Nessun asset da decidere'
-                                                                      : 'Nessun asset in questa vista'}
-                                                        </EmptyTitle>
-                                                    </EmptyHeader>
-                                                </Empty>
+                                                <EmptyState
+                                                    icon={
+                                                        search
+                                                            ? Search
+                                                            : SnipeItMark
+                                                    }
+                                                    title={
+                                                        !sync
+                                                            ? 'Snipe-IT non configurato per questa azienda'
+                                                            : !sync.synced_at
+                                                              ? 'Sincronizza per caricare gli asset'
+                                                              : search ||
+                                                                  filters.category ||
+                                                                  problemOnly
+                                                                ? 'Nessun risultato'
+                                                                : view ===
+                                                                    'pending'
+                                                                  ? 'Nessun asset da decidere'
+                                                                  : 'Nessun asset in questa vista'
+                                                    }
+                                                />
                                             </TableCell>
                                         </TableRow>
                                     ) : null}
                                 </TableBody>
                             </Table>
-                        </CardContent>
+                        </div>
                         {rows.total > 10 ? (
                             <TablePagination
                                 summary={`${rows.from ?? 0}–${rows.to ?? 0} di ${rows.total} asset`}
@@ -1093,8 +1101,15 @@ function Records({
                                     visit({ per_page })
                                 }
                             />
-                        ) : null}
-                    </Card>
+                        ) : (
+                            <TableCount
+                                shown={rows.total}
+                                total={counts[view]}
+                                one="asset"
+                                many="asset"
+                            />
+                        )}
+                    </div>
                 </IntegrationTabs>
             </div>
 
@@ -1105,7 +1120,7 @@ function Records({
                 }}
             >
                 {current && draft ? (
-                    <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+                    <SheetContent className="overflow-y-auto">
                         <SheetHeader>
                             <SheetTitle>{assetName(current)}</SheetTitle>
                             <SheetDescription>
@@ -1122,7 +1137,7 @@ function Records({
                                     .join(' · ')}
                             </SheetDescription>
                         </SheetHeader>
-                        <div className="flex flex-col gap-6 px-4">
+                        <div className="flex flex-col gap-6 p-6">
                             {current.problem ||
                             current.model_problem ||
                             !current.present ? (
@@ -1383,11 +1398,29 @@ function Records({
                                 </div>
                             ) : null}
                         </div>
-                        <SheetFooter className="flex-row flex-wrap">
+                        <SheetFooter>
                             {(current.state === 'pending' ||
                                 current.state === 'ipam') &&
                             current.present ? (
                                 <>
+                                    <Button
+                                        variant="outline"
+                                        disabled={!editable}
+                                        onClick={() =>
+                                            submit(
+                                                [
+                                                    {
+                                                        ...draft,
+                                                        action: 'exclude',
+                                                    },
+                                                ],
+                                                () => setOpenRow(null),
+                                            )
+                                        }
+                                    >
+                                        <Ban data-icon="inline-start" />
+                                        Escludi
+                                    </Button>
                                     <Button
                                         disabled={
                                             !editable ||
@@ -1406,24 +1439,6 @@ function Records({
                                         {draft.action === 'link'
                                             ? 'Collega'
                                             : 'Importa'}
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        disabled={!editable}
-                                        onClick={() =>
-                                            submit(
-                                                [
-                                                    {
-                                                        ...draft,
-                                                        action: 'exclude',
-                                                    },
-                                                ],
-                                                () => setOpenRow(null),
-                                            )
-                                        }
-                                    >
-                                        <Ban data-icon="inline-start" />
-                                        Escludi
                                     </Button>
                                 </>
                             ) : current.state === 'excluded' ? (
@@ -1515,4 +1530,10 @@ function Records({
     );
 }
 
-SnipeItRecords.layout = () => ({ breadcrumbs: [] });
+SnipeItRecords.layout = ({ company }: Props) => ({
+    breadcrumbs: [
+        { title: 'Impostazioni azienda', href: companySettings(company.id) },
+        { title: 'Integrazioni', href: companyIntegrations(company.id) },
+        { title: 'Snipe-IT', href: edit(company.id) },
+    ],
+});

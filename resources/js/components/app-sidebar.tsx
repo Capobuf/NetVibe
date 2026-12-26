@@ -13,6 +13,7 @@ import {
     Server as RackIcon,
     Network,
     Settings2,
+    CircleDot,
     Shield,
     Monitor,
     BookOpen,
@@ -103,7 +104,7 @@ export function AppSidebar() {
                 >
                     {inSettings ? (
                         <NavMain
-                            label="Impostazioni"
+                            label="Impostazioni personali"
                             items={[
                                 {
                                     title: 'Profilo',
@@ -139,7 +140,7 @@ export function AppSidebar() {
                                 {
                                     title: 'Stati IP',
                                     href: ipStatuses(),
-                                    icon: Tags,
+                                    icon: CircleDot,
                                 },
                                 {
                                     title: 'Etichette',
@@ -222,7 +223,7 @@ export function AppSidebar() {
                     <NavMain
                         items={[
                             {
-                                title: 'Impostazioni',
+                                title: 'Impostazioni azienda',
                                 href: companySettings(settingsCompany),
                                 icon: Settings2,
                             },

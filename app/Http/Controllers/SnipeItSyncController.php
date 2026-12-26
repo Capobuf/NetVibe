@@ -62,26 +62,25 @@ class SnipeItSyncController extends Controller
             ->with('ipAddress.subnet', 'device.site', 'device.model.manufacturer', 'device.model.modelType', 'externalModel.model.manufacturer', 'externalModel.model.modelType')
             ->leftJoin('devices as local', 'local.id', '=', 'snipe_it_assets.device_id')
             ->select('snipe_it_assets.*');
-        $table = 'snipe_it_assets';
+        // The name as the list shows it: assets without one appear with their asset tag.
+        $name = "COALESCE(NULLIF(JSON_VALUE(snipe_it_assets.snapshot, '$.name'), ''), NULLIF(JSON_VALUE(snipe_it_assets.snapshot, '$.asset_tag'), ''))";
         $columns = [
-            'local' => 'local.name', 'serial' => $table.'.snapshot->serial',
-            'model' => 'source_model.snapshot->name', 'category' => 'source_model.snapshot->category',
+            'local' => '`local`.`name`', 'serial' => "JSON_VALUE(snipe_it_assets.snapshot, '$.serial')",
+            'name' => $name,
+            'ip' => "INET_ATON(JSON_VALUE(snipe_it_assets.snapshot, '$.network.ip'))",
+            'model' => "JSON_VALUE(source_model.snapshot, '$.name')", 'category' => "JSON_VALUE(source_model.snapshot, '$.category')",
         ];
         if (($filters['sort'] ?? null) && ($filters['direction'] ?? null)) {
-            if ($filters['sort'] === 'name') {
-                $query->orderByRaw("COALESCE(JSON_VALUE(snipe_it_assets.snapshot, '$.name'), JSON_VALUE(snipe_it_assets.snapshot, '$.serial')) ".$filters['direction']);
-            } elseif ($filters['sort'] === 'ip') {
-                $query->orderByRaw("INET_ATON(JSON_VALUE(snipe_it_assets.snapshot, '$.network.ip')) ".$filters['direction']);
-            } else {
-                $query->orderBy($columns[$filters['sort']], $filters['direction']);
-            }
+            // Rows without a value for the sorted column stay last in both directions.
+            $query->orderByRaw($columns[$filters['sort']].' IS NULL')
+                ->orderByRaw($columns[$filters['sort']].' '.$filters['direction']);
         } else {
             // Default order keeps assets of the same type together.
             $query->orderByRaw("JSON_VALUE(source_model.snapshot, '$.category') IS NULL")
                 ->orderBy('source_model.snapshot->category')
-                ->orderByRaw("JSON_VALUE(snipe_it_assets.snapshot, '$.name')");
+                ->orderByRaw($name.' IS NULL')->orderByRaw($name);
         }
-        $rows = $query->orderBy($table.'.id')->paginate($filters['per_page'] ?? 25)->onEachSide(1)->withQueryString();
+        $rows = $query->orderBy('snipe_it_assets.id')->paginate($filters['per_page'] ?? 25)->onEachSide(1)->withQueryString();
         $deviceQuery = $modelQuery = null;
         foreach ($rows as $row) {
             $row->setRelation('sync', $sync);

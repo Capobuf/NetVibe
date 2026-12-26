@@ -1,8 +1,9 @@
 // Components
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { CircleCheck, LoaderCircle } from 'lucide-react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,13 +16,14 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <Head title="Password dimenticata" />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
+                <Alert>
+                    <CircleCheck />
+                    <AlertDescription>{status}</AlertDescription>
+                </Alert>
             )}
 
             <div className="space-y-6">
-                <Form {...email.form()}>
+                <Form noValidate {...email.form()}>
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
@@ -33,6 +35,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     autoComplete="off"
                                     autoFocus
                                     placeholder="email@example.com"
+                                    aria-invalid={!!errors.email}
                                 />
 
                                 <InputError message={errors.email} />
@@ -65,5 +68,4 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
 ForgotPassword.layout = {
     title: 'Password dimenticata',
-    description: 'Inserisci la tua email per ricevere il link di reimpostazione',
 };

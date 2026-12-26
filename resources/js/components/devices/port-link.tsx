@@ -329,10 +329,10 @@ export function PortLinkDialog({
     }
     function createDevice(event: FormEvent) {
         event.preventDefault();
-        if (!model || createProcessing) return;
+        if (createProcessing) return;
         router.post(
             storeDevice.url(route),
-            { name, device_model_id: model.id, inline: true },
+            { name, device_model_id: model?.id ?? null, inline: true },
             {
                 only: ['cabling'],
                 preserveState: true,
@@ -423,7 +423,7 @@ export function PortLinkDialog({
                                     )}
                                 </div>
                                 {creating ? (
-                                    <form onSubmit={createDevice}>
+                                    <form noValidate onSubmit={createDevice}>
                                         <FieldGroup className="gap-3">
                                             <Field
                                                 data-invalid={
@@ -433,13 +433,16 @@ export function PortLinkDialog({
                                                 <FieldLabel
                                                     htmlFor={`${id}-model`}
                                                 >
-                                                    Modello
+                                                    Modello *
                                                 </FieldLabel>
                                                 <ModelPicker
                                                     id={`${id}-model`}
                                                     models={models}
                                                     value={model}
                                                     disabled={createProcessing}
+                                                    invalid={
+                                                        !!createErrors.device_model_id
+                                                    }
                                                     onChange={setModel}
                                                 />
                                                 <InputError
@@ -456,7 +459,7 @@ export function PortLinkDialog({
                                                 <FieldLabel
                                                     htmlFor={`${id}-name`}
                                                 >
-                                                    Nome
+                                                    Nome *
                                                 </FieldLabel>
                                                 <Input
                                                     id={`${id}-name`}
@@ -506,7 +509,6 @@ export function PortLinkDialog({
                                                     processing={
                                                         createProcessing
                                                     }
-                                                    disabled={!model}
                                                 >
                                                     Crea dispositivo
                                                 </SaveButton>
@@ -556,7 +558,7 @@ export function PortLinkDialog({
                                         onError={setImageError}
                                     />
                                 )}
-                                <DialogFooter className="border-t pt-4">
+                                <DialogFooter className="border-t pt-4 before:hidden">
                                     <Button
                                         type="button"
                                         variant="outline"
@@ -569,7 +571,7 @@ export function PortLinkDialog({
                                         processing={form.processing}
                                         disabled={creating}
                                     >
-                                        Salva collegamento
+                                        Crea
                                     </SaveButton>
                                 </DialogFooter>
                             </form>
@@ -604,12 +606,14 @@ function ModelPicker({
     models,
     value,
     disabled,
+    invalid,
     onChange,
 }: {
     id: string;
     models: LinkModel[];
     value: LinkModel | null;
     disabled: boolean;
+    invalid: boolean;
     onChange: (model: LinkModel | null) => void;
 }) {
     const label = (model: LinkModel) =>
@@ -621,6 +625,7 @@ function ModelPicker({
             <Combobox
                 items={models}
                 value={value}
+                required
                 disabled={disabled}
                 openOnInputClick
                 itemToStringLabel={label}
@@ -632,6 +637,7 @@ function ModelPicker({
                     placeholder="Cerca modello…"
                     showClear
                     disabled={disabled}
+                    aria-invalid={invalid}
                     autoFocus
                 />
                 <ComboboxContent container={container}>

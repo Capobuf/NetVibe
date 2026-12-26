@@ -57,7 +57,9 @@ export function TableSearch({
     function close() {
         onChange('');
         setOpen(false);
-        requestAnimationFrame(() => trigger.current?.focus());
+        requestAnimationFrame(() =>
+            (compact ? trigger : input).current?.focus(),
+        );
     }
 
     return (
@@ -126,13 +128,13 @@ export function TableSearch({
                         <InputGroupAddon>
                             <Search aria-hidden="true" />
                         </InputGroupAddon>
-                        {compact ? (
+                        {compact || value ? (
                             <InputGroupAddon align="inline-end">
                                 <InputGroupButton
                                     size="icon-sm"
                                     aria-label={
                                         value
-                                            ? 'Cancella ricerca e chiudi'
+                                            ? 'Cancella ricerca'
                                             : 'Chiudi ricerca'
                                     }
                                     onClick={close}

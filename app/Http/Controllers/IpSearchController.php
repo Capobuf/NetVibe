@@ -39,6 +39,8 @@ class IpSearchController extends Controller
         $direction = $sort === null ? 'asc' : ($options['direction'] ?? 'asc');
         $results = $this->matches($company, $search)
             ->when($group === 'site', fn ($query) => $query->orderBy('site', $sort === 'site' ? $direction : 'asc')->orderBy('site_id'))
+            // Rows without a value for the sorted column stay last in both directions.
+            ->orderByRaw($columns[$sort ?? 'ip'].' IS NULL')
             ->orderBy($columns[$sort ?? 'ip'], $direction)->orderBy('subnet_id')->orderBy('address')->paginate((int) ($options['per_page'] ?? 25))->withQueryString();
         $records = IpAddress::whereIn('id', collect($results->items())->pluck('id')->filter())
             ->with(['device:id,name', 'deviceInterface:id,device_id,name,kind,connector_id,mac_address'])->get()->keyBy('id');

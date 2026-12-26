@@ -24,7 +24,7 @@ import {
     RotateCcw,
     type LucideIcon,
 } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { IconButton } from '@/components/icon-button';
 import { Button } from '@/components/ui/button';
 import {
@@ -67,6 +67,7 @@ function VisibilityToggle({
 }) {
     return (
         <Toggle
+            tone="quiet"
             aria-label={`Mostra ${label.toLowerCase()}`}
             title={`${visible ? 'Nascondi' : 'Mostra'} ${label.toLowerCase()}`}
             pressed={visible}
@@ -115,9 +116,23 @@ export function OptionGroup({
     defaultOpen?: boolean;
     children: ReactNode;
 }) {
+    const section = useRef<HTMLElement>(null);
     return (
-        <Collapsible defaultOpen={defaultOpen} asChild>
-            <section className="flex flex-col gap-3 border-b pb-3 last:border-b-0">
+        <Collapsible
+            defaultOpen={defaultOpen}
+            // A group opened at the end of the panel would grow below its border.
+            onOpenChange={(open) => {
+                if (open)
+                    requestAnimationFrame(() =>
+                        section.current?.scrollIntoView({ block: 'nearest' }),
+                    );
+            }}
+            asChild
+        >
+            <section
+                ref={section}
+                className="flex scroll-my-2 flex-col gap-3 border-b pb-3 last:border-b-0"
+            >
                 <div className="flex items-center gap-1">
                     <CollapsibleTrigger asChild>
                         <Button

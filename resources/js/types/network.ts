@@ -7,6 +7,14 @@ export type Vlan = {
     name: string | null;
 };
 
+/** The one way a VLAN is written: «VLAN 10 · Uffici». */
+export function vlanLabel(
+    vlan: { tag: number; name?: string | null } | null | undefined,
+): string {
+    if (!vlan) return 'Senza VLAN';
+    return `VLAN ${vlan.tag}${vlan.name ? ` · ${vlan.name}` : ''}`;
+}
+
 export type Subnet = {
     excluded_at?: string | null;
     id: number;

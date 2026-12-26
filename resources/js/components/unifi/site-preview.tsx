@@ -1,6 +1,7 @@
 import { DataTable } from '@/components/data-table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { UnifiMark } from '@/components/unifi-mark';
 import {
     Sheet,
     SheetContent,
@@ -41,7 +42,7 @@ export function UnifiSitePreview({
                 if (!open) onClose();
             }}
         >
-            <SheetContent className="w-full overflow-y-auto sm:max-w-4xl">
+            <SheetContent size="wide" className="overflow-y-auto">
                 <SheetHeader>
                     <SheetTitle>{source.name}</SheetTitle>
                     <SheetDescription>
@@ -49,7 +50,7 @@ export function UnifiSitePreview({
                         {source.version ? ` · Network ${source.version}` : ''}
                     </SheetDescription>
                 </SheetHeader>
-                <div className="flex min-w-0 flex-col gap-5 px-4 pb-6">
+                <div className="flex min-w-0 flex-col gap-5 p-6">
                     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         <Badge variant="outline">Anteprima</Badge>
                         {source.discovered_at ? (
@@ -92,6 +93,7 @@ export function UnifiSitePreview({
                             >
                                 <DataTable
                                     name="unifi-preview-devices"
+                                    icon={UnifiMark}
                                     variant="list"
                                     rows={source.preview.devices}
                                     columns={[
@@ -148,6 +150,7 @@ export function UnifiSitePreview({
                                 ) : (
                                     <DataTable
                                         name="unifi-preview-networks"
+                                        icon={UnifiMark}
                                         variant="list"
                                         rows={source.preview.networks ?? []}
                                         columns={[

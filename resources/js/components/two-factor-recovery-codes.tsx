@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,17 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
 type Props = {
@@ -24,6 +35,7 @@ export default function TwoFactorRecoveryCodes({
     errors,
 }: Props) {
     const [codesAreVisible, setCodesAreVisible] = useState<boolean>(false);
+    const [confirming, setConfirming] = useState(false);
     const codesSectionRef = useRef<HTMLDivElement | null>(null);
     const canRegenerateCodes = recoveryCodesList.length > 0 && codesAreVisible;
 
@@ -55,9 +67,8 @@ export default function TwoFactorRecoveryCodes({
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex gap-3">
-                    <LockKeyhole className="size-4" aria-hidden="true" />
-                    Codici di recupero 2FA
+                <CardTitle>
+                    <h2>Codici di recupero 2FA</h2>
                 </CardTitle>
                 <CardDescription>
                     I codici di recupero consentono l’accesso se perdi il dispositivo 2FA. Conservali in un gestore di password sicuro.
@@ -66,6 +77,7 @@ export default function TwoFactorRecoveryCodes({
             <CardContent>
                 <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
                     <Button
+                        variant="outline"
                         onClick={toggleCodesVisibility}
                         className="w-fit"
                         aria-expanded={codesAreVisible}
@@ -79,22 +91,60 @@ export default function TwoFactorRecoveryCodes({
                     </Button>
 
                     {canRegenerateCodes && (
-                        <Form
-                            {...regenerateRecoveryCodes.form()}
-                            options={{ preserveScroll: true }}
-                            onSuccess={fetchRecoveryCodes}
-                        >
-                            {({ processing }) => (
+                        <Dialog open={confirming} onOpenChange={setConfirming}>
+                            <DialogTrigger asChild>
                                 <Button
-                                    variant="secondary"
-                                    type="submit"
-                                    disabled={processing}
+                                    variant="outline"
                                     aria-describedby="regenerate-warning"
                                 >
                                     <RefreshCw /> Rigenera codici
                                 </Button>
-                            )}
-                        </Form>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>
+                                        Rigenerare i codici di recupero?
+                                    </DialogTitle>
+                                    <DialogDescription>
+                                        I codici attuali non saranno più validi.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <Form
+                                    {...regenerateRecoveryCodes.form()}
+                                    options={{ preserveScroll: true }}
+                                    onSuccess={() => {
+                                        setConfirming(false);
+                                        void fetchRecoveryCodes();
+                                    }}
+                                >
+                                    {({ processing }) => (
+                                        <DialogFooter>
+                                            <DialogClose asChild>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    disabled={processing}
+                                                >
+                                                    Annulla
+                                                </Button>
+                                            </DialogClose>
+                                            <Button
+                                                type="submit"
+                                                variant="destructive"
+                                                disabled={processing}
+                                            >
+                                                {processing ? (
+                                                    <Spinner />
+                                                ) : (
+                                                    <RefreshCw data-icon="inline-start" />
+                                                )}
+                                                Rigenera codici
+                                            </Button>
+                                        </DialogFooter>
+                                    )}
+                                </Form>
+                            </DialogContent>
+                        </Dialog>
                     )}
                 </div>
                 <div

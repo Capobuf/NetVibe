@@ -1,28 +1,15 @@
 import { router } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
 import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
-import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
 import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Passkey } from '@/types/auth';
 
 export type Props = {
     canManagePasskeys?: boolean;
     passkeys?: Passkey[];
-};
-
-const EmptyState = () => {
-    return (
-        <div className="p-8 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                <KeyRound className="h-7 w-7 text-muted-foreground" />
-            </div>
-            <p className="font-medium">Nessuna passkey</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-                Aggiungi una passkey per accedere senza password
-            </p>
-        </div>
-    );
 };
 
 export default function ManagePasskeys(props: Props) {
@@ -44,28 +31,37 @@ export default function ManagePasskeys(props: Props) {
     }
 
     return (
-        <div className="space-y-6">
-            <Heading
-                variant="small"
-                title="Passkey"
-                description="Gestisci le passkey per accedere senza password"
-            />
-
-            <div className="overflow-hidden rounded-lg border border-border">
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Passkey</h2>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col items-start gap-6">
                 {passkeys.length > 0 ? (
-                    passkeys.map((passkey) => (
-                        <PasskeyItem
-                            key={passkey.id}
-                            passkey={passkey}
-                            onDelete={handleDelete}
-                        />
-                    ))
+                    <>
+                        <div className="w-full overflow-hidden rounded-lg border border-border">
+                            {passkeys.map((passkey) => (
+                                <PasskeyItem
+                                    key={passkey.id}
+                                    passkey={passkey}
+                                    onDelete={handleDelete}
+                                />
+                            ))}
+                        </div>
+                        <PasskeyRegistration onSuccess={handleRegisterSuccess} />
+                    </>
                 ) : (
-                    <EmptyState />
+                    <EmptyState
+                        compact
+                        icon={KeyRound}
+                        title="Nessuna passkey"
+                        className="w-full border"
+                    >
+                        <PasskeyRegistration onSuccess={handleRegisterSuccess} />
+                    </EmptyState>
                 )}
-            </div>
-
-            <PasskeyRegistration onSuccess={handleRegisterSuccess} />
-        </div>
+            </CardContent>
+        </Card>
     );
 }

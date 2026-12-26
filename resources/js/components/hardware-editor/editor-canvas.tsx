@@ -874,7 +874,7 @@ export function EditorCanvas({
                         listening={false}
                         x={shell.x}
                         y={shell.y - 28 / view.zoom}
-                        text={e.face === 'front' ? 'Frontale' : 'Retro'}
+                        text={e.face === 'front' ? 'Fronte' : 'Retro'}
                         fontFamily="Instrument Sans, sans-serif"
                         fontSize={12 / view.zoom}
                         fill={dark ? '#a3a3a3' : '#737373'}

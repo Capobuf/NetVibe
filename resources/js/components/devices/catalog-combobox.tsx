@@ -9,7 +9,7 @@ import {
     ComboboxItem,
     ComboboxList,
 } from '@/components/ui/combobox';
-import { postJson } from '@/lib/http';
+import { errorMessage, postJson } from '@/lib/http';
 import InputError from '@/components/input-error';
 
 type CatalogItem = { id: number; name: string };
@@ -92,9 +92,10 @@ export function CatalogCombobox({
             }
         } catch (error) {
             setCreationError(
-                error instanceof Error
-                    ? error.message
-                    : 'Impossibile aggiungere la voce.',
+                errorMessage(
+                    error,
+                    'Impossibile aggiungere la voce. Controlla la connessione e riprova.',
+                ),
             );
         } finally {
             setCreating(false);

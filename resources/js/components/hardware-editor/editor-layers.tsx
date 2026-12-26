@@ -14,7 +14,6 @@ import {
     PanelsTopLeft,
     Plug,
     Unlock,
-    X,
 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -49,7 +48,7 @@ import {
     type LayerOrderAction,
     type LayerState,
 } from '@/lib/hardware-editor/document';
-import { cn } from '@/lib/utils';
+import { cn, counted } from '@/lib/utils';
 import type { Editor, Selection } from './use-editor';
 
 export const orderActions: {
@@ -70,6 +69,9 @@ export function LayerOrderMenu({
     editor: Editor;
     selection?: Selection;
 }) {
+    // The only layer of a face has no order to change.
+    if (!orderActions.some(({ value }) => e.canReorder(value, selection)))
+        return null;
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -194,11 +196,9 @@ function LayerRow({
 
 export function EditorLayers({
     editor: e,
-    onClose,
     disabled,
 }: {
     editor: Editor;
-    onClose: () => void;
     disabled: boolean;
 }) {
     const picture = e.doc.faces[e.face].image;
@@ -239,7 +239,7 @@ export function EditorLayers({
             <Collapsible key={layer.id}>
                 <LayerRow
                     editor={e}
-                    name={`Gruppo · ${ports.length} porte`}
+                    name={`Gruppo · ${counted(ports.length, 'porta', 'porte')}`}
                     icon={Group}
                     selection={selection}
                     state={{
@@ -303,16 +303,9 @@ export function EditorLayers({
                     >
                         <Group />
                     </IconButton>
-                    <IconButton
-                        label="Chiudi livelli"
-                        variant="ghost"
-                        onClick={onClose}
-                    >
-                        <X />
-                    </IconButton>
                 </div>
                 <p className="px-3 pt-3 text-xs text-muted-foreground">
-                    {e.face === 'front' ? 'Frontale' : 'Retro'}
+                    {e.face === 'front' ? 'Fronte' : 'Retro'}
                 </p>
                 <fieldset
                     disabled={disabled}
@@ -370,8 +363,8 @@ export function EditorLayers({
                     <DialogHeader>
                         <DialogTitle>Raggruppa per categoria</DialogTitle>
                         <DialogDescription>
-                            {categoryPorts.length} porte sul{' '}
-                            {e.face === 'front' ? 'frontale' : 'retro'}.
+                            {counted(categoryPorts.length, 'porta', 'porte')}{' '}
+                            sul {e.face === 'front' ? 'fronte' : 'retro'}.
                             {categoryPorts.some((p) => p.group) &&
                                 ' Le porte saranno spostate dai gruppi attuali nel nuovo gruppo.'}
                         </DialogDescription>
@@ -415,7 +408,8 @@ export function EditorLayers({
                             }}
                         >
                             <Group />
-                            Raggruppa {categoryPorts.length} porte
+                            Raggruppa{' '}
+                            {counted(categoryPorts.length, 'porta', 'porte')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

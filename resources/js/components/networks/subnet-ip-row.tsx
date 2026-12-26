@@ -1,5 +1,6 @@
 import { Ban } from 'lucide-react';
-import { CopyValue } from '@/components/copy-value';
+import { ClickableRow } from '@/components/clickable-row';
+import { CopyCell } from '@/components/copy-value';
 import { DeviceAssociation } from '@/components/devices/device-association';
 import {
     MikrotikIndicator,
@@ -20,7 +21,7 @@ import {
 import type { TableColumn } from '@/components/table-columns';
 import { AvatarGroup } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { TableCell, TableRow } from '@/components/ui/table';
+import { TableCell } from '@/components/ui/table';
 import {
     Tooltip,
     TooltipContent,
@@ -82,49 +83,15 @@ export function SubnetIpRow({
     const macConflict = macs.length > 1 ? macs : undefined;
 
     return (
-        <TableRow
+        <ClickableRow
             id={`ip-row-${ipAddress.ip}`}
-            className={
-                canOpen
-                    ? 'cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
-                    : undefined
-            }
-            tabIndex={canOpen ? 0 : undefined}
             aria-label={
                 canOpen
                     ? `${ipAddress.id !== null ? 'Visualizza' : 'Documenta'} IP ${ipAddress.ip}`
                     : undefined
             }
-            aria-haspopup={canOpen ? 'dialog' : undefined}
-            onClick={
-                canOpen
-                    ? (event) => {
-                          if (
-                              event.currentTarget.contains(
-                                  event.target as Node,
-                              ) &&
-                              window.getSelection()?.isCollapsed !== false &&
-                              !(event.target as HTMLElement).closest(
-                                  'a,button,input,select,textarea,[role="button"]',
-                              )
-                          )
-                              onOpen(ipAddress, event.currentTarget);
-                      }
-                    : undefined
-            }
-            onKeyDown={
-                canOpen
-                    ? (event) => {
-                          if (
-                              event.target === event.currentTarget &&
-                              (event.key === 'Enter' || event.key === ' ')
-                          ) {
-                              event.preventDefault();
-                              onOpen(ipAddress, event.currentTarget);
-                          }
-                      }
-                    : undefined
-            }
+            onOpen={canOpen ? (row) => onOpen(ipAddress, row) : undefined}
+            opensDialog
         >
             <TableCell>
                 {ipAddress.presence ? (
@@ -163,10 +130,7 @@ export function SubnetIpRow({
                         </AvatarGroup>
                     ) : column.id === 'ip' ? (
                         <div className="flex items-center gap-2 whitespace-nowrap">
-                            <CopyValue
-                                value={ipAddress.ip}
-                                className="py-1 tabular-nums"
-                            />
+                            <CopyCell value={ipAddress.ip} />
                             {ipAddress.excluded ? (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
@@ -203,7 +167,6 @@ export function SubnetIpRow({
                       column.id === 'mac_address' ? (
                         <div className="flex flex-col items-start">
                             <MikrotikValue
-                                showIndicator={false}
                                 value={ipAddress[column.id]}
                                 field={
                                     column.id === 'mac_address'
@@ -213,7 +176,7 @@ export function SubnetIpRow({
                                 sources={sources}
                             />
                             <UnifiObservedValue
-                                showIndicator={false}
+                                opensSources={false}
                                 observations={unifi}
                                 company={company}
                                 site={site}
@@ -262,6 +225,6 @@ export function SubnetIpRow({
                 </TableCell>
             ))}
             <TableCell />
-        </TableRow>
+        </ClickableRow>
     );
 }

@@ -116,6 +116,9 @@ function MacroText({
         </>
     );
     const [current, ...others] = placeholderGroups(endpoint);
+    const shownErrors = value.trim()
+        ? errors
+        : [{ message: 'Inserisci un testo.' }, ...(errors ?? [])];
     return (
         <Field className="gap-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -186,10 +189,10 @@ function MacroText({
                 required
                 rows={2}
                 className="font-mono text-sm"
-                aria-invalid={!!errors?.length}
+                aria-invalid={!!shownErrors?.length}
                 onChange={(event) => onChange(event.target.value)}
             />
-            <FieldError errors={errors} />
+            <FieldError errors={shownErrors} />
         </Field>
     );
 }
@@ -535,13 +538,13 @@ export function CompositionPicker({
                 if (value) onChange(value);
             }}
             aria-label="Composizione iniziale"
-            className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2"
+            className="grid w-full grid-cols-1 auto-rows-fr items-stretch gap-2 sm:grid-cols-2"
         >
             {Object.entries(labelCompositions).map(([key, composition]) => (
                 <ToggleGroupItem
                     key={key}
                     value={key}
-                    className="h-auto min-h-20 min-w-0 flex-col items-start gap-2 rounded-md border p-3 text-left whitespace-normal"
+                    className="h-auto min-h-20 min-w-0 flex-col items-start justify-start gap-2 rounded-md p-3 text-left whitespace-normal data-[variant=outline]:border-l"
                 >
                     <span className="text-sm font-medium">
                         {composition.name}

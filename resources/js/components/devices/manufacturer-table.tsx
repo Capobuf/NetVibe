@@ -1,9 +1,9 @@
-import { Link } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { Factory } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { CatalogForm } from '@/components/devices/catalog-form';
 import { CatalogBulkDelete } from '@/components/devices/catalog-bulk-delete';
 import { DataTable } from '@/components/data-table';
-import { IconButton } from '@/components/icon-button';
 import TextLink from '@/components/text-link';
 import { update, destroy, bulkDestroy } from '@/routes/manufacturers';
 import { index } from '@/routes/device-models';
@@ -11,8 +11,10 @@ import type { Manufacturer } from '@/types/device';
 
 export function ManufacturerTable({
     manufacturers,
+    emptyAction,
 }: {
     manufacturers: Manufacturer[];
+    emptyAction: ReactNode;
 }) {
     return (
         <DataTable
@@ -39,7 +41,9 @@ export function ManufacturerTable({
                     m[c]
                 )
             }
+            icon={Factory}
             empty="Nessun produttore"
+            emptyAction={emptyAction}
             bulkActions={(items, clearSelection) => (
                 <CatalogBulkDelete
                     items={items}
@@ -47,20 +51,17 @@ export function ManufacturerTable({
                     onSuccess={clearSelection}
                 />
             )}
+            onRowClick={(m) =>
+                router.visit(index({ query: { manufacturer: m.id } }))
+            }
+            rowOpensDialog={false}
             actions={(m) => (
-                <>
-                    <CatalogForm
-                        title="Modifica produttore"
-                        item={m}
-                        action={update.form(m.id)}
-                        deletion={destroy.form(m.id)}
-                    />
-                    <IconButton label={`Apri modelli ${m.name}`} asChild>
-                        <Link href={index({ query: { manufacturer: m.id } })}>
-                            <ArrowRight />
-                        </Link>
-                    </IconButton>
-                </>
+                <CatalogForm
+                    title="Modifica produttore"
+                    item={m}
+                    action={update.form(m.id)}
+                    deletion={destroy.form(m.id)}
+                />
             )}
         />
     );

@@ -10,16 +10,21 @@ import {
     Clock,
     ExternalLink,
     Link2,
+    Plug,
     Server,
     ShieldCheck,
     RefreshCw,
+    Settings2,
     SlidersHorizontal,
     Trash2,
     type LucideIcon,
 } from 'lucide-react';
 import AlertError from '@/components/alert-error';
+import { DeleteButton } from '@/components/delete-button';
+import { focusFirstInvalid } from '@/lib/focus';
 import { requestFailure, type RequestFailure } from '@/lib/http';
 import { IntegrationTabs } from '@/components/integration-tabs';
+import { ListPageHeader } from '@/components/list-page-header';
 import {
     IntegrationHeader,
     intervalLabel,
@@ -32,6 +37,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SettingsColumn } from '@/components/settings-column';
 import { SnipeItMark } from '@/components/snipe-it-mark';
 import {
     SnipeItCompanyHeader,
@@ -51,8 +57,6 @@ import {
 } from '@/components/ui/collapsible';
 import {
     Card,
-    CardHeader,
-    CardTitle,
     CardContent,
     CardFooter,
 } from '@/components/ui/card';
@@ -79,11 +83,14 @@ import {
     FieldDescription,
     FieldError,
     FieldSet,
+    FieldTitle,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import * as globalRoutes from '@/routes/administration/integrations/snipe-it';
+import { show as companySettings } from '@/routes/companies/settings';
+import { show as companyIntegrations } from '@/routes/companies/settings/integrations';
 import * as companyRoutes from '@/routes/companies/settings/integrations/snipe-it';
 import type { Company } from '@/types/company';
 
@@ -221,11 +228,8 @@ function SettingRow({
                 <div className="min-w-0 flex-1 text-sm">{children}</div>
                 {action ? <div className="shrink-0">{action}</div> : null}
             </div>
-            {editor ? (
-                <div className="rounded-lg border bg-muted/30 p-4">
-                    {editor}
-                </div>
-            ) : null}
+            {/* Aligned with the label, past its icon. */}
+            {editor ? <div className="sm:pl-11">{editor}</div> : null}
         </section>
     );
 }
@@ -243,9 +247,9 @@ function StatusLine({
                 aria-hidden="true"
                 className={cn(
                     'size-1.5 shrink-0 rounded-full',
-                    tone === 'ok' && 'bg-emerald-500',
+                    tone === 'ok' && 'bg-success',
                     tone === 'error' && 'bg-destructive',
-                    tone === 'warning' && 'bg-amber-500',
+                    tone === 'warning' && 'bg-warning',
                     tone === 'muted' && 'bg-muted-foreground',
                 )}
             />
@@ -306,6 +310,8 @@ function SnipeItForm({
         list.processing ||
         association.processing;
     const usesGlobal = !!company && form.data.use_global;
+    // Nothing to verify or save here until the global connection exists.
+    const missingGlobal = usesGlobal && !settings.global_connection;
     const selectedConnection = usesGlobal
         ? settings.global_connection
         : settings.own_connection;
@@ -420,7 +426,10 @@ function SnipeItForm({
                 company ? companyRoutes.test(company.id) : globalRoutes.test(),
             );
             // Validation errors resolve without a result and are shown on their fields.
-            if (!checked) return;
+            if (!checked) {
+                focusFirstInvalid();
+                return;
+            }
             setResult(checked);
             if (!checked.draft) setSavedCheck(checked);
         } catch (failure) {
@@ -538,20 +547,29 @@ function SnipeItForm({
                             </ToggleGroup>
                         </Field>
                     ) : null}
-                    {usesGlobal ? (
+                    {missingGlobal ? (
+                        <Alert>
+                            <CircleAlert />
+                            <AlertTitle className="line-clamp-none">
+                                Manca la connessione globale
+                            </AlertTitle>
+                            <AlertDescription>
+                                <Button asChild className="mt-2">
+                                    <Link href={globalRoutes.edit()}>
+                                        <Settings2 data-icon="inline-start" />
+                                        Configura connessione globale
+                                    </Link>
+                                </Button>
+                            </AlertDescription>
+                        </Alert>
+                    ) : usesGlobal ? (
                         <Field>
-                            <FieldLabel>URL server</FieldLabel>
-                            <div className="flex min-h-10 items-center justify-between gap-3 rounded-md border bg-background py-1 pr-1 pl-3 text-sm">
+                            <FieldTitle>URL server</FieldTitle>
+                            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                                 <span className="min-w-0 break-all">
-                                    {settings.global_connection?.server_url ??
-                                        'Connessione globale non configurata'}
+                                    {settings.global_connection?.server_url}
                                 </span>
-                                <Button
-                                    asChild
-                                    variant="ghost"
-                                    size="sm"
-                                    className="shrink-0"
-                                >
+                                <Button asChild variant="outline" size="sm">
                                     <Link href={globalRoutes.edit()}>
                                         Gestisci
                                     </Link>
@@ -562,7 +580,7 @@ function SnipeItForm({
                         <>
                             <Field data-invalid={!!urlError}>
                                 <FieldLabel htmlFor="server_url">
-                                    URL server
+                                    URL server *
                                 </FieldLabel>
                                 <Input
                                     id="server_url"
@@ -590,6 +608,7 @@ function SnipeItForm({
                             <Field data-invalid={!!keyError}>
                                 <FieldLabel htmlFor="api_key">
                                     API key
+                                    {selectedConnection?.has_key ? '' : ' *'}
                                 </FieldLabel>
                                 <PasswordInput
                                     id="api_key"
@@ -773,7 +792,7 @@ function SnipeItForm({
 
     const connectionButtons = (
         <>
-            {verified ? (
+            {missingGlobal ? null : verified ? (
                 <SaveButton processing={form.processing} disabled={busy} />
             ) : (
                 <Button
@@ -782,7 +801,7 @@ function SnipeItForm({
                         changed || !settings.connection ? 'default' : 'outline'
                     }
                     className="min-w-36"
-                    disabled={busy || (usesGlobal && !selectedConnection)}
+                    disabled={busy}
                     aria-busy={test.processing}
                 >
                     {test.processing ? <Spinner /> : <ShieldCheck />}
@@ -790,17 +809,15 @@ function SnipeItForm({
                 </Button>
             )}
             {settings.own_connection && (!company || !settings.use_global) ? (
-                <Button
-                    type="button"
-                    variant="ghost"
+                <DeleteButton
+                    className="sm:mr-0 sm:ml-auto"
                     disabled={busy}
                     onClick={() => setConfirm('remove')}
                 >
-                    <Trash2 />
                     {company
                         ? 'Rimuovi server dedicato'
                         : 'Rimuovi connessione'}
-                </Button>
+                </DeleteButton>
             ) : null}
         </>
     );
@@ -933,7 +950,7 @@ function SnipeItForm({
             >
                 <DialogContent>
                     <form
-                        className="grid gap-5"
+                        className="flex flex-col gap-5"
                         onSubmit={(event) => {
                             event.preventDefault();
                             confirmUrl();
@@ -979,10 +996,8 @@ function SnipeItForm({
         return (
             <>
                 <Head title="Snipe-IT · Amministrazione" />
-                <div className="flex max-w-5xl flex-col gap-6 p-4 md:p-6">
-                    <h1 className="text-2xl font-medium tracking-tight">
-                        Integrazioni
-                    </h1>
+                <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
+                    <ListPageHeader title="Integrazioni" icon={Plug} />
                     <IntegrationTabs value="snipe-it" company={null}>
                         <IntegrationHeader
                             mark={<SnipeItMark className="size-5" />}
@@ -1002,7 +1017,7 @@ function SnipeItForm({
                             description={
                                 settings.connection
                                     ? `${settings.connection.server_url} · ${checkLabel}`
-                                    : 'Connessione globale non configurata'
+                                    : undefined
                             }
                             actions={
                                 settings.connection ? (
@@ -1045,54 +1060,74 @@ function SnipeItForm({
                                 ) : null
                             }
                         />
-                        <SectionTabs
-                            label="Snipe-IT"
-                            value={settings.connection ? tab : 'connection'}
-                            onChange={onTabChange}
-                            sections={[
-                                {
-                                    value: 'connection',
-                                    label: 'Connessione',
-                                    icon: Link2,
-                                },
-                                {
-                                    value: 'fields',
-                                    label: 'Mappatura campi',
-                                    icon: SlidersHorizontal,
-                                    disabled:
-                                        !settings.connection || busy || changed,
-                                },
-                            ]}
-                        />
-                        {reloadAlert}
-                        {tab === 'fields' && settings.connection ? (
-                            <SnipeItFields
-                                revision={settings.revision}
-                                globalRevision={settings.global_revision}
-                                disabled={busy || changed}
+                        {/* The fields to map are read through the connection: without it there is one section. */}
+                        {settings.connection ? (
+                            <SectionTabs
+                                label="Snipe-IT"
+                                value={tab}
+                                onChange={onTabChange}
+                                sections={[
+                                    {
+                                        value: 'connection',
+                                        label: 'Connessione',
+                                        icon: Link2,
+                                    },
+                                    {
+                                        value: 'fields',
+                                        label: 'Mappatura campi',
+                                        icon: SlidersHorizontal,
+                                    },
+                                ]}
                             />
-                        ) : (
-                            <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    submit();
-                                }}
-                            >
-                                <Card>
-                                    <CardHeader>
-                                        <CardTitle>
-                                            Connessione globale
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="flex flex-col gap-6">
-                                        {connectionFields}
-                                    </CardContent>
-                                    <CardFooter className="flex flex-wrap gap-3">
-                                        {connectionButtons}
-                                    </CardFooter>
-                                </Card>
-                            </form>
-                        )}
+                        ) : null}
+                        <SettingsColumn>
+                            {reloadAlert}
+                            {tab === 'fields' && settings.connection ? (
+                                changed ? (
+                                    <Alert>
+                                        <CircleAlert />
+                                        <AlertTitle className="line-clamp-none">
+                                            Modifiche alla connessione non salvate
+                                        </AlertTitle>
+                                        <AlertDescription>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="mt-2 text-foreground"
+                                                onClick={() =>
+                                                    onTabChange('connection')
+                                                }
+                                            >
+                                                Vai alla connessione
+                                            </Button>
+                                        </AlertDescription>
+                                    </Alert>
+                                ) : (
+                                    <SnipeItFields
+                                        revision={settings.revision}
+                                        globalRevision={settings.global_revision}
+                                        disabled={busy}
+                                    />
+                                )
+                            ) : (
+                                <form
+                                    noValidate
+                                    onSubmit={(event) => {
+                                        event.preventDefault();
+                                        submit();
+                                    }}
+                                >
+                                    <Card>
+                                        <CardContent className="flex flex-col gap-6">
+                                            {connectionFields}
+                                        </CardContent>
+                                        <CardFooter className="flex flex-wrap gap-3">
+                                            {connectionButtons}
+                                        </CardFooter>
+                                    </Card>
+                                </form>
+                            )}
+                        </SettingsColumn>
                     </IntegrationTabs>
                 </div>
                 {dialog}
@@ -1131,16 +1166,16 @@ function SnipeItForm({
                         configured={configured}
                     />
                     {mapping ? (
-                        <div className="max-w-3xl">
+                        <SettingsColumn>
                             <SnipeItFields
                                 company={company.id}
                                 revision={settings.revision}
                                 globalRevision={settings.global_revision}
                                 shared={settings.use_global}
                             />
-                        </div>
+                        </SettingsColumn>
                     ) : (
-                        <div className="flex max-w-3xl flex-col gap-4">
+                        <SettingsColumn>
                             {reloadAlert}
                             <Card className="gap-0 divide-y overflow-hidden py-0">
                                 <SettingRow
@@ -1163,6 +1198,7 @@ function SnipeItForm({
                                     editor={
                                         connectionStep === 'current' ? (
                                             <form
+                                                noValidate
                                                 className="flex flex-col gap-5"
                                                 onSubmit={(event) => {
                                                     event.preventDefault();
@@ -1170,12 +1206,12 @@ function SnipeItForm({
                                                 }}
                                             >
                                                 {connectionFields}
-                                                <div className="flex flex-wrap gap-3">
+                                                <div className="flex flex-wrap gap-3 empty:hidden">
                                                     {connectionButtons}
                                                     {settings.connection ? (
                                                         <Button
                                                             type="button"
-                                                            variant="ghost"
+                                                            variant="outline"
                                                             disabled={busy}
                                                             onClick={() => {
                                                                 form.reset();
@@ -1239,134 +1275,129 @@ function SnipeItForm({
                                                     : `${checkOk ? 'Verificata' : 'Verifica non riuscita'} · ${formatDateTime(lastCheck.checked_at)}`}
                                             </StatusLine>
                                         </div>
-                                    ) : (
-                                        <span className="text-muted-foreground">
-                                            Non configurata
-                                        </span>
-                                    )}
+                                    ) : null}
                                 </SettingRow>
-                                <SettingRow
-                                    icon={Building2}
-                                    label="Azienda Snipe-IT"
-                                    locked={companyStep === 'locked'}
-                                    action={
-                                        companyStep === 'done' ? (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={busy}
-                                                onClick={() =>
-                                                    setEditCompany(true)
-                                                }
-                                            >
-                                                Cambia
-                                            </Button>
-                                        ) : null
-                                    }
-                                    editor={
-                                        companyStep === 'current' ? (
-                                            <div className="flex flex-col gap-4">
-                                                {companyPicker}
-                                                {listError ? (
-                                                    <AlertError
-                                                        title="Aziende Snipe-IT non caricate"
-                                                        errors={[listError]}
-                                                    />
-                                                ) : association.errors
-                                                      .connection ? (
-                                                    <AlertError
-                                                        title="Associazione non salvata"
-                                                        errors={[
-                                                            association.errors
-                                                                .connection,
-                                                        ]}
-                                                    />
-                                                ) : null}
-                                                <div className="flex flex-wrap gap-3">
-                                                    <Button
-                                                        type="button"
-                                                        disabled={
-                                                            busy ||
-                                                            !options ||
-                                                            !selected
-                                                        }
-                                                        onClick={
-                                                            submitAssociation
-                                                        }
-                                                    >
-                                                        {association.processing ? (
-                                                            <Spinner />
-                                                        ) : (
-                                                            <Link2 />
-                                                        )}
-                                                        Associa
-                                                    </Button>
-                                                    {!options &&
-                                                    !list.processing ? (
+                                {companyStep === 'locked' &&
+                                !settings.association ? null : (
+                                    <SettingRow
+                                        icon={Building2}
+                                        label="Azienda Snipe-IT"
+                                        locked={companyStep === 'locked'}
+                                        action={
+                                            companyStep === 'done' ? (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={busy}
+                                                    onClick={() =>
+                                                        setEditCompany(true)
+                                                    }
+                                                >
+                                                    Cambia
+                                                </Button>
+                                            ) : null
+                                        }
+                                        editor={
+                                            companyStep === 'current' ? (
+                                                <div className="flex flex-col gap-4">
+                                                    {companyPicker}
+                                                    {listError ? (
+                                                        <AlertError
+                                                            title="Aziende Snipe-IT non caricate"
+                                                            errors={[listError]}
+                                                        />
+                                                    ) : association.errors
+                                                          .connection ? (
+                                                        <AlertError
+                                                            title="Associazione non salvata"
+                                                            errors={[
+                                                                association.errors
+                                                                    .connection,
+                                                            ]}
+                                                        />
+                                                    ) : null}
+                                                    <div className="flex flex-wrap gap-3">
                                                         <Button
                                                             type="button"
-                                                            variant="outline"
-                                                            disabled={busy}
-                                                            onClick={() =>
-                                                                void loadCompanies()
+                                                            disabled={
+                                                                busy ||
+                                                                !options ||
+                                                                !selected
+                                                            }
+                                                            onClick={
+                                                                submitAssociation
                                                             }
                                                         >
-                                                            <RefreshCw />
-                                                            Carica aziende
+                                                            {association.processing ? (
+                                                                <Spinner />
+                                                            ) : (
+                                                                <Link2 />
+                                                            )}
+                                                            Associa
                                                         </Button>
-                                                    ) : null}
-                                                    {confirmed ? (
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            disabled={busy}
-                                                            onClick={() =>
-                                                                setEditCompany(
-                                                                    false,
-                                                                )
-                                                            }
-                                                        >
-                                                            Annulla
-                                                        </Button>
-                                                    ) : null}
+                                                        {!options &&
+                                                        !list.processing ? (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                disabled={busy}
+                                                                onClick={() =>
+                                                                    void loadCompanies()
+                                                                }
+                                                            >
+                                                                <RefreshCw />
+                                                                Carica aziende
+                                                            </Button>
+                                                        ) : null}
+                                                        {confirmed ? (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                disabled={busy}
+                                                                onClick={() =>
+                                                                    setEditCompany(
+                                                                        false,
+                                                                    )
+                                                                }
+                                                            >
+                                                                Annulla
+                                                            </Button>
+                                                        ) : null}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ) : null
-                                    }
-                                >
-                                    {settings.association ? (
-                                        <div className="flex flex-col gap-1">
-                                            <span className="font-medium text-foreground">
-                                                {
+                                            ) : null
+                                        }
+                                    >
+                                        {settings.association ? (
+                                            <div className="flex flex-col gap-1">
+                                                <span className="font-medium text-foreground">
+                                                    {
+                                                        settings.association
+                                                            .external_company_name
+                                                    }
+                                                </span>
+                                                {confirmed ? (
                                                     settings.association
-                                                        .external_company_name
-                                                }
-                                            </span>
-                                            {confirmed ? (
-                                                settings.association
-                                                    .confirmed_at ? (
-                                                    <StatusLine tone="ok">
-                                                        Associata ·{' '}
-                                                        {formatDateTime(
-                                                            settings.association
-                                                                .confirmed_at,
-                                                        )}
+                                                        .confirmed_at ? (
+                                                        <StatusLine tone="ok">
+                                                            Associata ·{' '}
+                                                            {formatDateTime(
+                                                                settings.association
+                                                                    .confirmed_at,
+                                                            )}
+                                                        </StatusLine>
+                                                    ) : null
+                                                ) : (
+                                                    <StatusLine tone="warning">
+                                                        Da riconfermare
                                                     </StatusLine>
-                                                ) : null
-                                            ) : (
-                                                <StatusLine tone="warning">
-                                                    Da riconfermare
-                                                </StatusLine>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <span className="text-muted-foreground">
-                                            Non associata
-                                        </span>
-                                    )}
-                                </SettingRow>
+                                                )}
+                                            </div>
+                                        ) : null}
+                                    </SettingRow>
+                                )}
                             </Card>
-                        </div>
+                        </SettingsColumn>
                     )}
                 </IntegrationTabs>
             </div>
@@ -1377,7 +1408,14 @@ function SnipeItForm({
 
 SnipeIt.layout = ({ company }: Props) => ({
     breadcrumbs: company
-        ? []
+        ? [
+              {
+                  title: 'Impostazioni azienda',
+                  href: companySettings(company.id),
+              },
+              { title: 'Integrazioni', href: companyIntegrations(company.id) },
+              { title: 'Snipe-IT', href: companyRoutes.edit(company.id) },
+          ]
         : [
               { title: 'Amministrazione', href: administration() },
               { title: 'Integrazioni', href: integrationIndex() },

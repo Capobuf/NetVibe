@@ -1,4 +1,8 @@
-import { Group, Circle, Line, Rect, Text } from 'react-konva';
+import { Group } from 'react-konva';
+import {
+    DevicePlate,
+    DeviceTile,
+} from '@/components/devices/device-placeholder';
 import { PanelScene } from '@/components/hardware-editor/panel-scene';
 import {
     boundsOf,
@@ -14,6 +18,7 @@ export function TopologyDevice({
     dark,
     zoom,
     known,
+    label,
     selectedPortId,
     physicalSize,
 }: {
@@ -22,6 +27,8 @@ export function TopologyDevice({
     dark: boolean;
     zoom: number;
     known: boolean;
+    /** Written on the device where it has no drawing and is shown in its rack. */
+    label: string;
     selectedPortId?: string;
     physicalSize?: { width: number; height: number };
 }) {
@@ -86,82 +93,11 @@ export function TopologyDevice({
             </Group>
         );
     }
-    const stroke = dark ? '#a3a3a3' : '#737373';
+    if (physicalSize)
+        return <DevicePlate {...physicalSize} label={label} dark={dark} />;
     return (
-        <Group
-            x={(physicalSize?.width ?? NODE_WIDTH) / 2}
-            y={physicalSize ? physicalSize.height / 2 : 44}
-            scaleX={
-                physicalSize
-                    ? Math.min(
-                          1,
-                          physicalSize.height / 64,
-                          physicalSize.width / 64,
-                      )
-                    : 1
-            }
-            scaleY={
-                physicalSize
-                    ? Math.min(
-                          1,
-                          physicalSize.height / 64,
-                          physicalSize.width / 64,
-                      )
-                    : 1
-            }
-            listening={false}
-        >
-            <Circle
-                radius={30}
-                stroke={stroke}
-                strokeWidth={1.5}
-                dash={known ? undefined : [3, 4]}
-            />
-            {known ? (
-                <>
-                    <Line
-                        points={[0, -7, 0, 5, -14, 5, -14, 12]}
-                        stroke={stroke}
-                        strokeWidth={2}
-                    />
-                    <Line
-                        points={[0, 5, 14, 5, 14, 12]}
-                        stroke={stroke}
-                        strokeWidth={2}
-                    />
-                    <Rect
-                        x={-7}
-                        y={-20}
-                        width={14}
-                        height={13}
-                        cornerRadius={2}
-                        stroke={stroke}
-                        strokeWidth={2}
-                    />
-                    {[-14, 14].map((x) => (
-                        <Rect
-                            key={x}
-                            x={x - 5}
-                            y={12}
-                            width={10}
-                            height={8}
-                            cornerRadius={2}
-                            stroke={stroke}
-                            strokeWidth={2}
-                        />
-                    ))}
-                </>
-            ) : (
-                <Text
-                    x={-15}
-                    y={-16}
-                    width={30}
-                    text="?"
-                    align="center"
-                    fontSize={30}
-                    fill={stroke}
-                />
-            )}
+        <Group x={NODE_WIDTH / 2} y={44}>
+            <DeviceTile known={known} dark={dark} />
         </Group>
     );
 }

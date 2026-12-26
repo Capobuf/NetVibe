@@ -183,8 +183,8 @@ class IpAddressesTest extends TestCase
         $show = route('companies.sites.subnets.show', [$company, $site, $subnet]);
 
         $this->get($show.'?search=10.0.0.2&sort=hostname')->assertInertia(fn (Assert $page) => $page
-            ->where('ipAddresses.total', 2)->where('ipAddresses.data.0.ip', '10.0.0.5')
-            ->where('ipAddresses.data.1.ip', '10.0.0.2'));
+            ->where('ipAddresses.total', 2)->where('ipAddresses.data.0.ip', '10.0.0.2')
+            ->where('ipAddresses.data.1.ip', '10.0.0.5'));
         $this->get($show.'?sort=hostname&direction=desc')->assertInertia(fn (Assert $page) => $page
             ->where('ipAddresses.total', 6)->where('ipAddresses.data.0.ip', '10.0.0.2')
             ->where('ipAddresses.data.1.ip', '10.0.0.4')->where('ipAddresses.data.2.ip', '10.0.0.1')
@@ -210,7 +210,7 @@ class IpAddressesTest extends TestCase
         foreach ([
             ['sort=ip&direction=asc', 4, 49],
             ['sort=ip&direction=desc', 2, 4],
-            ['sort=hostname&direction=asc', 6, 3],
+            ['sort=hostname&direction=asc', 1, 30],
             ['sort=hostname&direction=desc', 1, 0],
             ['sort=hostname&direction=asc&hide_free=1&search=node', 1, 30],
         ] as [$query, $number, $index]) {
@@ -237,9 +237,16 @@ class IpAddressesTest extends TestCase
         $subnet = $site->subnets()->create(Ipv4Cidr::parse('10.0.0.0/24'));
         $show = route('companies.sites.subnets.show', [$company, $site, $subnet]);
 
-        $this->get($show.'?hide_free=1')->assertOk();
+        // Reading a page with the filter applies it without saving it.
+        $this->get($show.'?hide_free=1')->assertInertia(fn (Assert $page) => $page->where('query.hide_free', 1));
+        $this->get($show)->assertInertia(fn (Assert $page) => $page->where('query.hide_free', 0));
+
+        $this->from($show)->patch(route('preferences.update'), ['subnet_hide_free' => true])
+            ->assertRedirect($show)->assertSessionHasNoErrors();
         $this->get($show)->assertInertia(fn (Assert $page) => $page
             ->where('query.hide_free', 1)->where('auth.user.subnet_table_separators', false));
+        $this->get($show.'?hide_free=0')->assertInertia(fn (Assert $page) => $page
+            ->where('query.hide_free', 0)->where('auth.user.subnet_hide_free', true));
 
         $this->from($show)->patch(route('preferences.update'), ['subnet_table_separators' => true])
             ->assertRedirect($show)->assertSessionHasNoErrors();

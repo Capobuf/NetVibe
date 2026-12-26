@@ -36,10 +36,11 @@ export type FloorLayer = {
     locked: boolean;
 };
 
-/** Placed elements grouped by type, topmost first, with visibility, lock and stacking order. */
+/** Placed elements grouped by type, topmost first: visibility always, lock and stacking order in the edit mode. */
 export function FloorLayers({
     layers,
     selected,
+    editing,
     disabled,
     onLocate,
     onHidden,
@@ -50,6 +51,7 @@ export function FloorLayers({
     /** In stacking order, bottom first. */
     layers: FloorLayer[];
     selected: string | null;
+    editing: boolean;
     disabled: boolean;
     onLocate: (key: string) => void;
     onHidden: (keys: string[], hidden: boolean) => void;
@@ -93,25 +95,32 @@ export function FloorLayers({
                             >
                                 {allHidden ? <EyeOff /> : <Eye />}
                             </IconButton>
-                            <IconButton
-                                label={
-                                    allLocked
-                                        ? `Sblocca ${name}`
-                                        : `Blocca ${name}`
-                                }
-                                variant="ghost"
-                                className="size-7"
-                                disabled={disabled}
-                                onClick={() => onLocked(keys, !allLocked)}
-                            >
-                                {allLocked ? <Lock /> : <Unlock />}
-                            </IconButton>
+                            {editing && (
+                                <IconButton
+                                    label={
+                                        allLocked
+                                            ? `Sblocca ${name}`
+                                            : `Blocca ${name}`
+                                    }
+                                    variant="ghost"
+                                    className="size-7"
+                                    disabled={disabled}
+                                    onClick={() => onLocked(keys, !allLocked)}
+                                >
+                                    {allLocked ? <Lock /> : <Unlock />}
+                                </IconButton>
+                            )}
                         </div>
                         <CollapsibleContent>
                             <ul className="flex flex-col gap-0.5 pb-1 pl-3">
                                 {items.map((item) => {
                                     const Icon =
                                         item.kind === 'rack' ? Server : Monitor;
+                                    // The only element of a floor has no order to change.
+                                    const orderable = orderActions.some(
+                                        (action) =>
+                                            canRestack(item.key, action.value),
+                                    );
                                     return (
                                         <li
                                             key={item.key}
@@ -168,70 +177,76 @@ export function FloorLayers({
                                                     <Eye />
                                                 )}
                                             </IconButton>
-                                            <IconButton
-                                                label={
-                                                    item.locked
-                                                        ? `Sblocca ${item.label}`
-                                                        : `Blocca ${item.label}`
-                                                }
-                                                variant="ghost"
-                                                className="size-7"
-                                                disabled={disabled}
-                                                onClick={() =>
-                                                    onLocked(
-                                                        [item.key],
-                                                        !item.locked,
-                                                    )
-                                                }
-                                            >
-                                                {item.locked ? (
-                                                    <Lock />
-                                                ) : (
-                                                    <Unlock />
-                                                )}
-                                            </IconButton>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <IconButton
-                                                        label={`Ordine di ${item.label}`}
-                                                        variant="ghost"
-                                                        className="size-7"
-                                                        disabled={disabled}
+                                            {editing && (
+                                                <IconButton
+                                                    label={
+                                                        item.locked
+                                                            ? `Sblocca ${item.label}`
+                                                            : `Blocca ${item.label}`
+                                                    }
+                                                    variant="ghost"
+                                                    className="size-7"
+                                                    disabled={disabled}
+                                                    onClick={() =>
+                                                        onLocked(
+                                                            [item.key],
+                                                            !item.locked,
+                                                        )
+                                                    }
+                                                >
+                                                    {item.locked ? (
+                                                        <Lock />
+                                                    ) : (
+                                                        <Unlock />
+                                                    )}
+                                                </IconButton>
+                                            )}
+                                            {editing && orderable && (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        asChild
                                                     >
-                                                        <MoreHorizontal />
-                                                    </IconButton>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuGroup>
-                                                        {orderActions.map(
-                                                            (action) => (
-                                                                <DropdownMenuItem
-                                                                    key={
-                                                                        action.value
-                                                                    }
-                                                                    disabled={
-                                                                        !canRestack(
-                                                                            item.key,
-                                                                            action.value,
-                                                                        )
-                                                                    }
-                                                                    onSelect={() =>
-                                                                        onRestack(
-                                                                            item.key,
-                                                                            action.value,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <action.icon />
-                                                                    {
-                                                                        action.label
-                                                                    }
-                                                                </DropdownMenuItem>
-                                                            ),
-                                                        )}
-                                                    </DropdownMenuGroup>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                        <IconButton
+                                                            label={`Ordine di ${item.label}`}
+                                                            variant="ghost"
+                                                            className="size-7"
+                                                            disabled={disabled}
+                                                        >
+                                                            <MoreHorizontal />
+                                                        </IconButton>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuGroup>
+                                                            {orderActions.map(
+                                                                (action) => (
+                                                                    <DropdownMenuItem
+                                                                        key={
+                                                                            action.value
+                                                                        }
+                                                                        disabled={
+                                                                            !canRestack(
+                                                                                item.key,
+                                                                                action.value,
+                                                                            )
+                                                                        }
+                                                                        onSelect={() =>
+                                                                            onRestack(
+                                                                                item.key,
+                                                                                action.value,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <action.icon />
+                                                                        {
+                                                                            action.label
+                                                                        }
+                                                                    </DropdownMenuItem>
+                                                                ),
+                                                            )}
+                                                        </DropdownMenuGroup>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            )}
                                         </li>
                                     );
                                 })}

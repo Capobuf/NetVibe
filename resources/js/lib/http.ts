@@ -32,6 +32,16 @@ export function requestFailure(error: unknown): RequestFailure | null {
     };
 }
 
+/**
+ * Text of a failed request for the user. Only plain errors are thrown by the app with a message of its own:
+ * those of the browser («Failed to fetch») and of the HTTP client are technical and in English.
+ */
+export function errorMessage(error: unknown, fallback: string): string {
+    return error instanceof Error && error.name === 'Error'
+        ? error.message
+        : fallback;
+}
+
 // Inertia's HTTP client adds Laravel's XSRF header to same-origin requests.
 export async function postJson<T>(
     url: string,

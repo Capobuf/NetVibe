@@ -38,7 +38,7 @@ export function FloorDeviceDialog({
     canCreateModel: boolean;
     onClose: () => void;
     onCreate: (
-        modelId: number,
+        modelId: number | null,
         name: string,
         callbacks: QuickDeviceCallbacks,
     ) => void;
@@ -53,10 +53,10 @@ export function FloorDeviceDialog({
     const [modelDraft, setModelDraft] = useState<string | null>(null);
     function submit(event: FormEvent) {
         event.preventDefault();
-        if (processing || !model) return;
+        if (processing) return;
         setProcessing(true);
         setErrors({});
-        onCreate(Number(model), name, {
+        onCreate(model ? Number(model) : null, name, {
             onError: setErrors,
             onFinish: () => setProcessing(false),
         });
@@ -76,11 +76,11 @@ export function FloorDeviceDialog({
                 <DialogHeader>
                     <DialogTitle>Nuovo dispositivo</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={submit}>
+                <form noValidate onSubmit={submit}>
                     <FieldGroup>
                         <Field data-invalid={!!errors.device_model_id}>
                             <FieldLabel htmlFor={`${id}-model`}>
-                                Modello
+                                Modello *
                             </FieldLabel>
                             <CatalogCombobox
                                 id={`${id}-model`}
@@ -115,7 +115,7 @@ export function FloorDeviceDialog({
                             />
                         </Field>
                         <Field data-invalid={!!errors.name}>
-                            <FieldLabel htmlFor={`${id}-name`}>Nome</FieldLabel>
+                            <FieldLabel htmlFor={`${id}-name`}>Nome *</FieldLabel>
                             <Input
                                 id={`${id}-name`}
                                 value={name}
@@ -140,10 +140,7 @@ export function FloorDeviceDialog({
                                     Annulla
                                 </Button>
                             </DialogClose>
-                            <SaveButton
-                                processing={processing}
-                                disabled={!model}
-                            >
+                            <SaveButton processing={processing}>
                                 Crea e posiziona
                             </SaveButton>
                         </DialogFooter>

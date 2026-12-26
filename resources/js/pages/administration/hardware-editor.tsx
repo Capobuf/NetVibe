@@ -1,3 +1,4 @@
+import { CanvasToolbar } from '@/components/canvas-toolbar';
 import { ZoomControls } from '@/components/zoom-controls';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { SaveButton } from '@/components/save-button';
@@ -5,17 +6,9 @@ import { CatalogForm } from '@/components/devices/catalog-form';
 import type { CatalogModel } from '@/lib/hardware-editor/catalog-storage';
 import { index as modelIndex } from '@/routes/device-models';
 import { update as updateModel } from '@/routes/manufacturers/models';
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    Crop,
-    X,
-    Check,
-    PanelsTopLeft,
-    PanelRight,
-    Trash2,
-} from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Head } from '@inertiajs/react';
+import { BookOpen, Crop, Check, Trash2 } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { BlockPanel } from '@/components/hardware-editor/block-panel';
 import {
     EditorCanvas,
@@ -28,7 +21,7 @@ import { EditorToolbar } from '@/components/hardware-editor/editor-toolbar';
 import { NumberingPanel } from '@/components/hardware-editor/numbering-panel';
 import { IntegrationPortsPanel } from '@/components/hardware-editor/integration-ports-panel';
 import { useEditor } from '@/components/hardware-editor/use-editor';
-import { IconButton } from '@/components/icon-button';
+import { ListPageHeader } from '@/components/list-page-header';
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { UnifiMark } from '@/components/unifi-mark';
 import { ErrorNotification } from '@/components/error-notification';
@@ -43,6 +36,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -57,7 +51,30 @@ import {
     type Numbering,
     type Point,
 } from '@/lib/hardware-editor/document';
-import { cn } from '@/lib/utils';
+import { cn, counted } from '@/lib/utils';
+
+/** Alternatives after the action; the lowercase parts are pointer gestures, not keys. */
+const shortcutList: [string, ...string[]][] = [
+    ['Aggiungi / rimuovi selezione', 'Ctrl/Cmd + clic'],
+    ['Duplica trascinando', 'Alt + trascina'],
+    ['Duplica selezione', 'Ctrl/Cmd + D'],
+    ['Copia selezione', 'Ctrl/Cmd + C'],
+    ['Taglia selezione', 'Ctrl/Cmd + X'],
+    ['Incolla al clic o con offset', 'Ctrl/Cmd + V'],
+    ['Raggruppa / sciogli gruppo', 'Ctrl/Cmd + G'],
+    ['Seleziona tutte le porte', 'Ctrl/Cmd + A'],
+    ['Sposta di 1 / 10', 'Frecce', 'Shift + Frecce'],
+    ['Sposta / ridimensiona con precisione', 'Ctrl + trascina'],
+    ['Elimina selezione', 'Canc'],
+    ['Annulla / ripristina', 'Ctrl/Cmd + Z', 'Ctrl/Cmd + Shift + Z'],
+    ['Salva', 'Ctrl/Cmd + S'],
+    ['Sposta vista', 'Spazio + trascina', 'clic centrale + trascina'],
+    ['Conferma / annulla ritaglio', 'Invio', 'Esc'],
+    ['Menu contestuale', 'Shift + F10'],
+    ['Modifica etichetta', 'doppio clic'],
+    ['Annulla ultima numerazione', 'Backspace'],
+    ['Termina numerazione', 'Esc'],
+];
 
 export default function HardwareEditor({
     catalogModel,
@@ -75,17 +92,13 @@ export default function HardwareEditor({
         catalogModel.manufacturer.name.trim().toLowerCase() === 'ubiquiti';
     const currentDocument = useRef(e.doc);
     currentDocument.current = e.doc;
-    // Return to the page that opened the editor; only same-origin paths are accepted.
-    const from = new URLSearchParams(window.location.search).get('from');
-    const returnTo = from && /^\/(?![/\\])/.test(from) ? from : null;
-    const exitRoute =
-        returnTo ?? modelIndex({ query: { model: catalogModel.id } });
     const canvas = useRef<CanvasApi>(null);
     const context = useRef<HTMLDivElement>(null);
     const file = useRef<HTMLInputElement>(null);
     const [tool, setTool] = useState('select');
     const [snap, setSnap] = useState(true);
-    const [inspector, setInspector] = useState(true);
+    // Below lg the panel floats over the drawing: there it opens on request.
+    const [inspector, setInspector] = useState(() => window.innerWidth >= 1024);
     const [inspectorTab, setInspectorTab] = useState('properties');
     const [layers, setLayers] = useState(false);
     const [zoom, setZoom] = useState(1);
@@ -155,15 +168,7 @@ export default function HardwareEditor({
         !!preview ||
         !!e.crop ||
         !!block;
-    function exitEditor() {
-        allowLeave.current = true;
-        router.visit(exitRoute, {
-            onFinish: () => {
-                allowLeave.current = false;
-            },
-        });
-    }
-    async function saveAndExit(afterSave = exitEditor) {
+    async function saveAndExit(afterSave: () => void) {
         if (saveDisabled) return;
         const document = e.doc;
         const succeeded = e.session
@@ -471,7 +476,6 @@ export default function HardwareEditor({
                 key={`${e.selection.kind}-${e.selected.map((p) => p.id).join(',')}`}
                 editor={e}
                 onImage={image}
-                onClose={() => setInspector(false)}
             />
         </fieldset>
     );
@@ -488,56 +492,40 @@ export default function HardwareEditor({
             <Head title={`Editor · ${catalogModel.name}`} />
             <ErrorNotification error={e.error} />
             <div className="flex h-[calc(100dvh-5rem)] min-h-150 min-w-0 flex-col overflow-hidden">
-                <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <IconButton
-                            label={returnTo ? 'Indietro' : 'Catalogo'}
-                            variant="ghost"
-                            asChild
-                        >
-                            <Link href={exitRoute}>
-                                <ArrowLeft />
-                            </Link>
-                        </IconButton>
-                        <div className="min-w-0 space-y-1">
-                            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                <PanelsTopLeft className="size-3.5" />
-                                Editor modello
-                            </p>
-                            <div className="flex min-w-0 items-center gap-2">
-                                <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
-                                    {catalogModel.name}
-                                </h1>
+                <div className="px-4 py-3">
+                    <ListPageHeader
+                        title={catalogModel.name}
+                        icon={BookOpen}
+                        description={catalogModel.manufacturer.name}
+                        actions={
+                            <>
+                                {!e.initialLoading &&
+                                    !e.loadFailed &&
+                                    (e.dirty || e.session || e.saving) && (
+                                        <SaveButton
+                                            type="button"
+                                            processing={e.saving}
+                                            disabled={saveDisabled}
+                                            onClick={() => {
+                                                if (e.session)
+                                                    void finishNumbering();
+                                                else void e.save();
+                                            }}
+                                        />
+                                    )}
                                 <CatalogForm
-                                    title="Rinomina modello"
+                                    title="Modifica modello"
+                                    detail
                                     item={catalogModel}
                                     action={{
                                         action: renameUrl,
                                         method: 'post',
                                     }}
                                 />
-                            </div>
-                            <p className="truncate text-sm text-muted-foreground">
-                                {catalogModel.manufacturer.name}
-                            </p>
-                        </div>
-                    </div>
-                    <SaveButton
-                        type="button"
-                        processing={e.saving}
-                        saved={
-                            !e.dirty &&
-                            !e.session &&
-                            !e.loading &&
-                            !e.loadFailed
+                            </>
                         }
-                        disabled={saveDisabled}
-                        onClick={() => {
-                            if (e.session) void finishNumbering();
-                            else void e.save();
-                        }}
                     />
-                </header>
+                </div>
                 <EditorToolbar
                     editor={e}
                     blocked={blocked}
@@ -548,10 +536,13 @@ export default function HardwareEditor({
                     setSnap={setSnap}
                     layers={layers}
                     setLayers={toggleLayers}
+                    inspector={inspector}
+                    setInspector={toggleInspector}
                     add={add}
                     image={image}
                     onBlock={openBlock}
                     onNumbering={openNumbering}
+                    onShortcuts={() => setShortcuts(true)}
                 />
                 <div className="relative flex min-h-0 min-w-0 flex-1">
                     {layers && (
@@ -561,60 +552,74 @@ export default function HardwareEditor({
                         >
                             <EditorLayers
                                 editor={e}
-                                onClose={() => setLayers(false)}
                                 disabled={blocked || e.loading}
                             />
                         </aside>
                     )}
                     <div className="relative flex min-w-0 flex-1 flex-col">
-                        <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-                            <ToggleGroup
-                                type="single"
-                                variant="outline"
-                                value={e.face}
-                                disabled={e.loading || !!e.crop || !!block}
-                                onValueChange={(value) => {
-                                    if (!value) return;
-                                    if (e.session) {
-                                        setEndNumbering(true);
-                                        return;
+                        <CanvasToolbar
+                            views={
+                                <>
+                                    <ToggleGroup
+                                        type="single"
+                                        variant="outline"
+                                        size="sm"
+                                        value={e.face}
+                                        disabled={
+                                            e.loading || !!e.crop || !!block
+                                        }
+                                        onValueChange={(value) => {
+                                            if (!value) return;
+                                            if (e.session) {
+                                                setEndNumbering(true);
+                                                return;
+                                            }
+                                            setNumberMode(null);
+                                            e.setFace(
+                                                value as 'front' | 'rear',
+                                            );
+                                            e.setSelection({
+                                                kind: 'canvas',
+                                                ids: [],
+                                            });
+                                            e.setEnteredGroup(null);
+                                        }}
+                                        aria-label="Faccia del pannello"
+                                    >
+                                        <ToggleGroupItem
+                                            value="front"
+                                            className="px-3"
+                                        >
+                                            Fronte
+                                        </ToggleGroupItem>
+                                        <ToggleGroupItem
+                                            value="rear"
+                                            className="px-3"
+                                        >
+                                            Retro
+                                        </ToggleGroupItem>
+                                    </ToggleGroup>
+                                    <Badge variant="secondary">
+                                        {counted(
+                                            e.ports.length,
+                                            'porta',
+                                            'porte',
+                                        )}
+                                    </Badge>
+                                </>
+                            }
+                            zoom={
+                                <ZoomControls
+                                    zoom={zoom}
+                                    step={1.2}
+                                    onZoom={(factor) =>
+                                        canvas.current?.zoom(factor)
                                     }
-                                    setNumberMode(null);
-                                    e.setFace(value as 'front' | 'rear');
-                                    e.setSelection({ kind: 'canvas', ids: [] });
-                                    e.setEnteredGroup(null);
-                                }}
-                                aria-label="Faccia del pannello"
-                            >
-                                <ToggleGroupItem value="front" className="px-4">
-                                    Frontale
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="rear" className="px-4">
-                                    Retro
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                            <div className="flex items-center gap-1">
-                                <Badge
-                                    variant="secondary"
-                                    className="hidden sm:inline-flex"
-                                >
-                                    {e.ports.length} porte
-                                </Badge>
-                                <IconButton
-                                    aria-expanded={inspector}
-                                    aria-controls="editor-inspector"
-                                    label={
-                                        inspector
-                                            ? 'Chiudi pannello laterale'
-                                            : 'Apri pannello laterale'
-                                    }
-                                    variant="ghost"
-                                    onClick={() => toggleInspector(!inspector)}
-                                >
-                                    <PanelRight />
-                                </IconButton>
-                            </div>
-                        </div>
+                                    onFit={fit}
+                                    fitLabel="Adatta alla vista"
+                                />
+                            }
+                        />
                         {e.crop && (
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background px-3 py-2">
                                 <span className="flex items-center gap-2 text-sm font-medium">
@@ -623,10 +628,9 @@ export default function HardwareEditor({
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <Button
-                                        variant="ghost"
+                                        variant="outline"
                                         onClick={() => e.finishCrop(false)}
                                     >
-                                        <X />
                                         Annulla
                                     </Button>
                                     <Button onClick={() => e.finishCrop(true)}>
@@ -691,27 +695,13 @@ export default function HardwareEditor({
                                 />
                             </ContextMenu>
                         )}
-                        <div className="flex items-center justify-end border-t bg-background px-3 py-2">
-                            <div className="flex items-center gap-1">
-                                <ZoomControls
-                                    zoom={zoom}
-                                    step={1.2}
-                                    onZoom={(factor) => canvas.current?.zoom(factor)}
-                                    onFit={fit}
-                                    fitLabel="Adatta alla vista"
-                                />
-                            </div>
-                        </div>
                     </div>
                     {inspector && (
                         <aside
-                            id="editor-inspector"
                             aria-label="Proprietà del pannello"
                             className={cn(
                                 'absolute inset-y-0 right-0 max-w-[95%] border-l bg-background shadow-lg lg:relative lg:max-w-none lg:shrink-0 lg:shadow-none',
-                                (mikrotik || unifi) && inspectorTab === 'ports'
-                                    ? 'w-96'
-                                    : 'w-72',
+                                mikrotik || unifi ? 'w-96' : 'w-72',
                             )}
                         >
                             {mikrotik || unifi ? (
@@ -765,18 +755,6 @@ export default function HardwareEditor({
                         </aside>
                     )}
                 </div>
-                <footer className="flex items-center justify-between gap-3 border-t px-4 py-1.5 text-xs text-muted-foreground">
-                    <span>
-                        {`${catalogModel.manufacturer.name} · ${catalogModel.name}`}
-                    </span>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setShortcuts(true)}
-                    >
-                        Scorciatoie
-                    </Button>
-                </footer>
             </div>
             <input
                 ref={file}
@@ -841,7 +819,7 @@ export default function HardwareEditor({
                         <DialogDescription>
                             {leave
                                 ? 'Se scarti, le modifiche non salvate del pannello andranno perse.'
-                                : `${e.session?.steps.length ?? 0} assegnazioni in questa sessione.`}
+                                : `${counted(e.session?.steps.length ?? 0, 'assegnazione', 'assegnazioni')} in questa sessione.`}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="flex-row flex-wrap justify-between sm:justify-between">
@@ -875,57 +853,66 @@ export default function HardwareEditor({
                 </DialogContent>
             </Dialog>
             <Dialog open={shortcuts} onOpenChange={setShortcuts}>
-                <DialogContent aria-describedby={undefined}>
+                <DialogContent
+                    className="sm:max-w-2xl"
+                    aria-describedby={undefined}
+                >
                     <DialogHeader>
-                        <DialogTitle>Scorciatoie dell’editor</DialogTitle>
+                        <DialogTitle>Scorciatoie</DialogTitle>
                     </DialogHeader>
-                    <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 text-sm">
-                        {[
-                            ['Aggiungi / rimuovi selezione', 'Ctrl/Cmd + clic'],
-                            ['Duplica trascinando', 'Alt + trascina'],
-                            ['Duplica selezione', 'Ctrl/Cmd + D'],
-                            ['Copia selezione', 'Ctrl/Cmd + C'],
-                            ['Taglia selezione', 'Ctrl/Cmd + X'],
-                            ['Incolla al clic o con offset', 'Ctrl/Cmd + V'],
-                            ['Raggruppa / sciogli gruppo', 'Ctrl/Cmd + G'],
-                            ['Seleziona tutte le porte', 'Ctrl/Cmd + A'],
-                            ['Sposta di 1 / 10', 'Frecce / Shift + frecce'],
-                            [
-                                'Sposta / ridimensiona con precisione',
-                                'Ctrl + trascina',
-                            ],
-                            ['Elimina selezione', 'Canc'],
-                            [
-                                'Annulla / ripristina',
-                                'Ctrl/Cmd + Z / Shift + Z',
-                            ],
-                            ['Salva', 'Ctrl/Cmd + S'],
-                            [
-                                'Sposta vista',
-                                'Spazio / clic centrale + trascina',
-                            ],
-                            ['Conferma / annulla ritaglio', 'Invio / Esc'],
-                            ['Menu contestuale', 'Shift + F10'],
-                            ['Modifica etichetta', 'Doppio clic'],
-                            ['Annulla ultima numerazione', 'Backspace'],
-                            ['Termina numerazione', 'Esc'],
-                        ].map(([name, shortcut]) => (
-                            <div key={name} className="contents">
+                    <dl className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 text-sm">
+                        {shortcutList.map(([name, ...alternatives]) => (
+                            <Fragment key={name}>
                                 <dt>{name}</dt>
-                                <dd className="text-right text-muted-foreground">
-                                    {shortcut}
+                                <dd className="flex flex-wrap items-center justify-end gap-2 text-muted-foreground">
+                                    {alternatives.map((alternative, index) => (
+                                        <Fragment key={alternative}>
+                                            {index > 0 && '/'}
+                                            <KbdGroup className="font-sans">
+                                                {alternative
+                                                    .split(' + ')
+                                                    .map((part, position) => (
+                                                        <Fragment key={part}>
+                                                            {position > 0 && (
+                                                                <span>+</span>
+                                                            )}
+                                                            {/^[a-z]/.test(
+                                                                part,
+                                                            ) ? (
+                                                                <span>
+                                                                    {part}
+                                                                </span>
+                                                            ) : (
+                                                                <Kbd>
+                                                                    {part}
+                                                                </Kbd>
+                                                            )}
+                                                        </Fragment>
+                                                    ))}
+                                            </KbdGroup>
+                                        </Fragment>
+                                    ))}
                                 </dd>
-                            </div>
+                            </Fragment>
                         ))}
                     </dl>
-                    <DialogFooter>
-                        <Button onClick={() => setShortcuts(false)}>
-                            <Check />
-                            Chiudi
-                        </Button>
-                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </>
     );
 }
+
+HardwareEditor.layout = ({
+    catalogModel,
+}: {
+    catalogModel: CatalogModel;
+}) => ({
+    breadcrumbs: [
+        { title: 'Catalogo', href: modelIndex() },
+        {
+            title: catalogModel.name,
+            href: modelIndex({ query: { model: catalogModel.id } }),
+        },
+        { title: 'Editor modello', href: '#' },
+    ],
+});

@@ -1,8 +1,8 @@
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { Form } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type ComponentProps } from 'react';
-import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -70,10 +70,11 @@ export default function SubnetSummaryEntryForm({
             >
                 <DialogHeader>
                     <DialogTitle>
-                        {entry ? 'Modifica voce' : 'Nuova voce del riepilogo'}
+                        {entry ? 'Modifica voce' : 'Nuova voce'}
                     </DialogTitle>
                 </DialogHeader>
                 <Form
+                    noValidate
                     {...(entry
                         ? update.form({ ...route, summaryEntry: entry.id })
                         : store.form(route))}
@@ -96,7 +97,7 @@ export default function SubnetSummaryEntryForm({
                                 <FieldGroup className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                                     <Field data-invalid={Boolean(errors.name)}>
                                         <FieldLabel htmlFor={`${id}-name`}>
-                                            Nome
+                                            Nome *
                                         </FieldLabel>
                                         <Input
                                             id={`${id}-name`}
@@ -119,7 +120,7 @@ export default function SubnetSummaryEntryForm({
                                         data-invalid={Boolean(valuesError)}
                                     >
                                         <FieldLabel htmlFor={`${id}-values`}>
-                                            Valori
+                                            Valori *
                                         </FieldLabel>
                                         <Combobox
                                             multiple
@@ -230,7 +231,7 @@ export default function SubnetSummaryEntryForm({
                                         </Button>
                                     </DialogClose>
                                     <SaveButton processing={processing}>
-                                        Salva voce
+                                        {entry ? 'Salva' : 'Crea'}
                                     </SaveButton>
                                 </DialogFooter>
                             </>
@@ -258,13 +259,11 @@ function DeleteEntry({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <IconButton
-                    label={`Elimina ${entry.name}`}
-                    variant="ghost"
+                <DeleteButton
+                    aria-label={`Elimina ${entry.name}`}
+                    className="w-full sm:w-auto"
                     disabled={disabled}
-                >
-                    <Trash2 />
-                </IconButton>
+                />
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>

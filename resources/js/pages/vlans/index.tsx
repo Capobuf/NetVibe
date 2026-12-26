@@ -5,32 +5,29 @@ import {
 import { useSiteContext } from '@/hooks/use-site-context';
 import { Badge } from '@/components/ui/badge';
 import {
-    ArrowRight,
     ChevronDown,
     ChevronRight,
-    Layers,
+    Layers3,
     Network,
+    Search,
 } from 'lucide-react';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
+import { ClickableRow } from '@/components/clickable-row';
+import { EmptyState } from '@/components/empty-state';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { TableSearch } from '@/components/table-search';
-import { TablePagination } from '@/components/table-pagination';
+import { TableCount, TablePagination } from '@/components/table-pagination';
 import { useTablePagination } from '@/hooks/use-table-pagination';
-import { Button } from '@/components/ui/button';
 import { cn, formatDateTime } from '@/lib/utils';
 import { IconButton } from '@/components/icon-button';
 import TextLink from '@/components/text-link';
 import { TableColumns } from '@/components/table-columns';
-import { TableSortHead } from '@/components/table-sort-head';
+import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
 import { sortTableRows, type TableSort } from '@/lib/table-sort';
+import { NetworkRowMenu } from '@/components/networks/network-row-menu';
 import VlanForm from '@/components/networks/vlan-form';
 import {
     Table,
@@ -43,7 +40,7 @@ import {
 import { index, show } from '@/routes/companies/sites/vlans';
 import { show as subnetShow } from '@/routes/companies/sites/subnets';
 import type { Company, Site } from '@/types/company';
-import type { Subnet, Vlan } from '@/types/network';
+import { vlanLabel, type Subnet, type Vlan } from '@/types/network';
 
 type VlanColumn = 'tag' | 'name' | 'subnets_count' | 'excluded_at';
 
@@ -118,8 +115,11 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
         setPage,
         setPageSize,
     } = useTablePagination(rows, JSON.stringify([search, sort, visibility]));
+    const isEmpty = rows.length === 0 && search.trim() === '';
     const context = useSiteContext(company, site);
     const formContext = { companyId: company.id, siteId: site.id, context };
+    const vlanUrl = (vlan: Vlan) =>
+        show({ company: company.id, site: site.id, vlan: vlan.id });
 
     function toggleVlan(id: number, isCollapsed: boolean) {
         setCollapsed((current) => ({ ...current, [id]: !isCollapsed }));
@@ -132,14 +132,17 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                 <div className="flex flex-col gap-5 pb-4">
                     <ListPageHeader
                         title="VLAN"
-                        icon={Layers}
+                        icon={Layers3}
                         actions={
                             auth.canEditIpam ? (
                                 <VlanForm {...formContext} />
                             ) : null
                         }
                     />
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div
+                        hidden={!allVlans.length}
+                        className="flex flex-wrap items-center gap-3"
+                    >
                         <TableSearch
                             label="Cerca VLAN o subnet"
                             total={vlans.length}
@@ -153,7 +156,29 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                         />
                     </div>
                 </div>
-                <div className="min-w-0">
+                {isEmpty ? (
+                    <EmptyState
+                        icon={Layers3}
+                        title={
+                            visibility === 'excluded'
+                                ? 'Nessuna VLAN esclusa'
+                                : 'Nessuna VLAN'
+                        }
+                        className="border"
+                    >
+                        {auth.canEditIpam && visibility === 'active' ? (
+                            <VlanForm
+                                {...formContext}
+                                trigger={
+                                    <NewItemButton variant="outline">
+                                        Nuova VLAN
+                                    </NewItemButton>
+                                }
+                            />
+                        ) : null}
+                    </EmptyState>
+                ) : null}
+                <div className="min-w-0" hidden={isEmpty}>
                     <Table
                         aria-label="VLAN della sede selezionata"
                         data-separators={separators}
@@ -174,7 +199,7 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                         onSort={setSort}
                                     />
                                 ))}
-                                <TableHead className="w-12 text-right">
+                                <TableActionsHead>
                                     <span className="sr-only">Azioni</span>
                                     <TableColumns
                                         columns={columns}
@@ -182,37 +207,20 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                         separators={separators}
                                         onSeparatorsChange={setSeparators}
                                     />
-                                </TableHead>
+                                </TableActionsHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {pageRows.map((vlan, position) => (
                                 <Fragment key={vlan.id}>
-                                    <TableRow
+                                    <ClickableRow
                                         className={cn(
                                             'focus-within:bg-muted/40',
-                                            vlan.subnets_count > 0 &&
-                                                'cursor-pointer',
                                             position % 2 === 1 && 'bg-muted/20',
                                         )}
-                                        onClick={(event) => {
-                                            const target =
-                                                event.target as HTMLElement;
-                                            if (
-                                                vlan.subnets_count > 0 &&
-                                                event.currentTarget.contains(
-                                                    target,
-                                                ) &&
-                                                window.getSelection()
-                                                    ?.isCollapsed !== false &&
-                                                !target.closest('a, button')
-                                            ) {
-                                                toggleVlan(
-                                                    vlan.id,
-                                                    vlan.isCollapsed,
-                                                );
-                                            }
-                                        }}
+                                        onOpen={() =>
+                                            router.visit(vlanUrl(vlan))
+                                        }
                                     >
                                         <TableCell>
                                             {vlan.subnets_count > 0 ? (
@@ -251,21 +259,14 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                             >
                                                 {column.id === 'tag' ? (
                                                     <div className="flex flex-col items-start gap-1">
-                                                        {!separateName &&
-                                                        vlan.name ? (
-                                                            <span className="max-w-sm text-xs font-normal break-words whitespace-normal text-muted-foreground">
-                                                                {vlan.name}
-                                                            </span>
-                                                        ) : null}
                                                         <TextLink
-                                                            href={show({
-                                                                company:
-                                                                    company.id,
-                                                                site: site.id,
-                                                                vlan: vlan.id,
-                                                            })}
+                                                            href={vlanUrl(vlan)}
                                                         >
-                                                            VLAN {vlan.tag}
+                                                            {separateName
+                                                                ? `VLAN ${vlan.tag}`
+                                                                : vlanLabel(
+                                                                      vlan,
+                                                                  )}
                                                         </TextLink>
                                                         {vlan.excluded_at ? (
                                                             <Badge variant="outline">
@@ -289,44 +290,35 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                         ))}
                                         <TableCell className="text-right">
                                             <div className="flex items-center justify-end gap-2">
-                                                <IconButton
-                                                    label={`Apri VLAN ${vlan.tag}`}
-                                                    asChild
-                                                >
-                                                    <Link
-                                                        href={show({
-                                                            company: company.id,
-                                                            site: site.id,
-                                                            vlan: vlan.id,
-                                                        })}
-                                                    >
-                                                        <ArrowRight />
-                                                    </Link>
-                                                </IconButton>
-                                                {auth.canEditIpam ? (
+                                                {!auth.canEditIpam ? null : vlan.excluded_at ? (
+                                                    <NetworkExclusionAction
+                                                        company={company.id}
+                                                        site={site.id}
+                                                        kind="vlan"
+                                                        id={vlan.id}
+                                                        label={`VLAN ${vlan.tag}`}
+                                                        excluded
+                                                        compact
+                                                    />
+                                                ) : (
                                                     <>
-                                                        {!vlan.excluded_at ? (
-                                                            <VlanForm
-                                                                {...formContext}
-                                                                vlan={vlan}
-                                                            />
-                                                        ) : null}
-                                                        <NetworkExclusionAction
+                                                        <VlanForm
+                                                            {...formContext}
+                                                            vlan={vlan}
+                                                        />
+                                                        <NetworkRowMenu
                                                             company={company.id}
                                                             site={site.id}
+                                                            context={context}
                                                             kind="vlan"
                                                             id={vlan.id}
                                                             label={`VLAN ${vlan.tag}`}
-                                                            excluded={Boolean(
-                                                                vlan.excluded_at,
-                                                            )}
-                                                            compact
                                                         />
                                                     </>
-                                                ) : null}
+                                                )}
                                             </div>
                                         </TableCell>
-                                    </TableRow>
+                                    </ClickableRow>
                                     {!vlan.isCollapsed
                                         ? vlan.subnets.map((subnet) => {
                                               const href = subnetShow({
@@ -335,23 +327,12 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                                   subnet: subnet.id,
                                               });
                                               return (
-                                                  <TableRow
+                                                  <ClickableRow
                                                       key={subnet.id}
-                                                      className="cursor-pointer bg-muted/20"
-                                                      onClick={(event) => {
-                                                          // Keep text selection and the link's own navigation working.
-                                                          if (
-                                                              window.getSelection()
-                                                                  ?.isCollapsed !==
-                                                                  false ||
-                                                              (
-                                                                  event.target as HTMLElement
-                                                              ).closest('a')
-                                                          ) {
-                                                              return;
-                                                          }
-                                                          router.visit(href);
-                                                      }}
+                                                      className="bg-muted/20"
+                                                      onOpen={() =>
+                                                          router.visit(href)
+                                                      }
                                                   >
                                                       <TableCell
                                                           colSpan={
@@ -393,7 +374,7 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                                               </div>
                                                           </div>
                                                       </TableCell>
-                                                  </TableRow>
+                                                  </ClickableRow>
                                               );
                                           })
                                         : null}
@@ -405,35 +386,17 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                         colSpan={visibleColumns.length + 2}
                                         className="h-40 text-center whitespace-normal"
                                     >
-                                        <Empty>
-                                            <EmptyHeader>
-                                                <EmptyMedia variant="icon">
-                                                    <Layers />
-                                                </EmptyMedia>
-                                                <EmptyTitle>
-                                                    {search
-                                                        ? 'Nessuna VLAN trovata'
-                                                        : 'Nessuna VLAN'}
-                                                </EmptyTitle>
-                                            </EmptyHeader>
-                                            {search ? (
-                                                <Button
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setSearch('')
-                                                    }
-                                                >
-                                                    Azzera ricerca
-                                                </Button>
-                                            ) : null}
-                                        </Empty>
+                                        <EmptyState
+                                            icon={Search}
+                                            title="Nessun risultato"
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ) : null}
                         </TableBody>
                     </Table>
                 </div>
-                {needsPagination ? (
+                {isEmpty ? null : needsPagination ? (
                     <TablePagination
                         summary={`${pageRows.length}/${rows.length}`}
                         page={page}
@@ -443,9 +406,12 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                         onPageSizeChange={setPageSize}
                     />
                 ) : (
-                    <p role="status" className="sr-only">
-                        {rows.length} VLAN trovate
-                    </p>
+                    <TableCount
+                        shown={rows.length}
+                        total={vlans.length}
+                        one="VLAN"
+                        many="VLAN"
+                    />
                 )}
             </div>
         </>

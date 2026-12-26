@@ -3,30 +3,28 @@ import {
     type UnifiObservation,
 } from '@/components/networks/unifi-observation';
 import { useSiteContext } from '@/hooks/use-site-context';
-import { formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
 import {
     NetworkExclusionAction,
     NetworkVisibilityFilter,
 } from '@/components/networks/network-exclusion';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { Filter, Layers3, Network, X } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Filter, Layers3, Network, Search, X } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { ClickableRow } from '@/components/clickable-row';
+import { EmptyState } from '@/components/empty-state';
 import { ListPageHeader } from '@/components/list-page-header';
-import { IpamExportMenu } from '@/components/networks/ipam-export-menu';
+import { NewItemButton } from '@/components/new-item-button';
+import { IpamExport } from '@/components/networks/ipam-export';
+import { NetworkRowMenu } from '@/components/networks/network-row-menu';
 import { TableSearch } from '@/components/table-search';
 import { useTablePagination } from '@/hooks/use-table-pagination';
 import SubnetForm from '@/components/networks/subnet-form';
 import { TableColumns } from '@/components/table-columns';
-import { TablePagination } from '@/components/table-pagination';
-import { TableSortHead } from '@/components/table-sort-head';
+import { TableCount, TablePagination } from '@/components/table-pagination';
+import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -50,7 +48,7 @@ import { groupSubnetsByVlan } from '@/lib/subnet-list';
 import { sortTableRows, type TableSort } from '@/lib/table-sort';
 import { index, show } from '@/routes/companies/sites/subnets';
 import type { Company, Site } from '@/types/company';
-import type { Subnet, Vlan } from '@/types/network';
+import { vlanLabel, type Subnet, type Vlan } from '@/types/network';
 
 type SubnetColumn = 'cidr' | 'vlan' | 'range' | 'documented' | 'excluded_at';
 
@@ -172,7 +170,12 @@ function SubnetList({
         rows,
         JSON.stringify([search, filter, sort, grouped, visibility]),
     );
-    const filtered = search.trim() !== '' || filter !== 'all';
+    const visibleCount =
+        visibility === 'excluded'
+            ? excludedCount
+            : subnets.length - excludedCount;
+    const isEmpty =
+        rows.length === 0 && search.trim() === '' && filter === 'all';
 
     return (
         <>
@@ -188,7 +191,7 @@ function SubnetList({
                             title="Subnet"
                             icon={Network}
                             actions={
-                                <div className="flex flex-wrap gap-2">
+                                <>
                                     <UnifiObservationIndicator
                                         observations={unifiNetworks.filter(
                                             (source) => !source.subnet_id,
@@ -198,7 +201,7 @@ function SubnetList({
                                     >
                                         Reti rilevate da UniFi
                                     </UnifiObservationIndicator>
-                                    <IpamExportMenu
+                                    <IpamExport
                                         company={company}
                                         site={site}
                                         excludedInSite={
@@ -214,17 +217,16 @@ function SubnetList({
                                     {auth.canEditIpam ? (
                                         <SubnetForm {...formContext} />
                                     ) : null}
-                                </div>
+                                </>
                             }
                         />
-                        <div className="flex flex-wrap items-center gap-3">
+                        <div
+                            hidden={!subnets.length}
+                            className="flex flex-wrap items-center gap-3"
+                        >
                             <TableSearch
                                 label="Cerca subnet"
-                                total={
-                                    visibility === 'excluded'
-                                        ? excludedCount
-                                        : subnets.length - excludedCount
-                                }
+                                total={visibleCount}
                                 value={search}
                                 onChange={setSearch}
                             />
@@ -282,10 +284,7 @@ function SubnetList({
                                                                 vlan.id,
                                                             )}
                                                         >
-                                                            VLAN {vlan.tag}
-                                                            {vlan.name
-                                                                ? ` · ${vlan.name}`
-                                                                : ''}
+                                                            {vlanLabel(vlan)}
                                                         </SelectItem>
                                                     ))}
                                             </SelectGroup>
@@ -322,7 +321,29 @@ function SubnetList({
                             ) : null}
                         </div>
                     </div>
-                    <div className="min-w-0">
+                    {isEmpty ? (
+                        <EmptyState
+                            icon={Network}
+                            title={
+                                visibility === 'excluded'
+                                    ? 'Nessuna subnet esclusa'
+                                    : 'Nessuna subnet'
+                            }
+                            className="border"
+                        >
+                            {auth.canEditIpam && visibility === 'active' ? (
+                                <SubnetForm
+                                    {...formContext}
+                                    trigger={
+                                        <NewItemButton variant="outline">
+                                            Nuova subnet
+                                        </NewItemButton>
+                                    }
+                                />
+                            ) : null}
+                        </EmptyState>
+                    ) : null}
+                    <div className="min-w-0" hidden={isEmpty}>
                         <Table
                             aria-label="Subnet della sede selezionata"
                             data-separators={separators}
@@ -341,14 +362,14 @@ function SubnetList({
                                             }}
                                         />
                                     ))}
-                                    <TableHead className="w-16 text-right">
+                                    <TableActionsHead>
                                         <TableColumns
                                             columns={columns}
                                             onChange={setColumns}
                                             separators={separators}
                                             onSeparatorsChange={setSeparators}
                                         />
-                                    </TableHead>
+                                    </TableActionsHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -361,6 +382,11 @@ function SubnetList({
                                         (position === 0 ||
                                             pageRows[position - 1].vlan_id !==
                                                 subnet.vlan_id);
+                                    const href = show({
+                                        company: company.id,
+                                        site: site.id,
+                                        subnet: subnet.id,
+                                    });
                                     return (
                                         <Fragment key={subnet.id}>
                                             {startsGroup ? (
@@ -373,13 +399,16 @@ function SubnetList({
                                                         }
                                                         className="h-10 text-xs whitespace-normal"
                                                     >
-                                                        {vlan
-                                                            ? `VLAN ${vlan.tag}${vlan.name ? ` · ${vlan.name}` : ''}`
-                                                            : 'Senza VLAN'}
+                                                        {vlanLabel(vlan)}
                                                     </TableHead>
                                                 </TableRow>
                                             ) : null}
-                                            <TableRow className="even:bg-muted/20 focus-within:bg-muted/50">
+                                            <ClickableRow
+                                                onOpen={() =>
+                                                    router.visit(href)
+                                                }
+                                                className="even:bg-muted/20 focus-within:bg-muted/50"
+                                            >
                                                 {visibleColumns.map(
                                                     (column) => (
                                                         <TableCell
@@ -398,14 +427,9 @@ function SubnetList({
                                                                     ) : null}
                                                                     <div className="flex items-center gap-2">
                                                                         <Link
-                                                                            href={show(
-                                                                                {
-                                                                                    company:
-                                                                                        company.id,
-                                                                                    site: site.id,
-                                                                                    subnet: subnet.id,
-                                                                                },
-                                                                            )}
+                                                                            href={
+                                                                                href
+                                                                            }
                                                                             className="rounded-sm text-sm font-medium whitespace-nowrap tabular-nums transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                                                                         >
                                                                             {
@@ -426,11 +450,9 @@ function SubnetList({
                                                                             site={
                                                                                 site.id
                                                                             }
-                                                                            documented={
-                                                                                vlan
-                                                                                    ? `VLAN ${vlan.tag}${vlan.name ? ` · ${vlan.name}` : ''}`
-                                                                                    : 'Senza VLAN'
-                                                                            }
+                                                                            documented={vlanLabel(
+                                                                                vlan,
+                                                                            )}
                                                                         />
                                                                     </div>
                                                                     {isExcluded(
@@ -508,25 +530,17 @@ function SubnetList({
                                                                         className="h-1.5 bg-muted"
                                                                     />
                                                                 </div>
-                                                            ) : vlan ? (
-                                                                <div className="flex flex-wrap items-center gap-2">
-                                                                    <Badge variant="secondary">
-                                                                        VLAN{' '}
-                                                                        {
-                                                                            vlan.tag
-                                                                        }
-                                                                    </Badge>
-                                                                    {vlan.name ? (
-                                                                        <span className="text-sm break-words text-muted-foreground">
-                                                                            {
-                                                                                vlan.name
-                                                                            }
-                                                                        </span>
-                                                                    ) : null}
-                                                                </div>
                                                             ) : (
-                                                                <span className="text-sm text-muted-foreground">
-                                                                    Senza VLAN
+                                                                <span
+                                                                    className={cn(
+                                                                        'text-sm break-words tabular-nums',
+                                                                        !vlan &&
+                                                                            'text-muted-foreground',
+                                                                    )}
+                                                                >
+                                                                    {vlanLabel(
+                                                                        vlan,
+                                                                    )}
                                                                 </span>
                                                             )}
                                                         </TableCell>
@@ -535,35 +549,58 @@ function SubnetList({
                                                 <TableCell className="text-right">
                                                     {auth.canEditIpam ? (
                                                         <div className="flex items-center justify-end gap-2">
-                                                            {!isExcluded(
+                                                            {isExcluded(
                                                                 subnet,
                                                             ) ? (
-                                                                <SubnetForm
-                                                                    {...formContext}
-                                                                    subnet={
-                                                                        subnet
+                                                                <NetworkExclusionAction
+                                                                    company={
+                                                                        company.id
                                                                     }
+                                                                    site={
+                                                                        site.id
+                                                                    }
+                                                                    kind="subnet"
+                                                                    id={
+                                                                        subnet.id
+                                                                    }
+                                                                    label={
+                                                                        subnet.cidr
+                                                                    }
+                                                                    excluded
+                                                                    compact
                                                                 />
-                                                            ) : null}
-                                                            <NetworkExclusionAction
-                                                                company={
-                                                                    company.id
-                                                                }
-                                                                site={site.id}
-                                                                kind="subnet"
-                                                                id={subnet.id}
-                                                                label={
-                                                                    subnet.cidr
-                                                                }
-                                                                excluded={isExcluded(
-                                                                    subnet,
-                                                                )}
-                                                                compact
-                                                            />
+                                                            ) : (
+                                                                <>
+                                                                    <SubnetForm
+                                                                        {...formContext}
+                                                                        subnet={
+                                                                            subnet
+                                                                        }
+                                                                    />
+                                                                    <NetworkRowMenu
+                                                                        company={
+                                                                            company.id
+                                                                        }
+                                                                        site={
+                                                                            site.id
+                                                                        }
+                                                                        context={
+                                                                            context
+                                                                        }
+                                                                        kind="subnet"
+                                                                        id={
+                                                                            subnet.id
+                                                                        }
+                                                                        label={
+                                                                            subnet.cidr
+                                                                        }
+                                                                    />
+                                                                </>
+                                                            )}
                                                         </div>
                                                     ) : null}
                                                 </TableCell>
-                                            </TableRow>
+                                            </ClickableRow>
                                         </Fragment>
                                     );
                                 })}
@@ -573,37 +610,17 @@ function SubnetList({
                                             colSpan={visibleColumns.length + 1}
                                             className="h-48 whitespace-normal"
                                         >
-                                            <Empty>
-                                                <EmptyHeader>
-                                                    <EmptyMedia variant="icon">
-                                                        <Network />
-                                                    </EmptyMedia>
-                                                    <EmptyTitle>
-                                                        {subnets.length === 0
-                                                            ? 'Nessuna subnet'
-                                                            : 'Nessuna subnet trovata'}
-                                                    </EmptyTitle>
-                                                </EmptyHeader>
-                                                {filtered ? (
-                                                    <Button
-                                                        variant="outline"
-                                                        onClick={() => {
-                                                            setSearch('');
-                                                            setFilter('all');
-                                                            setPage(1);
-                                                        }}
-                                                    >
-                                                        Azzera ricerca e filtri
-                                                    </Button>
-                                                ) : null}
-                                            </Empty>
+                                            <EmptyState
+                                                icon={query ? Search : Network}
+                                                title="Nessun risultato"
+                                            />
                                         </TableCell>
                                     </TableRow>
                                 ) : null}
                             </TableBody>
                         </Table>
                     </div>
-                    {needsPagination ? (
+                    {isEmpty ? null : needsPagination ? (
                         <TablePagination
                             summary={`${pageRows.length}/${rows.length}`}
                             page={page}
@@ -613,9 +630,12 @@ function SubnetList({
                             onPageSizeChange={setPageSize}
                         />
                     ) : (
-                        <p role="status" className="sr-only">
-                            {rows.length} subnet trovate
-                        </p>
+                        <TableCount
+                            shown={rows.length}
+                            total={visibleCount}
+                            one="subnet"
+                            many="subnet"
+                        />
                     )}
                 </section>
             </div>

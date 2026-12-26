@@ -1,11 +1,14 @@
 import { SaveButton } from '@/components/save-button';
 import { Form, Head } from '@inertiajs/react';
+import { ShieldCheck } from 'lucide-react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { ListPageHeader } from '@/components/list-page-header';
 import PasswordInput from '@/components/password-input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { edit as editProfile } from '@/routes/profile';
 import { edit } from '@/routes/security';
 import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
 import ManagePasskeys from '@/components/manage-passkeys';
@@ -24,16 +27,16 @@ export default function Security(props: Props) {
 
     return (
         <>
-            <Head title="Impostazioni di sicurezza" />
+            <Head title="Sicurezza · Impostazioni personali" />
 
-            <h1 className="sr-only">Impostazioni di sicurezza</h1>
+            <ListPageHeader title="Sicurezza" icon={ShieldCheck} />
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Aggiorna password"
-                    description="Proteggi il tuo account con una password lunga e casuale"
-                />
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        <h2>Aggiorna password</h2>
+                    </CardTitle>
+                </CardHeader>
 
                 <Form
                     {...SecurityController.update.form()}
@@ -55,13 +58,12 @@ export default function Security(props: Props) {
                             currentPasswordInput.current?.focus();
                         }
                     }}
-                    className="space-y-6"
                 >
                     {({ errors, processing, isDirty, wasSuccessful }) => (
-                        <>
+                        <CardContent className="flex flex-col gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    Password attuale
+                                    Password attuale *
                                 </Label>
 
                                 <PasswordInput
@@ -70,14 +72,14 @@ export default function Security(props: Props) {
                                     name="current_password"
                                     className="mt-1 block w-full"
                                     autoComplete="current-password"
-                                    placeholder="Password attuale"
+                                    aria-invalid={!!errors.current_password}
                                 />
 
                                 <InputError message={errors.current_password} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Nuova password</Label>
+                                <Label htmlFor="password">Nuova password *</Label>
 
                                 <PasswordInput
                                     id="password"
@@ -85,8 +87,8 @@ export default function Security(props: Props) {
                                     name="password"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="Nuova password"
                                     passwordrules={props.passwordRules}
+                                    aria-invalid={!!errors.password}
                                 />
 
                                 <InputError message={errors.password} />
@@ -94,7 +96,7 @@ export default function Security(props: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Conferma password
+                                    Conferma password *
                                 </Label>
 
                                 <PasswordInput
@@ -102,8 +104,10 @@ export default function Security(props: Props) {
                                     name="password_confirmation"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="Conferma password"
                                     passwordrules={props.passwordRules}
+                                    aria-invalid={
+                                        !!errors.password_confirmation
+                                    }
                                 />
 
                                 <InputError
@@ -118,10 +122,10 @@ export default function Security(props: Props) {
                                     data-test="update-password-button"
                                 />
                             </div>
-                        </>
+                        </CardContent>
                     )}
                 </Form>
-            </div>
+            </Card>
 
             <ManageTwoFactor
                 canManageTwoFactor={props.canManageTwoFactor}
@@ -139,9 +143,7 @@ export default function Security(props: Props) {
 
 Security.layout = {
     breadcrumbs: [
-        {
-            title: 'Impostazioni di sicurezza',
-            href: edit(),
-        },
+        { title: 'Impostazioni personali', href: editProfile() },
+        { title: 'Sicurezza', href: edit() },
     ],
 };

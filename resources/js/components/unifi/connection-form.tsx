@@ -56,7 +56,7 @@ export function UnifiConnectionForm({
                 if (!open && !form.processing) onClose();
             }}
         >
-            <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+            <SheetContent className="overflow-y-auto">
                 <SheetHeader>
                     <SheetTitle>
                         {connection
@@ -77,7 +77,8 @@ export function UnifiConnectionForm({
                     </SheetDescription>
                 </SheetHeader>
                 <form
-                    className="flex flex-1 flex-col gap-6"
+                    noValidate
+                    className="flex flex-1 flex-col"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.submit(
@@ -92,12 +93,12 @@ export function UnifiConnectionForm({
                         );
                     }}
                 >
-                    <FieldSet disabled={form.processing} className="px-4">
+                    <FieldSet disabled={form.processing} className="p-6">
                         <FieldGroup>
                             {mode === 'direct' ? (
                                 <Field data-invalid={!!form.errors.name}>
                                     <FieldLabel htmlFor="unifi-name">
-                                        Nome
+                                        Nome *
                                     </FieldLabel>
                                     <Input
                                         id="unifi-name"
@@ -119,7 +120,7 @@ export function UnifiConnectionForm({
                             {mode === 'direct' ? (
                                 <Field data-invalid={!!form.errors.server_url}>
                                     <FieldLabel htmlFor="unifi-url">
-                                        Indirizzo dell’host (HTTPS)
+                                        Indirizzo dell’host (HTTPS) *
                                     </FieldLabel>
                                     <Input
                                         id="unifi-url"
@@ -147,7 +148,7 @@ export function UnifiConnectionForm({
                                 <FieldLabel htmlFor="unifi-key">
                                     {connection
                                         ? 'Sostituisci API key'
-                                        : 'API key'}
+                                        : 'API key *'}
                                 </FieldLabel>
                                 <PasswordInput
                                     id="unifi-key"
@@ -216,7 +217,7 @@ export function UnifiConnectionForm({
                             />
                         </FieldGroup>
                     </FieldSet>
-                    <SheetFooter className="flex-row justify-end">
+                    <SheetFooter>
                         <Button
                             type="button"
                             variant="outline"
@@ -226,7 +227,7 @@ export function UnifiConnectionForm({
                             Annulla
                         </Button>
                         <SaveButton processing={form.processing}>
-                            Salva
+                            {connection || mode === 'cloud' ? 'Salva' : 'Crea'}
                         </SaveButton>
                     </SheetFooter>
                 </form>

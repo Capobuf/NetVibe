@@ -1,11 +1,12 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { ArrowRight, Filter } from 'lucide-react';
+import { Monitor } from 'lucide-react';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { UnifiMark } from '@/components/unifi-mark';
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { unifiState } from '@/components/unifi/types';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { DeviceForm } from '@/components/devices/device-form';
@@ -15,18 +16,9 @@ import {
     type SnipeItImportData,
 } from '@/components/devices/snipe-it-import';
 import { DataTable } from '@/components/data-table';
-import { IconButton } from '@/components/icon-button';
 import { DeviceIps } from '@/components/devices/device-ips';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
-import {
-    Popover,
-    PopoverTrigger,
-    PopoverContent,
-    PopoverHeader,
-    PopoverTitle,
-} from '@/components/ui/popover';
 import {
     Select,
     SelectContent,
@@ -36,7 +28,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { index, show } from '@/routes/companies/sites/devices';
-import { index as modelIndex } from '@/routes/device-models';
 import type { Company, Site } from '@/types/company';
 import {
     type Device,
@@ -91,6 +82,8 @@ function DeviceList({
         ).values(),
     ).sort((a, b) => a.name.localeCompare(b.name));
     const route = { company: company.id, site: site.id };
+    const deviceUrl = (device: Device) =>
+        show({ ...route, device: device.id }, { query: { view } });
     const context = useSiteContext(company, site);
     const viewDevices =
         view === 'all'
@@ -130,9 +123,9 @@ function DeviceList({
                 : c === 'manufacturer'
                   ? d.manufacturer.name
                   : c === 'model'
-                    ? (d.model?.name ?? '—')
+                    ? (d.model?.name ?? null)
                     : c === 'type'
-                      ? (d.model?.model_type?.name ?? '—')
+                      ? (d.model?.model_type?.name ?? null)
                       : c === 'ips'
                         ? (d.ips?.join(', ') ?? '')
                         : d.name;
@@ -142,13 +135,9 @@ function DeviceList({
             <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6">
                 <ListPageHeader
                     title="Dispositivi"
+                    icon={Monitor}
                     actions={
-                        <div className="flex items-center gap-2">
-                            <DeviceForm
-                                {...route}
-                                manufacturers={manufacturers}
-                                view={view}
-                            />
+                        <>
                             {snipeIt ? (
                                 <SnipeItImport
                                     company={company}
@@ -156,7 +145,12 @@ function DeviceList({
                                     data={snipeItImport}
                                 />
                             ) : null}
-                        </div>
+                            <DeviceForm
+                                {...route}
+                                manufacturers={manufacturers}
+                                view={view}
+                            />
+                        </>
                     }
                 />
                 <Tabs
@@ -171,10 +165,28 @@ function DeviceList({
                     className="gap-4"
                 >
                     <TabsList aria-label="Vista dispositivi">
-                        <TabsTrigger value="infrastructure">
-                            Infrastruttura
-                        </TabsTrigger>
-                        <TabsTrigger value="all">Tutti</TabsTrigger>
+                        {(
+                            [
+                                [
+                                    'infrastructure',
+                                    'Infrastruttura',
+                                    devices.filter(
+                                        (device) => device.is_infrastructure,
+                                    ).length,
+                                ],
+                                ['all', 'Tutti', devices.length],
+                            ] as const
+                        ).map(([key, label, count]) => (
+                            <TabsTrigger key={key} value={key}>
+                                {label}
+                                <Badge
+                                    variant="secondary"
+                                    className="tabular-nums"
+                                >
+                                    {count}
+                                </Badge>
+                            </TabsTrigger>
+                        ))}
                     </TabsList>
                     <TabsContent value={view} forceMount>
                         <DataTable
@@ -219,22 +231,29 @@ function DeviceList({
                                     visible: true,
                                 },
                             ]}
-                            hiddenColumns={
-                                devices.some((device) => device.unifi)
+                            hiddenColumns={[
+                                ...(viewDevices.some(
+                                    (device) => device.image_url,
+                                )
+                                    ? []
+                                    : (['image'] as const)),
+                                ...(devices.some((device) => device.unifi)
                                     ? []
                                     : devices.some(
                                             (device) =>
                                                 device.mikrotik_connection_exists,
                                         )
-                                      ? ['state']
-                                      : ['source', 'state']
-                            }
+                                      ? (['state'] as const)
+                                      : (['source', 'state'] as const)),
+                            ]}
                             value={value}
                             render={(d, c) =>
                                 c === 'image' ? (
                                     <DeviceImage
                                         src={d.image_url}
                                         name={d.name}
+                                        // The negative margin keeps the row as high as one of text only.
+                                        className="-my-1.5 h-8 w-14"
                                     />
                                 ) : c === 'name' ? (
                                     <div className="flex items-center gap-2">
@@ -255,38 +274,19 @@ function DeviceList({
                                             </span>
                                         ) : null}
                                         <TextLink
-                                            href={show(
-                                                { ...route, device: d.id },
-                                                { query: { view } },
-                                            )}
+                                            href={deviceUrl(d)}
                                             className="whitespace-nowrap"
                                         >
                                             {d.name}
                                         </TextLink>
                                     </div>
-                                ) : c === 'manufacturer' ? (
-                                    <TextLink
-                                        href={modelIndex({
-                                            query: {
-                                                manufacturer: d.manufacturer_id,
-                                            },
-                                        })}
-                                        className="whitespace-nowrap"
-                                    >
-                                        {d.manufacturer.name}
-                                    </TextLink>
-                                ) : c === 'model' && d.model ? (
-                                    <TextLink
-                                        href={modelIndex({
-                                            query: { model: d.model.id },
-                                        })}
-                                        className="whitespace-nowrap"
-                                    >
-                                        {d.model.name}
-                                    </TextLink>
                                 ) : c === 'ips' ? (
                                     d.ips?.length ? (
-                                        <DeviceIps ips={d.ips} name={d.name} />
+                                        <DeviceIps
+                                            ips={d.ips}
+                                            name={d.name}
+                                            inTable
+                                        />
                                     ) : (
                                         <span className="text-muted-foreground">
                                             —
@@ -302,181 +302,121 @@ function DeviceList({
                                     </span>
                                 )
                             }
-                            actions={(d) => (
-                                <IconButton label={`Apri ${d.name}`} asChild>
-                                    <Link
-                                        href={show(
-                                            { ...route, device: d.id },
-                                            { query: { view } },
-                                        )}
-                                    >
-                                        <ArrowRight />
-                                    </Link>
-                                </IconButton>
-                            )}
+                            onRowClick={(d) => router.visit(deviceUrl(d))}
+                            rowOpensDialog={false}
+                            icon={Monitor}
                             empty={
-                                devices.length
-                                    ? 'Nessun dispositivo trovato'
-                                    : view === 'infrastructure'
-                                      ? 'Nessun dispositivo in Infrastruttura'
-                                      : 'Nessun dispositivo'
+                                view === 'infrastructure'
+                                    ? 'Nessun dispositivo in Infrastruttura'
+                                    : 'Nessun dispositivo'
                             }
-                            headerActions={
-                                manufacturerIds.size > 1 ||
-                                typeIds.size > 1 ||
+                            emptyAction={
+                                // With devices under «Tutti» this view is only a filter.
+                                devices.length ? null : (
+                                    <DeviceForm
+                                        {...route}
+                                        manufacturers={manufacturers}
+                                        view={view}
+                                        trigger={
+                                            <NewItemButton variant="outline">
+                                                Nuovo dispositivo
+                                            </NewItemButton>
+                                        }
+                                    />
+                                )
+                            }
+                            activeFilters={activeFilters}
+                            filters={
+                                (viewDevices.length > 0 &&
+                                    (manufacturerIds.size > 1 ||
+                                        typeIds.size > 1)) ||
                                 activeFilters > 0 ? (
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                            <IconButton
-                                                label={
-                                                    activeFilters
-                                                        ? `Filtri (${activeFilters} attivi)`
-                                                        : 'Filtri'
-                                                }
-                                                variant={
-                                                    activeFilters
-                                                        ? 'secondary'
-                                                        : 'outline'
-                                                }
+                                    <>
+                                        {manufacturerIds.size > 1 ||
+                                        manufacturer !== 'all' ? (
+                                            <Select
+                                                value={manufacturer}
+                                                onValueChange={setManufacturer}
                                             >
-                                                <Filter />
-                                            </IconButton>
-                                        </PopoverTrigger>
-                                        <PopoverContent
-                                            align="end"
-                                            aria-labelledby="device-filters-title"
-                                            className="flex flex-col gap-4"
-                                        >
-                                            <PopoverHeader>
-                                                <PopoverTitle id="device-filters-title">
-                                                    Filtri
-                                                </PopoverTitle>
-                                            </PopoverHeader>
-                                            <FieldGroup>
-                                                {manufacturerIds.size > 1 ||
-                                                manufacturer !== 'all' ? (
-                                                    <Field>
-                                                        <FieldLabel htmlFor="device-manufacturer-filter">
-                                                            Produttore
-                                                        </FieldLabel>
-                                                        <Select
-                                                            value={manufacturer}
-                                                            onValueChange={
-                                                                setManufacturer
-                                                            }
-                                                        >
-                                                            <SelectTrigger
-                                                                id="device-manufacturer-filter"
-                                                                className="w-full"
-                                                            >
-                                                                <SelectValue />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                <SelectGroup>
-                                                                    <SelectItem value="all">
-                                                                        Tutti i
-                                                                        produttori
-                                                                    </SelectItem>
-                                                                    {manufacturers
-                                                                        .filter(
-                                                                            (
-                                                                                m,
-                                                                            ) =>
-                                                                                manufacturerIds.has(
-                                                                                    m.id,
-                                                                                ) ||
-                                                                                String(
-                                                                                    m.id,
-                                                                                ) ===
-                                                                                    manufacturer,
-                                                                        )
-                                                                        .map(
-                                                                            (
-                                                                                m,
-                                                                            ) => (
-                                                                                <SelectItem
-                                                                                    key={
-                                                                                        m.id
-                                                                                    }
-                                                                                    value={String(
-                                                                                        m.id,
-                                                                                    )}
-                                                                                >
-                                                                                    {
-                                                                                        m.name
-                                                                                    }
-                                                                                </SelectItem>
-                                                                            ),
-                                                                        )}
-                                                                </SelectGroup>
-                                                            </SelectContent>
-                                                        </Select>
-                                                    </Field>
-                                                ) : null}
-                                                {typeIds.size > 1 ||
-                                                type !== 'all' ? (
-                                                    <Field>
-                                                        <FieldLabel htmlFor="device-type-filter">
-                                                            Tipo
-                                                        </FieldLabel>
-                                                        <Select
-                                                            value={type}
-                                                            onValueChange={
-                                                                setType
-                                                            }
-                                                        >
-                                                            <SelectTrigger
-                                                                id="device-type-filter"
-                                                                className="w-full"
-                                                            >
-                                                                <SelectValue />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                <SelectGroup>
-                                                                    <SelectItem value="all">
-                                                                        Tutti i
-                                                                        tipi
-                                                                    </SelectItem>
-                                                                    {types.map(
-                                                                        (
-                                                                            type,
-                                                                        ) => (
-                                                                            <SelectItem
-                                                                                key={
-                                                                                    type.id
-                                                                                }
-                                                                                value={String(
-                                                                                    type.id,
-                                                                                )}
-                                                                            >
-                                                                                {
-                                                                                    type.name
-                                                                                }
-                                                                            </SelectItem>
-                                                                        ),
+                                                <SelectTrigger
+                                                    className="w-full"
+                                                    aria-label="Filtra per produttore"
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectItem value="all">
+                                                            Tutti i produttori
+                                                        </SelectItem>
+                                                        {manufacturers
+                                                            .filter(
+                                                                (m) =>
+                                                                    manufacturerIds.has(
+                                                                        m.id,
+                                                                    ) ||
+                                                                    String(
+                                                                        m.id,
+                                                                    ) ===
+                                                                        manufacturer,
+                                                            )
+                                                            .map((m) => (
+                                                                <SelectItem
+                                                                    key={m.id}
+                                                                    value={String(
+                                                                        m.id,
                                                                     )}
-                                                                </SelectGroup>
-                                                            </SelectContent>
-                                                        </Select>
-                                                    </Field>
-                                                ) : null}
-                                                {manufacturer !== 'all' ||
-                                                type !== 'all' ? (
-                                                    <Button
-                                                        variant="ghost"
-                                                        onClick={() => {
-                                                            setManufacturer(
-                                                                'all',
-                                                            );
-                                                            setType('all');
-                                                        }}
-                                                    >
-                                                        Azzera filtri
-                                                    </Button>
-                                                ) : null}
-                                            </FieldGroup>
-                                        </PopoverContent>
-                                    </Popover>
+                                                                >
+                                                                    {m.name}
+                                                                </SelectItem>
+                                                            ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        ) : null}
+                                        {typeIds.size > 1 || type !== 'all' ? (
+                                            <Select
+                                                value={type}
+                                                onValueChange={setType}
+                                            >
+                                                <SelectTrigger
+                                                    className="w-full"
+                                                    aria-label="Filtra per tipo"
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectItem value="all">
+                                                            Tutti i tipi
+                                                        </SelectItem>
+                                                        {types.map((type) => (
+                                                            <SelectItem
+                                                                key={type.id}
+                                                                value={String(
+                                                                    type.id,
+                                                                )}
+                                                            >
+                                                                {type.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        ) : null}
+                                        {activeFilters > 0 ? (
+                                            <Button
+                                                variant="ghost"
+                                                className="justify-start"
+                                                onClick={() => {
+                                                    setManufacturer('all');
+                                                    setType('all');
+                                                }}
+                                            >
+                                                Azzera filtri
+                                            </Button>
+                                        ) : null}
+                                    </>
                                 ) : null
                             }
                         />

@@ -51,7 +51,11 @@ export function IntegrationTabs({
             onValueChange={(next) => router.visit(href(next as IntegrationTab))}
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-            <TabsList aria-label="Integrazioni">
+            {/* On a phone the names alone fit on one row: no integration is cut out of view. */}
+            <TabsList
+                aria-label="Integrazioni"
+                className="max-sm:[&_:is(svg,img)]:hidden"
+            >
                 {auth.user.is_superadmin ? (
                     <TabsTrigger value="snipe-it">
                         <SnipeItMark />

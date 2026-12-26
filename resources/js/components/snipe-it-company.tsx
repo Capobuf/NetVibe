@@ -70,12 +70,10 @@ export function SnipeItCompanyHeader({
             }
             description={
                 form.errors.sync || sync?.error ? (
-                    <span className="text-destructive">
+                    <span className="text-destructive-foreground">
                         {form.errors.sync ?? sync?.error}
                     </span>
-                ) : association ? undefined : (
-                    'Nessuna azienda Snipe-IT associata'
-                )
+                ) : undefined
             }
             actions={
                 ready ? (
@@ -114,6 +112,8 @@ export function SnipeItSections({
     pending?: number;
     configured: boolean;
 }) {
+    // Without a connection only the configuration exists: a single section needs no tabs.
+    if (!configured) return null;
     return (
         <SectionTabs
             label="Snipe-IT"
@@ -125,14 +125,12 @@ export function SnipeItSections({
                     icon: Boxes,
                     count: pending,
                     href: records(company),
-                    disabled: !configured,
                 },
                 {
                     value: 'fields',
                     label: 'Mappatura campi',
                     icon: SlidersHorizontal,
                     href: mapping(company),
-                    disabled: !configured,
                 },
                 {
                     value: 'settings',

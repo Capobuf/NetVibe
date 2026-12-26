@@ -14,8 +14,7 @@ export const sourceStates = {
     review: {
         label: 'Da verificare',
         icon: TriangleAlert,
-        className:
-            'fill-amber-300 text-amber-700 dark:fill-amber-500/40 dark:text-amber-300',
+        className: 'fill-warning/40 text-warning-foreground',
     },
     missing: {
         label: 'Non più presente',
@@ -108,7 +107,6 @@ export function SourceAvatar({
     detail,
     action,
     href,
-    interactive = true,
     children,
     onClick,
     className,
@@ -120,8 +118,6 @@ export function SourceAvatar({
     // What a click does, for assistive technologies; the tooltip shows only source, state and detail.
     action?: string;
     href?: string;
-    // Without an action the avatar only explains itself in its tooltip.
-    interactive?: boolean;
     children: ReactNode;
 }) {
     const summary = sourceSummary(action ?? source, state, detail);
@@ -136,25 +132,6 @@ export function SourceAvatar({
     const tooltip = (
         <SourceTooltipContent source={source} state={state} detail={detail} />
     );
-    if (!interactive)
-        return (
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <Avatar
-                        tabIndex={0}
-                        role="img"
-                        aria-label={summary}
-                        className={cn(
-                            'relative size-8 overflow-visible rounded-full focus-visible:outline-2 focus-visible:outline-ring',
-                            className,
-                        )}
-                    >
-                        {content}
-                    </Avatar>
-                </TooltipTrigger>
-                {tooltip}
-            </Tooltip>
-        );
     return (
         <Tooltip>
             <TooltipTrigger asChild>

@@ -1,7 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { FileText, Pencil } from 'lucide-react';
+import { FileText, Pencil, Server } from 'lucide-react';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { DataTable } from '@/components/data-table';
+import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { RackForm, RackDelete } from '@/components/racks/rack-form';
 import { RackThumbnail } from '@/components/racks/rack-thumbnail';
 import { IconButton } from '@/components/icon-button';
@@ -20,7 +22,7 @@ export default function Racks({ company, site, racks }: Props) {
         column: 'name' | 'floor' | 'height_u' | 'numbering' | 'devices_count',
     ) =>
         column === 'floor'
-            ? (rack.floor ?? '—')
+            ? rack.floor
             : column === 'numbering'
               ? rack.numbering === 'bottom-up'
                   ? 'Dal basso verso l’alto'
@@ -30,29 +32,25 @@ export default function Racks({ company, site, racks }: Props) {
         <>
             <Head title={`Rack · ${context}`} />
             <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
-                <header className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <p className="text-sm text-muted-foreground">
-                            {context}
-                        </p>
-                        <h1 className="text-2xl font-medium tracking-tight">
-                            Rack
-                        </h1>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <PrintMenu
-                            documents={[
-                                {
-                                    label: 'Piano di Installazione',
-                                    icon: FileText,
-                                    onSelect: () =>
-                                        router.visit(documentation(route)),
-                                },
-                            ]}
-                        />
-                        <RackForm {...route} />
-                    </div>
-                </header>
+                <ListPageHeader
+                    title="Rack"
+                    icon={Server}
+                    actions={
+                        <>
+                            <PrintMenu
+                                documents={[
+                                    {
+                                        label: 'Piano di Installazione',
+                                        icon: FileText,
+                                        onSelect: () =>
+                                            router.visit(documentation(route)),
+                                    },
+                                ]}
+                            />
+                            <RackForm {...route} />
+                        </>
+                    }
+                />
                 <DataTable
                     name="racks"
                     rows={racks}
@@ -82,7 +80,7 @@ export default function Racks({ company, site, racks }: Props) {
                                 <span>{rack.name}</span>
                             </TextLink>
                         ) : (
-                            value(rack, column)
+                            (value(rack, column) ?? '—')
                         )
                     }
                     onRowClick={(rack) =>
@@ -104,7 +102,18 @@ export default function Racks({ company, site, racks }: Props) {
                             <RackDelete {...route} rack={rack} />
                         </>
                     )}
+                    icon={Server}
                     empty="Nessun rack"
+                    emptyAction={
+                        <RackForm
+                            {...route}
+                            trigger={
+                                <NewItemButton variant="outline">
+                                    Nuovo rack
+                                </NewItemButton>
+                            }
+                        />
+                    }
                 />
             </div>
         </>

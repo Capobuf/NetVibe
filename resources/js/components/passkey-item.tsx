@@ -1,5 +1,6 @@
-import { KeyRound, Trash2 } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import { useState } from 'react';
+import { DeleteRowButton } from '@/components/delete-button';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -58,31 +59,26 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
 
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Rimuovi</span>
-                    </Button>
+                    <DeleteRowButton name={`passkey ${passkey.name}`} />
                 </DialogTrigger>
                 <DialogContent>
-                    <DialogTitle>Rimuovi passkey</DialogTitle>
+                    <DialogTitle>Elimina passkey</DialogTitle>
                     <DialogDescription>
-                        Vuoi rimuovere la passkey "{passkey.name}"?
+                        Vuoi eliminare la passkey «{passkey.name}»?
                         Non potrai più usarla per accedere.
                     </DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>
-                            <Button variant="secondary">Annulla</Button>
+                            <Button variant="outline">Annulla</Button>
                         </DialogClose>
                         <Button
                             variant="destructive"
                             onClick={handleDelete}
                             disabled={isDeleting}
                         >
-                            {isDeleting ? 'Rimozione in corso…' : 'Rimuovi passkey'}
+                            {isDeleting
+                                ? 'Eliminazione in corso…'
+                                : 'Elimina passkey'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -19,17 +19,10 @@ import {
     TooltipTrigger,
     TooltipContent,
 } from '@/components/ui/tooltip';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { MikrotikMark } from '@/components/mikrotik-mark';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { CopyValue } from '@/components/copy-value';
+import { CopyCell } from '@/components/copy-value';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -344,34 +337,6 @@ export function SourceDetails({ sources }: { sources: MikrotikSource[] }) {
     );
 }
 
-export function MikrotikSourcesDialog({
-    sources,
-}: {
-    sources: MikrotikSource[];
-}) {
-    if (!sources.length) return null;
-    return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button type="button" variant="ghost" size="sm">
-                    <MikrotikMark />
-                    Fonti MikroTik
-                </Button>
-            </DialogTrigger>
-            <DialogContent
-                className="sm:max-w-xl"
-                aria-describedby={undefined}
-                onOpenAutoFocus={focusPanel}
-            >
-                <DialogHeader>
-                    <DialogTitle>Fonti MikroTik</DialogTitle>
-                </DialogHeader>
-                <SourceDetails sources={sources} />
-            </DialogContent>
-        </Dialog>
-    );
-}
-
 export function MacConflictAlert({ macs }: { macs?: string[] }) {
     if (!macs?.length) return null;
     return (
@@ -386,41 +351,19 @@ export function MacConflictAlert({ macs }: { macs?: string[] }) {
 
 export function MikrotikIndicator({
     sources,
-    mac,
-    field = 'ip',
-    children,
     avatar = false,
     macConflict,
 }: {
     sources: MikrotikSource[];
-    mac?: string | null;
-    field?: 'ip' | 'mac' | 'hostname';
-    children?: ReactNode;
     avatar?: boolean;
     macConflict?: string[];
 }) {
     const [open, setOpen] = useState(false);
-    const relevant =
-        field === 'mac'
-            ? sources.filter((source) => source.data.mac)
-            : field === 'hostname'
-              ? sources.filter((source) => source.data.hostname_observed)
-              : sources;
-    if (!relevant.length) return null;
-    const current = relevant.filter((source) => source.state !== 'missing');
-    const macs = new Set(
-        current.map((source) => source.data.mac?.toUpperCase()).filter(Boolean),
-    );
+    if (!sources.length) return null;
+    const current = sources.filter((source) => source.state !== 'missing');
     const mismatch =
         Boolean(macConflict?.length) ||
-        current.some((source) => source.problem) ||
-        (field === 'mac' &&
-            (macs.size > 1 ||
-                (mac &&
-                    [...macs].some(
-                        (value) =>
-                            value !== mac.toUpperCase().replaceAll('-', ':'),
-                    ))));
+        current.some((source) => source.problem);
     const state: SourceState | null = mismatch
         ? 'review'
         : !current.length
@@ -442,11 +385,9 @@ export function MikrotikIndicator({
                             state === 'review'
                                 ? (current.find((source) => source.problem)
                                       ?.problem ??
-                                  (macConflict?.length
-                                      ? `MAC diversi: ${macConflict.join(', ')}`
-                                      : 'MAC diverso dal documentato'))
+                                  `MAC diversi: ${macConflict?.join(', ')}`)
                                 : lastRead(
-                                      relevant.map((source) => source.seen_at),
+                                      sources.map((source) => source.seen_at),
                                   )
                         }
                     >
@@ -456,72 +397,51 @@ export function MikrotikIndicator({
                     <Button
                         type="button"
                         variant="ghost"
-                        size={children ? 'sm' : 'icon'}
-                        className={
-                            children
-                                ? 'h-8 max-w-full min-w-0 gap-2 px-2 py-1 font-normal hover:bg-transparent'
-                                : undefined
-                        }
-                        aria-label={
-                            children
-                                ? undefined
-                                : sourceSummary('Apri le fonti MikroTik', state)
-                        }
+                        size="icon"
+                        aria-label={sourceSummary(
+                            'Apri le fonti MikroTik',
+                            state,
+                        )}
                         onClick={(event) => {
                             event.stopPropagation();
                         }}
                     >
-                        {children ?? (
-                            <SourceMark state={state}>
-                                <MikrotikMark />
-                            </SourceMark>
-                        )}
+                        <SourceMark state={state}>
+                            <MikrotikMark />
+                        </SourceMark>
                     </Button>
                 )}
             </SheetTrigger>
             <SheetContent
-                className="w-full gap-5 overflow-y-auto sm:max-w-xl"
+                className="overflow-y-auto"
                 aria-describedby={undefined}
                 onOpenAutoFocus={focusPanel}
                 onClick={(event) => event.stopPropagation()}
             >
-                <SheetHeader className="px-5 pt-6 pr-12">
+                <SheetHeader>
                     <SheetTitle className="flex items-center gap-2.5">
                         <MikrotikMark variant="solid" className="h-5" />
-                        {field === 'mac'
-                            ? 'MAC rilevato da MikroTik'
-                            : field === 'hostname'
-                              ? 'Hostname riportato da MikroTik'
-                              : 'Rilevamenti'}
+                        Rilevamenti MikroTik
                     </SheetTitle>
                 </SheetHeader>
-                <div className="flex flex-col gap-4 px-5 pb-6">
-                    {field === 'mac' && mac ? (
-                        <dl className="rounded-lg border p-4 text-sm">
-                            <dt className="mb-1 text-muted-foreground">
-                                MAC documentato in NetVibe
-                            </dt>
-                            <dd className="tabular-nums">{mac}</dd>
-                        </dl>
-                    ) : null}
+                <div className="flex flex-col gap-4 p-6">
                     <MacConflictAlert macs={macConflict} />
-                    <SourceDetails sources={relevant} />
+                    <SourceDetails sources={sources} />
                 </div>
             </SheetContent>
         </Sheet>
     );
 }
 
+/** Documented value of a table cell, above what the routers report when it differs. */
 export function MikrotikValue({
     value,
     field,
     sources,
-    showIndicator = true,
 }: {
     value: string | null;
     field: 'mac' | 'hostname';
     sources: MikrotikSource[];
-    showIndicator?: boolean;
 }) {
     const current = sources.filter((source) => source.state !== 'missing');
     const documented =
@@ -543,41 +463,11 @@ export function MikrotikValue({
                 ),
         ),
     ].sort((left, right) => left.localeCompare(right));
-    const valueSources = current.filter((source) =>
-        values.includes(
-            (field === 'mac'
-                ? source.data.mac
-                : source.data.hostname_observed
-            )?.trim() ?? '',
-        ),
-    );
     return (
         <div className="inline-flex max-w-full flex-col items-start gap-1 whitespace-nowrap">
-            {value ? (
-                <CopyValue
-                    value={value}
-                    className={`${showIndicator ? 'ml-10 ' : ''}h-8 max-w-96 py-1 whitespace-nowrap [&>span]:truncate`}
-                />
-            ) : null}
+            {value ? <CopyCell value={value} className="max-w-96" /> : null}
             {values.length ? (
-                <MikrotikIndicator
-                    sources={current}
-                    field={field}
-                    mac={field === 'mac' ? value : undefined}
-                >
-                    {showIndicator ? (
-                        <span className="flex w-8 shrink-0 items-center justify-center">
-                            <SourceMark
-                                state={
-                                    valueSources.every((source) => source.stale)
-                                        ? 'stale'
-                                        : null
-                                }
-                            >
-                                <MikrotikMark />
-                            </SourceMark>
-                        </span>
-                    ) : null}
+                <span className="inline-flex max-w-full items-center gap-2">
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span className="max-w-96 truncate">
@@ -586,13 +476,12 @@ export function MikrotikValue({
                         </TooltipTrigger>
                         <TooltipContent>{values.join(', ')}</TooltipContent>
                     </Tooltip>
-                    <span className="sr-only">Fonti MikroTik</span>
                     {value ? (
-                        <span className="font-sans text-xs text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                             Differente
                         </span>
                     ) : null}
-                </MikrotikIndicator>
+                </span>
             ) : null}
         </div>
     );

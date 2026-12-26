@@ -128,9 +128,7 @@ class SubnetAddressTable
                     if (! $textSort && $direction === 'desc') {
                         $position = $virtualCount - 1 - $position;
                     }
-                    if ($textSort && $direction === 'desc') {
-                        $position += $populatedCount;
-                    }
+                    $position += $populatedCount;
                     break;
                 }
                 $before += $count;
@@ -141,7 +139,7 @@ class SubnetAddressTable
                     ->select('address')->selectRaw("ROW_NUMBER() OVER (ORDER BY {$sortColumn} {$order}, address) AS row_position");
                 $rank = DB::query()->fromSub($ranked, 'ranked')->where('address', $focusAddress)->value('row_position');
                 if ($rank !== null) {
-                    $position = (int) $rank - 1 + ($direction === 'asc' ? $virtualCount : 0);
+                    $position = (int) $rank - 1;
                 }
             }
             if ($position !== null) {
@@ -151,8 +149,8 @@ class SubnetAddressTable
         $page = min($page, max(1, (int) ceil($total / $perPage)));
         $offset = ($page - 1) * $perPage;
         $addresses = [];
-        $groups = $textSort && $direction === 'desc' ? ['populated', 'virtual'] : ['virtual', 'populated'];
-        foreach ($groups as $group) {
+        // Rows without a value for the sorted column stay last in both directions.
+        foreach (['populated', 'virtual'] as $group) {
             $count = $group === 'virtual' ? $virtualCount : $populatedCount;
             if ($offset >= $count) {
                 $offset -= $count;

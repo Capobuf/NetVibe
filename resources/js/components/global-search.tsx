@@ -1,5 +1,5 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { ArrowRight, Layers3, Network, Search } from 'lucide-react';
+import { ArrowRight, Layers3, Network, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import {
@@ -179,7 +179,7 @@ function SearchBox({
                                     : undefined
                             }
                         >
-                            <InputGroupAddon align="inline-end">
+                            <InputGroupAddon>
                                 <InputGroupButton
                                     type="submit"
                                     size="icon-sm"
@@ -193,6 +193,22 @@ function SearchBox({
                                     )}
                                 </InputGroupButton>
                             </InputGroupAddon>
+                            {text ? (
+                                <InputGroupAddon align="inline-end">
+                                    <InputGroupButton
+                                        size="icon-sm"
+                                        aria-label="Cancella ricerca"
+                                        onClick={() => {
+                                            setText('');
+                                            document
+                                                .getElementById('global-search')
+                                                ?.focus();
+                                        }}
+                                    >
+                                        <X />
+                                    </InputGroupButton>
+                                </InputGroupAddon>
+                            ) : null}
                         </ComboboxInput>
                         <ComboboxContent
                             align="end"

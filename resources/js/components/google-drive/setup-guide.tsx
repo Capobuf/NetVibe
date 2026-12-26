@@ -8,7 +8,8 @@ export type SetupStep = {
     title: string;
     status: string;
     done: boolean;
-    action?: ReactNode;
+    /** Solid only on the open step, the one to do now. */
+    action: (variant: 'default' | 'outline') => ReactNode;
 };
 
 /** Checklist shown until the integration is usable; the first open step carries the main action. */
@@ -44,7 +45,7 @@ export function SetupGuide({ steps }: { steps: SetupStep[] }) {
                                     className={cn(
                                         'absolute top-8 bottom-0 left-3.5 w-px',
                                         step.done
-                                            ? 'bg-emerald-500/60'
+                                            ? 'bg-success/60'
                                             : 'bg-border',
                                     )}
                                 />
@@ -54,7 +55,7 @@ export function SetupGuide({ steps }: { steps: SetupStep[] }) {
                                 className={cn(
                                     'relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium tabular-nums',
                                     step.done &&
-                                        'border-emerald-500 bg-emerald-500 text-white',
+                                        'border-success bg-success text-background',
                                     index === current &&
                                         'border-primary bg-primary text-primary-foreground',
                                     !step.done &&
@@ -89,11 +90,15 @@ export function SetupGuide({ steps }: { steps: SetupStep[] }) {
                                         {step.status}
                                     </span>
                                 </div>
-                                {!step.done && step.action ? (
+                                {step.done ? null : (
                                     <div className="shrink-0">
-                                        {step.action}
+                                        {step.action(
+                                            index === current
+                                                ? 'default'
+                                                : 'outline',
+                                        )}
                                     </div>
-                                ) : null}
+                                )}
                             </div>
                         </li>
                     ))}

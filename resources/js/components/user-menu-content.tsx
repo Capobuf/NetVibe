@@ -1,7 +1,8 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOut } from 'lucide-react';
+import { LogOut, Settings } from 'lucide-react';
 import {
     DropdownMenuItem,
+    DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
@@ -24,18 +25,20 @@ export function UserMenuContent({ user }: Props) {
 
     return (
         <>
-            {/* The user card itself opens the personal settings. */}
+            <DropdownMenuLabel className="flex items-center gap-2 px-1 py-1.5 font-normal">
+                <UserInfo user={user} showEmail={true} />
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
                 <Link
-                    className="flex w-full cursor-pointer items-center gap-2 px-1 py-1.5 text-left text-sm"
+                    className="block w-full cursor-pointer"
                     href={edit()}
                     onClick={cleanup}
-                    aria-label={`Impostazioni di ${user.name}`}
                 >
-                    <UserInfo user={user} showEmail={true} />
+                    <Settings className="mr-2" />
+                    Impostazioni personali
                 </Link>
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
                 <Link
                     className="block w-full cursor-pointer"

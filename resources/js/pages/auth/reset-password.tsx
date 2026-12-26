@@ -19,6 +19,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
             <Head title="Imposta password" />
 
             <Form
+                noValidate
                 {...update.form()}
                 transform={(data) => ({ ...data, token, email })}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -50,8 +51,8 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
                                 autoFocus
-                                placeholder="Password"
                                 passwordrules={passwordRules}
+                                aria-invalid={!!errors.password}
                             />
                             <InputError message={errors.password} />
                         </div>
@@ -65,8 +66,8 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 name="password_confirmation"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
-                                placeholder="Conferma password"
                                 passwordrules={passwordRules}
+                                aria-invalid={!!errors.password_confirmation}
                             />
                             <InputError
                                 message={errors.password_confirmation}
@@ -92,5 +93,4 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
 ResetPassword.layout = {
     title: 'Imposta password',
-    description: 'Inserisci la nuova password',
 };

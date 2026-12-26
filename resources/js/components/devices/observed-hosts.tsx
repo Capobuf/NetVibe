@@ -173,7 +173,6 @@ export function ObservedHostsTable({
                         return value(row, column) || '—';
                 }
             }}
-            empty="Nessun dispositivo rilevato."
         />
     );
 }

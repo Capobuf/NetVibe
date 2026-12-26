@@ -230,11 +230,7 @@ export default function SubnetForm({
                                     <legend className="px-1 text-sm font-medium">
                                         Nuova VLAN
                                     </legend>
-                                    <div className="flex flex-col gap-4">
-                                        <p className="text-sm text-muted-foreground">
-                                            Verrà creata insieme alla subnet al
-                                            salvataggio.
-                                        </p>
+                                    <div className="grid items-start gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
                                         <Field
                                             data-invalid={Boolean(
                                                 errors['new_vlan.tag'],

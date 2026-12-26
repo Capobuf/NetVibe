@@ -11,13 +11,11 @@ import {
     ChevronDown,
     ChevronRight,
     MapPin,
-    ListTree,
     Search,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { ClickableRow } from '@/components/clickable-row';
 import { DataTable } from '@/components/data-table';
-import { IconButton } from '@/components/icon-button';
 import { ListPageHeader } from '@/components/list-page-header';
 import { type TableColumn } from '@/components/table-columns';
 import TextLink from '@/components/text-link';
@@ -28,15 +26,6 @@ import { TableColumns } from '@/components/table-columns';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { TablePagination } from '@/components/table-pagination';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuLabel,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
     Empty,
     EmptyHeader,
@@ -50,6 +39,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/companies/sites/subnets';
@@ -196,14 +186,16 @@ export default function SearchIndex({
         racks: inventory.racks.length,
         cables: inventory.cables.length,
     };
-    const tabs = (Object.keys(tabLabels) as Tab[]).filter(
-        (key) => counts[key] > 0,
-    );
+    const tabs = Object.keys(tabLabels) as Tab[];
     const total = tabs.reduce((sum, key) => sum + counts[key], 0);
-    const [chosenTab, setChosenTab] = useState(tab);
-    // A new search keeps the chosen tab only while it still has results.
+    const [chosen, setChosen] = useState<{ tab: Tab | null; search?: string }>({
+        tab,
+    });
+    // An empty tab opens when it is clicked; a new search keeps the tab only while it still has results.
     const activeTab =
-        chosenTab && tabs.includes(chosenTab) ? chosenTab : tabs[0];
+        chosen.tab && (counts[chosen.tab] || chosen.search === query.search)
+            ? chosen.tab
+            : tabs.find((key) => counts[key]);
 
     return (
         <>
@@ -222,28 +214,71 @@ export default function SearchIndex({
                         ) : null
                     }
                 />
-                {activeTab ? (
+                {total && activeTab ? (
                     <Tabs
                         value={activeTab}
-                        onValueChange={(value) => setChosenTab(value as Tab)}
+                        onValueChange={(value) =>
+                            setChosen({
+                                tab: value as Tab,
+                                search: query.search,
+                            })
+                        }
                         className="gap-4"
                     >
-                        <TabsList aria-label="Tipo di risultato">
-                            {tabs.map((key) => (
-                                <TabsTrigger key={key} value={key}>
-                                    {tabLabels[key]}
-                                    <Badge
-                                        variant="secondary"
-                                        className="tabular-nums"
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <TabsList aria-label="Tipo di risultato">
+                                {tabs.map((key) => (
+                                    <TabsTrigger key={key} value={key}>
+                                        {tabLabels[key]}
+                                        <Badge
+                                            variant="secondary"
+                                            className="tabular-nums"
+                                        >
+                                            {counts[key].toLocaleString('it-IT')}
+                                        </Badge>
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                            {activeTab === 'ip' && results.total ? (
+                                <div className="flex items-center gap-3">
+                                    <span
+                                        id="search-group"
+                                        className="text-sm text-muted-foreground"
                                     >
-                                        {counts[key].toLocaleString('it-IT')}
-                                    </Badge>
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
+                                        Raggruppa per
+                                    </span>
+                                    <ToggleGroup
+                                        type="single"
+                                        variant="outline"
+                                        size="sm"
+                                        value={query.group}
+                                        aria-labelledby="search-group"
+                                        onValueChange={(group) => {
+                                            if (group)
+                                                visit({
+                                                    group: group as typeof query.group,
+                                                });
+                                        }}
+                                    >
+                                        {Object.entries(groupLabels).map(
+                                            ([value, label]) => (
+                                                <ToggleGroupItem
+                                                    key={value}
+                                                    value={value}
+                                                    className="px-3"
+                                                >
+                                                    {label}
+                                                </ToggleGroupItem>
+                                            ),
+                                        )}
+                                    </ToggleGroup>
+                                </div>
+                            ) : null}
+                        </div>
                         <TabsContent value="devices">
                             <ResultTable
                                 name="search-devices"
+                                empty="Nessun dispositivo trovato"
                                 rows={inventory.devices}
                                 hiddenColumns={withoutSite}
                                 columns={[
@@ -284,6 +319,7 @@ export default function SearchIndex({
                         <TabsContent value="models">
                             <ResultTable
                                 name="search-models"
+                                empty="Nessun modello trovato"
                                 rows={inventory.models}
                                 columns={[
                                     {
@@ -313,6 +349,7 @@ export default function SearchIndex({
                         <TabsContent value="racks">
                             <ResultTable
                                 name="search-racks"
+                                empty="Nessun rack trovato"
                                 rows={inventory.racks}
                                 hiddenColumns={withoutSite}
                                 columns={[
@@ -343,6 +380,7 @@ export default function SearchIndex({
                         <TabsContent value="cables">
                             <ResultTable
                                 name="search-cables"
+                                empty="Nessun cablaggio trovato"
                                 rows={inventory.cables}
                                 hiddenColumns={withoutSite}
                                 columns={[
@@ -390,390 +428,319 @@ export default function SearchIndex({
                             />
                         </TabsContent>
                         <TabsContent value="ip">
-                            <div className="flex min-w-0 flex-col">
-                                <div className="min-w-0">
-                                    <Table
-                                        aria-label="Risultati della ricerca nell’azienda"
-                                        data-separators={separators}
-                                        className="data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
-                                    >
-                                        <TableHeader>
-                                            <TableRow>
-                                                {visibleColumns.map(
-                                                    (column) => (
-                                                        <TableSortHead
-                                                            key={column.id}
-                                                            column={column}
-                                                            sort={
-                                                                query.sort
-                                                                    ? {
-                                                                          column: query.sort,
-                                                                          direction:
-                                                                              query.direction,
-                                                                      }
-                                                                    : null
-                                                            }
-                                                            onSort={(sort) =>
-                                                                visit({
-                                                                    sort:
-                                                                        sort?.column ??
-                                                                        null,
-                                                                    direction:
-                                                                        sort?.direction ??
-                                                                        'asc',
-                                                                })
+                            {results.total ? (
+                                <div className="flex min-w-0 flex-col">
+                                    <div className="min-w-0">
+                                        <Table
+                                            aria-label="Risultati della ricerca nell’azienda"
+                                            data-separators={separators}
+                                            className="data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
+                                        >
+                                            <TableHeader>
+                                                <TableRow>
+                                                    {visibleColumns.map(
+                                                        (column) => (
+                                                            <TableSortHead
+                                                                key={column.id}
+                                                                column={column}
+                                                                sort={
+                                                                    query.sort
+                                                                        ? {
+                                                                              column: query.sort,
+                                                                              direction:
+                                                                                  query.direction,
+                                                                          }
+                                                                        : null
+                                                                }
+                                                                onSort={(sort) =>
+                                                                    visit({
+                                                                        sort:
+                                                                            sort?.column ??
+                                                                            null,
+                                                                        direction:
+                                                                            sort?.direction ??
+                                                                            'asc',
+                                                                    })
+                                                                }
+                                                            />
+                                                        ),
+                                                    )}
+                                                    <TableActionsHead>
+                                                        <TableColumns
+                                                            columns={columns}
+                                                            onChange={setColumns}
+                                                            separators={separators}
+                                                            onSeparatorsChange={
+                                                                setSeparators
                                                             }
                                                         />
-                                                    ),
-                                                )}
-                                                <TableActionsHead>
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger
-                                                            asChild
-                                                        >
-                                                            <IconButton
-                                                                label={`Raggruppamento: ${groupLabels[query.group]}`}
-                                                                variant={
-                                                                    query.group ===
-                                                                    'none'
-                                                                        ? 'ghost'
-                                                                        : 'secondary'
-                                                                }
+                                                    </TableActionsHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {results.data.map(
+                                                    (result, position) => {
+                                                        const id = result.site_id;
+                                                        const grouped =
+                                                            query.group !== 'none';
+                                                        const startsGroup =
+                                                            grouped &&
+                                                            (position === 0 ||
+                                                                results.data[
+                                                                    position - 1
+                                                                ].site_id !== id);
+                                                        const collapsed =
+                                                            grouped &&
+                                                            collapsedGroups.includes(
+                                                                id,
+                                                            );
+                                                        const href = show(
+                                                            {
+                                                                company: company.id,
+                                                                site: result.site_id,
+                                                                subnet: result.subnet_id,
+                                                            },
+                                                            {
+                                                                query: {
+                                                                    search: result.ip,
+                                                                    ip_address:
+                                                                        result.id ??
+                                                                        undefined,
+                                                                },
+                                                            },
+                                                        );
+                                                        return (
+                                                            <Fragment
+                                                                key={`${result.site_id}:${result.subnet_id}:${result.ip}`}
                                                             >
-                                                                <ListTree />
-                                                            </IconButton>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            <DropdownMenuGroup>
-                                                                <DropdownMenuLabel>
-                                                                    Raggruppa
-                                                                    per
-                                                                </DropdownMenuLabel>
-                                                                <DropdownMenuRadioGroup
-                                                                    value={
-                                                                        query.group
-                                                                    }
-                                                                    onValueChange={(
-                                                                        group,
-                                                                    ) =>
-                                                                        visit({
-                                                                            group: group as typeof query.group,
-                                                                        })
-                                                                    }
-                                                                >
-                                                                    {Object.entries(
-                                                                        groupLabels,
-                                                                    ).map(
-                                                                        ([
-                                                                            value,
-                                                                            label,
-                                                                        ]) => (
-                                                                            <DropdownMenuRadioItem
-                                                                                key={
-                                                                                    value
+                                                                {startsGroup ? (
+                                                                    <TableRow className="bg-muted/40">
+                                                                        <TableCell
+                                                                            colSpan={
+                                                                                visibleColumns.length +
+                                                                                1
+                                                                            }
+                                                                            className="p-1"
+                                                                        >
+                                                                            <Button
+                                                                                variant="ghost"
+                                                                                className="h-auto min-h-11 w-full justify-start text-left whitespace-normal"
+                                                                                aria-expanded={
+                                                                                    !collapsed
                                                                                 }
-                                                                                value={
-                                                                                    value
+                                                                                onClick={() =>
+                                                                                    setCollapsedView(
+                                                                                        {
+                                                                                            key: viewKey,
+                                                                                            groups: collapsed
+                                                                                                ? collapsedGroups.filter(
+                                                                                                      (
+                                                                                                          group,
+                                                                                                      ) =>
+                                                                                                          group !==
+                                                                                                          id,
+                                                                                                  )
+                                                                                                : [
+                                                                                                      ...collapsedGroups,
+                                                                                                      id,
+                                                                                                  ],
+                                                                                        },
+                                                                                    )
                                                                                 }
                                                                             >
-                                                                                {
-                                                                                    label
+                                                                                {collapsed ? (
+                                                                                    <ChevronRight />
+                                                                                ) : (
+                                                                                    <ChevronDown />
+                                                                                )}
+                                                                                {query.group ===
+                                                                                    'site' &&
+                                                                                result.site ? (
+                                                                                    <MapPin />
+                                                                                ) : (
+                                                                                    <Building2 />
+                                                                                )}
+                                                                                <span className="break-words">
+                                                                                    {result.site ??
+                                                                                        company.name}
+                                                                                </span>
+                                                                            </Button>
+                                                                        </TableCell>
+                                                                    </TableRow>
+                                                                ) : null}
+                                                                <ClickableRow
+                                                                    hidden={
+                                                                        collapsed
+                                                                    }
+                                                                    onOpen={() =>
+                                                                        router.visit(
+                                                                            href,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    {visibleColumns.map(
+                                                                        (
+                                                                            column,
+                                                                        ) => (
+                                                                            <TableCell
+                                                                                key={
+                                                                                    column.id
                                                                                 }
-                                                                            </DropdownMenuRadioItem>
-                                                                        ),
-                                                                    )}
-                                                                </DropdownMenuRadioGroup>
-                                                            </DropdownMenuGroup>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                    <TableColumns
-                                                        columns={columns}
-                                                        onChange={setColumns}
-                                                        separators={separators}
-                                                        onSeparatorsChange={
-                                                            setSeparators
-                                                        }
-                                                    />
-                                                </TableActionsHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {results.data.map(
-                                                (result, position) => {
-                                                    const id = result.site_id;
-                                                    const grouped =
-                                                        query.group !== 'none';
-                                                    const startsGroup =
-                                                        grouped &&
-                                                        (position === 0 ||
-                                                            results.data[
-                                                                position - 1
-                                                            ].site_id !== id);
-                                                    const collapsed =
-                                                        grouped &&
-                                                        collapsedGroups.includes(
-                                                            id,
-                                                        );
-                                                    const href = show(
-                                                        {
-                                                            company: company.id,
-                                                            site: result.site_id,
-                                                            subnet: result.subnet_id,
-                                                        },
-                                                        {
-                                                            query: {
-                                                                search: result.ip,
-                                                                ip_address:
-                                                                    result.id ??
-                                                                    undefined,
-                                                            },
-                                                        },
-                                                    );
-                                                    return (
-                                                        <Fragment
-                                                            key={`${result.site_id}:${result.subnet_id}:${result.ip}`}
-                                                        >
-                                                            {startsGroup ? (
-                                                                <TableRow className="bg-muted/40">
-                                                                    <TableCell
-                                                                        colSpan={
-                                                                            visibleColumns.length +
-                                                                            1
-                                                                        }
-                                                                        className="p-1"
-                                                                    >
-                                                                        <Button
-                                                                            variant="ghost"
-                                                                            className="h-auto min-h-11 w-full justify-start text-left whitespace-normal"
-                                                                            aria-expanded={
-                                                                                !collapsed
-                                                                            }
-                                                                            onClick={() =>
-                                                                                setCollapsedView(
-                                                                                    {
-                                                                                        key: viewKey,
-                                                                                        groups: collapsed
-                                                                                            ? collapsedGroups.filter(
-                                                                                                  (
-                                                                                                      group,
-                                                                                                  ) =>
-                                                                                                      group !==
-                                                                                                      id,
-                                                                                              )
-                                                                                            : [
-                                                                                                  ...collapsedGroups,
-                                                                                                  id,
-                                                                                              ],
-                                                                                    },
-                                                                                )
-                                                                            }
-                                                                        >
-                                                                            {collapsed ? (
-                                                                                <ChevronRight />
-                                                                            ) : (
-                                                                                <ChevronDown />
-                                                                            )}
-                                                                            {query.group ===
-                                                                                'site' &&
-                                                                            result.site ? (
-                                                                                <MapPin />
-                                                                            ) : (
-                                                                                <Building2 />
-                                                                            )}
-                                                                            <span className="break-words">
-                                                                                {result.site ??
-                                                                                    company.name}
-                                                                            </span>
-                                                                        </Button>
-                                                                    </TableCell>
-                                                                </TableRow>
-                                                            ) : null}
-                                                            <ClickableRow
-                                                                hidden={
-                                                                    collapsed
-                                                                }
-                                                                onOpen={() =>
-                                                                    router.visit(
-                                                                        href,
-                                                                    )
-                                                                }
-                                                            >
-                                                                {visibleColumns.map(
-                                                                    (
-                                                                        column,
-                                                                    ) => (
-                                                                        <TableCell
-                                                                            key={
-                                                                                column.id
-                                                                            }
-                                                                            className={cn(
-                                                                                'max-w-xs break-words whitespace-normal',
-                                                                                [
-                                                                                    'ip',
-                                                                                    'mac_address',
-                                                                                    'subnet',
-                                                                                ].includes(
-                                                                                    column.id,
-                                                                                ) &&
-                                                                                    'tabular-nums',
-                                                                            )}
-                                                                        >
-                                                                            {column.id ===
-                                                                            'ip' ? (
-                                                                                <div className="flex items-center gap-2">
-                                                                                    <Link
-                                                                                        href={
-                                                                                            href
-                                                                                        }
-                                                                                        className="rounded-sm font-medium transition-colors hover:text-primary focus-visible:outline-ring"
-                                                                                    >
-                                                                                        {
-                                                                                            result.ip
-                                                                                        }
-                                                                                    </Link>
-                                                                                    <UnifiObservationIndicator
+                                                                                className={cn(
+                                                                                    'max-w-xs break-words whitespace-normal',
+                                                                                    [
+                                                                                        'ip',
+                                                                                        'mac_address',
+                                                                                        'subnet',
+                                                                                    ].includes(
+                                                                                        column.id,
+                                                                                    ) &&
+                                                                                        'tabular-nums',
+                                                                                )}
+                                                                            >
+                                                                                {column.id ===
+                                                                                'ip' ? (
+                                                                                    <div className="flex items-center gap-2">
+                                                                                        <Link
+                                                                                            href={
+                                                                                                href
+                                                                                            }
+                                                                                            className="rounded-sm font-medium transition-colors hover:text-primary focus-visible:outline-ring"
+                                                                                        >
+                                                                                            {
+                                                                                                result.ip
+                                                                                            }
+                                                                                        </Link>
+                                                                                        <UnifiObservationIndicator
+                                                                                            company={
+                                                                                                company.id
+                                                                                            }
+                                                                                            site={
+                                                                                                result.site_id
+                                                                                            }
+                                                                                            observations={
+                                                                                                result.unifi_observations ??
+                                                                                                []
+                                                                                            }
+                                                                                        />
+                                                                                    </div>
+                                                                                ) : column.id ===
+                                                                                  'device' ? (
+                                                                                    <DeviceAssociation
                                                                                         company={
                                                                                             company.id
                                                                                         }
                                                                                         site={
                                                                                             result.site_id
                                                                                         }
-                                                                                        observations={
-                                                                                            result.unifi_observations ??
-                                                                                            []
+                                                                                        device={
+                                                                                            result.device
+                                                                                        }
+                                                                                        item={
+                                                                                            result.device_interface
+                                                                                        }
+                                                                                        label={
+                                                                                            result.assignment_label
                                                                                         }
                                                                                     />
-                                                                                </div>
-                                                                            ) : column.id ===
-                                                                              'device' ? (
-                                                                                <DeviceAssociation
-                                                                                    company={
-                                                                                        company.id
-                                                                                    }
-                                                                                    site={
-                                                                                        result.site_id
-                                                                                    }
-                                                                                    device={
-                                                                                        result.device
-                                                                                    }
-                                                                                    item={
-                                                                                        result.device_interface
-                                                                                    }
-                                                                                    label={
-                                                                                        result.assignment_label
-                                                                                    }
-                                                                                />
-                                                                            ) : column.id ===
-                                                                                  'hostname' ||
-                                                                              column.id ===
-                                                                                  'mac_address' ? (
-                                                                                <div className="flex flex-col items-start gap-1">
-                                                                                    {
-                                                                                        result[
-                                                                                            column
-                                                                                                .id
-                                                                                        ]
-                                                                                    }
-                                                                                    <UnifiObservedValue
-                                                                                        company={
-                                                                                            company.id
-                                                                                        }
-                                                                                        site={
-                                                                                            result.site_id
-                                                                                        }
-                                                                                        observations={
-                                                                                            result.unifi_observations ??
-                                                                                            []
-                                                                                        }
-                                                                                        field={
-                                                                                            column.id ===
-                                                                                            'mac_address'
-                                                                                                ? 'mac'
-                                                                                                : 'hostname_observed'
-                                                                                        }
-                                                                                        value={
+                                                                                ) : column.id ===
+                                                                                      'hostname' ||
+                                                                                  column.id ===
+                                                                                      'mac_address' ? (
+                                                                                    <div className="flex flex-col items-start gap-1">
+                                                                                        {
                                                                                             result[
                                                                                                 column
                                                                                                     .id
                                                                                             ]
                                                                                         }
-                                                                                    />
-                                                                                </div>
-                                                                            ) : (
-                                                                                (result[
-                                                                                    column
-                                                                                        .id
-                                                                                ] ??
-                                                                                '—')
-                                                                            )}
-                                                                        </TableCell>
-                                                                    ),
-                                                                )}
-                                                                <TableCell />
-                                                            </ClickableRow>
-                                                        </Fragment>
-                                                    );
-                                                },
-                                            )}
-                                            {results.data.length === 0 ? (
-                                                <TableRow>
-                                                    <TableCell
-                                                        colSpan={
-                                                            visibleColumns.length +
-                                                            1
-                                                        }
-                                                        className="h-48 whitespace-normal"
-                                                    >
-                                                        <Empty>
-                                                            <EmptyHeader>
-                                                                <EmptyMedia variant="icon">
-                                                                    <Search />
-                                                                </EmptyMedia>
-                                                                <EmptyTitle>
-                                                                    {query.search
-                                                                        ? 'Nessun IP trovato'
-                                                                        : 'Inserisci un IP, un MAC o un hostname nella ricerca in alto'}
-                                                                </EmptyTitle>
-                                                            </EmptyHeader>
-                                                        </Empty>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ) : null}
-                                        </TableBody>
-                                    </Table>
+                                                                                        <UnifiObservedValue
+                                                                                            company={
+                                                                                                company.id
+                                                                                            }
+                                                                                            site={
+                                                                                                result.site_id
+                                                                                            }
+                                                                                            observations={
+                                                                                                result.unifi_observations ??
+                                                                                                []
+                                                                                            }
+                                                                                            field={
+                                                                                                column.id ===
+                                                                                                'mac_address'
+                                                                                                    ? 'mac'
+                                                                                                    : 'hostname_observed'
+                                                                                            }
+                                                                                            value={
+                                                                                                result[
+                                                                                                    column
+                                                                                                        .id
+                                                                                                ]
+                                                                                            }
+                                                                                        />
+                                                                                    </div>
+                                                                                ) : (
+                                                                                    (result[
+                                                                                        column
+                                                                                            .id
+                                                                                    ] ??
+                                                                                    '—')
+                                                                                )}
+                                                                            </TableCell>
+                                                                        ),
+                                                                    )}
+                                                                    <TableCell />
+                                                                </ClickableRow>
+                                                            </Fragment>
+                                                        );
+                                                    },
+                                                )}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                    {results.total > 25 ||
+                                    results.last_page > 1 ? (
+                                        <TablePagination
+                                            summary={`${results.from ?? 0}–${results.to ?? 0} di ${results.total.toLocaleString('it-IT')} indirizzi`}
+                                            page={results.current_page}
+                                            pageCount={results.last_page}
+                                            pageSize={results.per_page}
+                                            onPageChange={(page) => visit({ page })}
+                                            onPageSizeChange={(per_page) =>
+                                                visit({ per_page })
+                                            }
+                                        />
+                                    ) : null}
                                 </div>
-                                {results.total > 25 ||
-                                results.last_page > 1 ? (
-                                    <TablePagination
-                                        summary={`${results.from ?? 0}–${results.to ?? 0} di ${results.total.toLocaleString('it-IT')} indirizzi`}
-                                        page={results.current_page}
-                                        pageCount={results.last_page}
-                                        pageSize={results.per_page}
-                                        onPageChange={(page) => visit({ page })}
-                                        onPageSizeChange={(per_page) =>
-                                            visit({ per_page })
-                                        }
-                                    />
-                                ) : null}
-                            </div>
+                            ) : (
+                                <EmptyResults title="Nessun IP trovato" />
+                            )}
                         </TabsContent>
                     </Tabs>
                 ) : (
-                    <Empty className="border">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon">
-                                <Search />
-                            </EmptyMedia>
-                            <EmptyTitle>
-                                {query.search
-                                    ? 'Nessun risultato'
-                                    : 'Inserisci un testo nella ricerca in alto'}
-                            </EmptyTitle>
-                        </EmptyHeader>
-                    </Empty>
+                    <EmptyResults
+                        title={
+                            query.search
+                                ? 'Nessun risultato'
+                                : 'Inserisci un testo nella ricerca in alto'
+                        }
+                    />
                 )}
             </div>
         </>
+    );
+}
+
+function EmptyResults({ title }: { title: string }) {
+    return (
+        <Empty className="border">
+            <EmptyHeader>
+                <EmptyMedia variant="icon">
+                    <Search />
+                </EmptyMedia>
+                <EmptyTitle>{title}</EmptyTitle>
+            </EmptyHeader>
+        </Empty>
     );
 }
 
@@ -787,13 +754,16 @@ function ResultTable<
     columns,
     hiddenColumns,
     value,
+    empty,
 }: {
     name: string;
     rows: Row[];
     columns: TableColumn<Column>[];
     hiddenColumns?: Column[];
     value: (row: Row, column: Column) => string | number | null;
+    empty: string;
 }) {
+    if (!rows.length) return <EmptyResults title={empty} />;
     return (
         <DataTable
             name={name}

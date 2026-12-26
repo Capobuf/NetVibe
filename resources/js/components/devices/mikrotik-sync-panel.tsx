@@ -1,4 +1,4 @@
-import { cn, formatDateTime } from '@/lib/utils';
+import { formatDateTime } from '@/lib/utils';
 import {
     NetworkExclusionAction,
     NetworkVisibilityFilter,
@@ -247,13 +247,11 @@ export function MikrotikSyncPanel({
                 }}
             >
                 <SheetContent
-                    className={cn(
-                        'w-full overflow-y-auto',
-                        allOpen ? 'sm:max-w-5xl' : 'sm:max-w-lg',
-                    )}
+                    size={allOpen ? 'wide' : 'default'}
+                    className="overflow-y-auto"
                     aria-describedby={undefined}
                 >
-                    <SheetHeader className="gap-3 pr-12">
+                    <SheetHeader className="gap-3">
                         {selected && allOpen ? (
                             <Button
                                 variant="ghost"
@@ -280,7 +278,7 @@ export function MikrotikSyncPanel({
                         </p>
                     </SheetHeader>
                     {allOpen ? (
-                        <div hidden={selected !== null} className="px-4 pb-6">
+                        <div hidden={selected !== null} className="p-6">
                             <SourceTable
                                 sources={sources}
                                 onSelect={select}
@@ -289,7 +287,7 @@ export function MikrotikSyncPanel({
                         </div>
                     ) : null}
                     {selected ? (
-                        <div className="flex flex-col gap-4 px-4 pb-6">
+                        <div className="flex flex-col gap-4 p-6">
                             <SourceDetails sources={[selected]} />
                             {selected.exclusion ? (
                                 <NetworkExclusionAction

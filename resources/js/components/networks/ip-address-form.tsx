@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { DialogFooter } from '@/components/ui/dialog';
 import {
     Sheet,
     SheetContent,
@@ -161,6 +162,7 @@ export default function IpAddressForm({
         setHostname(initialHostname);
         setEditing(true);
     }
+    const Footer = embedded ? DialogFooter : SheetFooter;
     const content = (
         <div
             className={
@@ -532,12 +534,12 @@ export default function IpAddressForm({
                                     />
                                 </div>
                                 <MacConfirmation errors={errors} />
-                                <SheetFooter
+                                <Footer
                                     className={
                                         embedded
-                                            ? 'flex-row flex-wrap justify-end px-0 pb-0'
-                                            : // Stays in view while the sheet scrolls; the margins cancel the sheet padding.
-                                              'sticky bottom-0 -mx-6 -mb-6 flex-row flex-wrap justify-end border-t bg-background px-6 py-4'
+                                            ? 'flex-row flex-wrap justify-end'
+                                            : // The margins cancel the sheet padding.
+                                              '-mx-6 -mb-6'
                                     }
                                 >
                                     {ipAddress && canEdit && !releasing && (
@@ -585,7 +587,7 @@ export default function IpAddressForm({
                                                       : 'Crea'}
                                             </SaveButton>
                                         ))}
-                                </SheetFooter>
+                                </Footer>
                             </FieldGroup>
                         )}
                     </Form>
@@ -661,11 +663,11 @@ export default function IpAddressForm({
             )}
             <SheetContent
                 overlayClassName="bg-black/30"
-                className="w-full gap-0 overflow-y-auto sm:max-w-md"
+                className="overflow-y-auto"
                 onCloseAutoFocus={onCloseAutoFocus}
                 aria-describedby={assignment ? `${id}-assignment` : undefined}
             >
-                <SheetHeader className="gap-2 border-b px-6 py-5 pr-12">
+                <SheetHeader>
                     <SheetTitle>
                         {deleting
                             ? `Libera IP ${ipAddress?.ip}`

@@ -214,6 +214,7 @@ export function GuidedDeletion({
                         <Button
                             type="button"
                             variant="outline"
+                            className="self-start"
                             onClick={refresh}
                             disabled={processing}
                         >

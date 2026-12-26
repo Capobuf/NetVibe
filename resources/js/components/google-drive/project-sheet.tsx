@@ -114,12 +114,12 @@ export function ProjectSheet({
                 if (!form.processing) onOpenChange(next);
             }}
         >
-            <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+            <SheetContent className="overflow-y-auto">
                 <SheetHeader>
                     <SheetTitle>Progetto Google Cloud</SheetTitle>
                 </SheetHeader>
                 <form
-                    className="flex flex-1 flex-col gap-6"
+                    className="flex flex-1 flex-col"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.put(settings().url, {
@@ -131,7 +131,7 @@ export function ProjectSheet({
                         });
                     }}
                 >
-                    <div className="flex flex-col gap-6 px-4">
+                    <div className="flex flex-col gap-6 p-6">
                         <FieldSet>
                             <div className="flex items-center justify-between gap-3">
                                 <FieldLegend variant="label" className="mb-0">
@@ -243,7 +243,7 @@ export function ProjectSheet({
                             </FieldGroup>
                         </FieldSet>
                     </div>
-                    <SheetFooter className="mt-auto flex-row justify-end border-t">
+                    <SheetFooter>
                         <Button
                             type="button"
                             variant="outline"
@@ -252,10 +252,7 @@ export function ProjectSheet({
                         >
                             Annulla
                         </Button>
-                        <SaveButton
-                            processing={form.processing}
-                            className="min-w-0"
-                        />
+                        <SaveButton processing={form.processing} />
                     </SheetFooter>
                 </form>
             </SheetContent>

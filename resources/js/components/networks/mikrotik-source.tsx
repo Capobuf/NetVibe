@@ -468,12 +468,12 @@ export function MikrotikIndicator({
                 )}
             </SheetTrigger>
             <SheetContent
-                className="w-full gap-5 overflow-y-auto sm:max-w-xl"
+                className="overflow-y-auto"
                 aria-describedby={undefined}
                 onOpenAutoFocus={focusPanel}
                 onClick={(event) => event.stopPropagation()}
             >
-                <SheetHeader className="px-5 pt-6 pr-12">
+                <SheetHeader>
                     <SheetTitle className="flex items-center gap-2.5">
                         <MikrotikMark variant="solid" className="h-5" />
                         {field === 'mac'
@@ -481,7 +481,7 @@ export function MikrotikIndicator({
                             : 'Rilevamenti'}
                     </SheetTitle>
                 </SheetHeader>
-                <div className="flex flex-col gap-4 px-5 pb-6">
+                <div className="flex flex-col gap-4 p-6">
                     {field === 'mac' && mac ? (
                         <dl className="rounded-lg border p-4 text-sm">
                             <dt className="mb-1 text-muted-foreground">

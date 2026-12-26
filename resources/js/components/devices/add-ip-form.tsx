@@ -2,7 +2,7 @@ import { SaveButton } from '@/components/save-button';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
 import { Form, WhenVisible } from '@inertiajs/react';
 import { useId, useState, type ComponentProps } from 'react';
-import { Plus } from 'lucide-react';
+import { Link2, Plus } from 'lucide-react';
 import IpAddressForm from '@/components/networks/ip-address-form';
 import { ipv4IsHost, ipv4Number } from '@/lib/ipv4';
 import { Button } from '@/components/ui/button';
@@ -117,8 +117,8 @@ export function AddIpForm({
             {controlledOpen === undefined && (
                 <DialogTrigger asChild>
                     <Button variant="outline" size="sm">
-                        <Plus data-icon="inline-start" />
-                        Aggiungi IP
+                        <Link2 data-icon="inline-start" />
+                        Collega IP
                     </Button>
                 </DialogTrigger>
             )}
@@ -130,13 +130,13 @@ export function AddIpForm({
                 <DialogHeader>
                     <DialogTitle>
                         {initialInterface
-                            ? `Aggiungi IP · ${interfaceName(
+                            ? `Collega IP · ${interfaceName(
                                   interfaces.find(
                                       (item) => item.id === initialInterface,
                                   )!,
                                   ports,
                               )}`
-                            : 'Aggiungi IP'}
+                            : 'Collega IP'}
                     </DialogTitle>
                 </DialogHeader>
                 {ips === undefined ? (

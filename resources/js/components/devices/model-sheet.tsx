@@ -1,7 +1,9 @@
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import { Monitor, PanelsTopLeft } from 'lucide-react';
 import { CatalogForm } from '@/components/devices/catalog-form';
 import { PanelViewer } from '@/components/devices/panel-viewer';
+import { EditButton } from '@/components/edit-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -52,18 +54,42 @@ export function ModelSheet({
     types: ModelType[];
     onClose: () => void;
 }) {
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const editing = !!model && editingId === model.id;
     const route = model
         ? { manufacturer: model.manufacturer_id, model: model.id }
         : null;
     return (
-        <Sheet open={!!model} onOpenChange={(open) => !open && onClose()}>
+        <Sheet
+            open={!!model}
+            onOpenChange={(open) => {
+                if (open) return;
+                setEditingId(null);
+                onClose();
+            }}
+        >
             <SheetContent
+                size="wide"
                 overlayClassName="bg-black/30"
-                className="w-full gap-0 overflow-y-auto sm:max-w-2xl"
+                className="overflow-y-auto"
+                {...(editing && { 'aria-describedby': undefined })}
             >
-                {model && route ? (
+                {model && route && editing ? (
+                    <CatalogForm
+                        title="Modifica modello"
+                        embedded
+                        types={types}
+                        item={model}
+                        manufacturers={manufacturers}
+                        manufacturerId={model.manufacturer_id}
+                        action={update.form(route)}
+                        deletion={destroy.form(route)}
+                        deletionPreviewUrl={deletionImpact.url(route)}
+                        onOpenChange={() => setEditingId(null)}
+                    />
+                ) : model && route ? (
                     <>
-                        <SheetHeader className="flex-row flex-wrap items-start justify-between gap-4 border-b px-6 py-5 pr-12">
+                        <SheetHeader className="flex-row flex-wrap items-start justify-between gap-4">
                             <div className="flex min-w-0 flex-col gap-2">
                                 <SheetDescription>
                                     {model.manufacturer.name}
@@ -90,22 +116,13 @@ export function ModelSheet({
                                 </div>
                             </div>
                             {canManage ? (
-                                <CatalogForm
-                                    title="Modifica modello"
-                                    detail
-                                    types={types}
-                                    item={model}
-                                    manufacturers={manufacturers}
-                                    manufacturerId={model.manufacturer_id}
-                                    action={update.form(route)}
-                                    deletion={destroy.form(route)}
-                                    deletionPreviewUrl={deletionImpact.url(
-                                        route,
-                                    )}
+                                <EditButton
+                                    aria-label={`Modifica ${model.name}`}
+                                    onClick={() => setEditingId(model.id)}
                                 />
                             ) : null}
                         </SheetHeader>
-                        <div className="flex flex-col gap-6 px-6 py-5">
+                        <div className="flex flex-col gap-6 p-6">
                             {model.panel ? (
                                 <PanelViewer
                                     key={model.id}
@@ -184,7 +201,7 @@ export function ModelSheet({
                             </section>
                         </div>
                         {canManage ? (
-                            <SheetFooter className="flex-row flex-wrap justify-end gap-2 border-t px-6 py-4">
+                            <SheetFooter>
                                 <Button asChild>
                                     <Link href={edit(route)}>
                                         <PanelsTopLeft data-icon="inline-start" />

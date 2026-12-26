@@ -212,15 +212,15 @@ export function SnipeItImport({
                     if (!importing) setOpen(value);
                 }}
             >
-                <SheetContent className="w-full gap-0 sm:max-w-md">
-                    <SheetHeader className="border-b">
+                <SheetContent>
+                    <SheetHeader>
                         <SheetTitle className="flex items-center gap-2">
                             <SnipeItMark className="size-5" />
                             Importa da Snipe-IT
                         </SheetTitle>
                         <SheetDescription>{context}</SheetDescription>
                     </SheetHeader>
-                    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+                    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-6">
                         {error ? (
                             <Alert variant="destructive">
                                 <AlertDescription>{error}</AlertDescription>
@@ -305,7 +305,12 @@ export function SnipeItImport({
                             </>
                         )}
                     </div>
-                    <SheetFooter className="flex-row flex-wrap border-t">
+                    <SheetFooter>
+                        <Button variant="outline" asChild>
+                            <Link href={records(company.id)}>
+                                Asset Snipe-IT
+                            </Link>
+                        </Button>
                         <Button
                             disabled={
                                 syncing || importing || !chosen.length || !list
@@ -316,11 +321,6 @@ export function SnipeItImport({
                             {chosen.length
                                 ? `Importa (${chosen.length})`
                                 : 'Importa'}
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <Link href={records(company.id)}>
-                                Asset Snipe-IT
-                            </Link>
                         </Button>
                     </SheetFooter>
                 </SheetContent>

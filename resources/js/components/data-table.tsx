@@ -43,7 +43,6 @@ export function DataTable<
     rowOpensDialog = true,
     filters,
     activeFilters = 0,
-    tabs,
     headerActions,
     bulkActions,
     empty = 'Nessun risultato',
@@ -66,7 +65,6 @@ export function DataTable<
     rowOpensDialog?: boolean;
     filters?: ReactNode;
     activeFilters?: number;
-    tabs?: ReactNode;
     headerActions?: ReactNode;
     bulkActions?: (rows: Row[], clearSelection: () => void) => ReactNode;
     empty?: string;
@@ -140,14 +138,7 @@ export function DataTable<
     }
     return (
         <div className="flex min-w-0 flex-col gap-4">
-            <div
-                className={cn(
-                    'flex flex-wrap items-center gap-3',
-                    // Three tracks keep the tabs centred on the table while the search stays on their left.
-                    tabs &&
-                        'sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]',
-                )}
-            >
+            <div className="flex flex-wrap items-center gap-3">
                 <TableSearch
                     value={search}
                     onChange={changeSearch}
@@ -157,11 +148,6 @@ export function DataTable<
                     maxLength={server && 255}
                     error={server?.searchError}
                 />
-                {tabs ? (
-                    <div className="flex basis-full justify-center sm:basis-auto">
-                        {tabs}
-                    </div>
-                ) : null}
                 {bulkActions && selected.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-2">
                         <span role="status" className="text-sm tabular-nums">

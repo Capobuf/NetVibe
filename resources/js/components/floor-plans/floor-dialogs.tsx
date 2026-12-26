@@ -141,7 +141,6 @@ export function FloorPlansDialog({
     const pdf = useRef<PDFDocumentProxy | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
     // Keep the floor popups inside the dialog's focus and pointer boundary.
-    const popupContainer = useRef<HTMLDivElement>(null);
     const [fileName, setFileName] = useState('');
     const [pages, setPages] = useState<Page[]>([]);
     const [reading, setReading] = useState('');
@@ -327,7 +326,7 @@ export function FloorPlansDialog({
                 if (!processing) onOpenChange(next);
             }}
         >
-            <DialogContent ref={popupContainer} aria-describedby={undefined}>
+            <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                     <DialogTitle>
                         {floor?.image
@@ -443,7 +442,6 @@ export function FloorPlansDialog({
                                                 codes={floors.map(
                                                     (item) => item.code,
                                                 )}
-                                                container={popupContainer}
                                                 value={page.floor}
                                                 onChange={(code) =>
                                                     assign(page.number, code)

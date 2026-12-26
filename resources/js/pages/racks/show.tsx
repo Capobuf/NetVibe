@@ -62,8 +62,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
     Dialog,
     DialogContent,
-    DialogTrigger,
-    DialogClose,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -1003,7 +1001,7 @@ function RackEditor({
                             className="shrink-0 gap-0"
                         >
                             <TabsList
-                                className="m-3"
+                                className="m-3 max-w-[calc(100%-1.5rem)]"
                                 aria-label="Strumenti rack"
                             >
                                 {editing && (
@@ -1686,98 +1684,97 @@ function RackEditor({
                                         )}
                                     </div>
                                 )}
-                            </TabsContent>
-                        </Tabs>
-                        <Separator />
-                        <div className="shrink-0 p-4">
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        className="w-full justify-between"
+                                <Separator className="my-4" />
+                                <section aria-labelledby="rack-content">
+                                    <h2
+                                        id="rack-content"
+                                        className="flex items-center justify-between text-sm font-medium"
                                     >
                                         Nel rack
-                                        <Badge variant="secondary">
+                                        <Badge
+                                            variant="secondary"
+                                            className="tabular-nums"
+                                        >
                                             {data.items.length}
                                         </Badge>
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent
-                                    aria-describedby={undefined}
-                                    onEscapeKeyDown={(event) =>
-                                        event.stopPropagation()
-                                    }
-                                >
-                                    <DialogHeader>
-                                        <DialogTitle>
-                                            Nel rack · {data.name}
-                                        </DialogTitle>
-                                    </DialogHeader>
-                                    <div className="flex flex-col gap-1">
-                                        {[...data.items]
-                                            .sort(
-                                                (a, b) =>
-                                                    itemBounds(b, data.items)
-                                                        .bottom -
-                                                    itemBounds(a, data.items)
-                                                        .bottom,
-                                            )
-                                            .map((item) => (
-                                                <DialogClose
-                                                    asChild
-                                                    key={item.key}
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        disabled={
-                                                            processing ||
-                                                            !!cableDraft
-                                                        }
-                                                        onClick={() =>
-                                                            select(item.key)
-                                                        }
-                                                        aria-pressed={
-                                                            selectedKey ===
-                                                            item.key
-                                                        }
-                                                        className={cn(
-                                                            'flex min-h-10 items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
-                                                            selectedKey ===
-                                                                item.key &&
-                                                                'bg-accent text-accent-foreground',
-                                                        )}
-                                                    >
-                                                        <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums">
-                                                            U{' '}
-                                                            {unitLabel(
-                                                                itemBounds(
+                                    </h2>
+                                    {data.items.length ? (
+                                        <ul className="-mx-2 mt-2 flex flex-col gap-1">
+                                            {[...data.items]
+                                                .sort(
+                                                    (a, b) =>
+                                                        itemBounds(
+                                                            b,
+                                                            data.items,
+                                                        ).bottom -
+                                                        itemBounds(
+                                                            a,
+                                                            data.items,
+                                                        ).bottom,
+                                                )
+                                                .map((item) => (
+                                                    <li key={item.key}>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                processing ||
+                                                                !!cableDraft
+                                                            }
+                                                            // A second click goes back to the rack.
+                                                            onClick={() =>
+                                                                select(
+                                                                    selectedKey ===
+                                                                        item.key
+                                                                        ? null
+                                                                        : item.key,
+                                                                )
+                                                            }
+                                                            aria-pressed={
+                                                                selectedKey ===
+                                                                item.key
+                                                            }
+                                                            className={cn(
+                                                                'flex min-h-10 w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
+                                                                selectedKey ===
+                                                                    item.key &&
+                                                                    'bg-accent font-medium text-accent-foreground',
+                                                            )}
+                                                        >
+                                                            <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums">
+                                                                U{' '}
+                                                                {unitLabel(
+                                                                    itemBounds(
+                                                                        item,
+                                                                        data.items,
+                                                                    ).bottom,
+                                                                    data,
+                                                                )}
+                                                            </span>
+                                                            <span className="truncate">
+                                                                {item.shelf_key
+                                                                    ? '↳ '
+                                                                    : ''}
+                                                                {itemName(
                                                                     item,
-                                                                    data.items,
-                                                                ).bottom,
-                                                                data,
-                                                            )}
-                                                        </span>
-                                                        <span className="truncate">
-                                                            {item.shelf_key
-                                                                ? '↳ '
-                                                                : ''}
-                                                            {itemName(
-                                                                item,
-                                                                devices,
-                                                            )}
-                                                        </span>
-                                                    </button>
-                                                </DialogClose>
-                                            ))}
-                                        {!data.items.length && (
-                                            <p className="py-2 text-sm text-muted-foreground">
-                                                Nessun elemento
-                                            </p>
-                                        )}
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
-                        </div>
+                                                                    devices,
+                                                                )}
+                                                            </span>
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                        </ul>
+                                    ) : (
+                                        <Empty className="p-4 md:p-4">
+                                            <EmptyHeader>
+                                                <EmptyTitle className="text-sm font-normal text-muted-foreground">
+                                                    Nessun elemento
+                                                </EmptyTitle>
+                                            </EmptyHeader>
+                                        </Empty>
+                                    )}
+                                </section>
+                            </TabsContent>
+                        </Tabs>
                     </aside>
                 </div>
                 <RackCableTable

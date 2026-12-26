@@ -162,7 +162,7 @@ export function UnifiObservationIndicator({
                 )}
             </SheetTrigger>
             <SheetContent
-                className="w-full overflow-y-auto sm:max-w-xl"
+                className="overflow-y-auto"
                 aria-describedby={undefined}
                 onOpenAutoFocus={focusPanel}
                 onClick={(event) => event.stopPropagation()}
@@ -173,7 +173,7 @@ export function UnifiObservationIndicator({
                         Rilevato da UniFi
                     </SheetTitle>
                 </SheetHeader>
-                <div className="flex flex-col gap-5 px-4 pb-6">
+                <div className="flex flex-col gap-5 p-6">
                     {documented ? (
                         <dl className="text-sm">
                             <dt className="text-muted-foreground">

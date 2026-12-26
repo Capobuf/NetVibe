@@ -681,9 +681,7 @@ export default function HardwareEditor({
                             aria-label="Proprietà del pannello"
                             className={cn(
                                 'absolute inset-y-0 right-0 max-w-[95%] border-l bg-background shadow-lg lg:relative lg:max-w-none lg:shrink-0 lg:shadow-none',
-                                (mikrotik || unifi) && inspectorTab === 'ports'
-                                    ? 'w-96'
-                                    : 'w-72',
+                                mikrotik || unifi ? 'w-96' : 'w-72',
                             )}
                         >
                             {mikrotik || unifi ? (

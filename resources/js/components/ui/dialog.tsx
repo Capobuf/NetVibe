@@ -85,7 +85,8 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        // Stays in view when a long form scrolls under it: the margins cancel the dialog padding and cover the focus rings.
+        "sticky -bottom-6 z-10 -mx-1 -mb-6 flex flex-col-reverse gap-2 bg-background px-1 pb-6 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-background before:to-transparent sm:flex-row sm:justify-end",
         className
       )}
       {...props}

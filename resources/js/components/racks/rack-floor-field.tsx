@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ComponentProps } from 'react';
+import { useId, useState, type ComponentProps } from 'react';
 import {
     Combobox,
     ComboboxContent,
@@ -24,15 +24,13 @@ export function FloorCombobox({
     value,
     onChange,
     codes = [],
-    container,
     disabled,
     ...input
-}: Omit<ComponentProps<typeof ComboboxInput>, 'value' | 'onChange'> &
-    Pick<ComponentProps<typeof ComboboxContent>, 'container'> & {
-        value: string;
-        onChange: (code: string) => void;
-        codes?: string[];
-    }) {
+}: Omit<ComponentProps<typeof ComboboxInput>, 'value' | 'onChange'> & {
+    value: string;
+    onChange: (code: string) => void;
+    codes?: string[];
+}) {
     return (
         <Combobox
             items={[...new Set([...codes, ...Object.keys(floorNames)])]}
@@ -51,10 +49,7 @@ export function FloorCombobox({
                 disabled={disabled}
                 {...input}
             />
-            <ComboboxContent
-                container={container}
-                className="w-auto data-empty:hidden"
-            >
+            <ComboboxContent className="w-auto data-empty:hidden">
                 <ComboboxList>
                     {(code: string) => (
                         <ComboboxItem key={code} value={code}>
@@ -88,30 +83,25 @@ export function RackFloorField({
     error?: string;
 }) {
     const id = useId();
-    // Keep the popup inside the dialog's focus and pointer boundary.
-    const container = useRef<HTMLDivElement>(null);
     const [typed, setTyped] = useState(defaultValue ?? '');
     return (
         <Field data-invalid={!!error}>
             <FieldLabel htmlFor={id}>Piano{required ? ' *' : ''}</FieldLabel>
-            <div ref={container}>
-                <FloorCombobox
-                    id={id}
-                    name="floor"
-                    value={value === undefined ? typed : (value ?? '')}
-                    onChange={(code) => {
-                        setTyped(code);
-                        onChange?.(code || null);
-                    }}
-                    container={container}
-                    className="w-full"
-                    placeholder="PT, P1, P2, P-1…"
-                    disabled={disabled}
-                    required={required}
-                    autoFocus={autoFocus}
-                    aria-invalid={!!error}
-                />
-            </div>
+            <FloorCombobox
+                id={id}
+                name="floor"
+                value={value === undefined ? typed : (value ?? '')}
+                onChange={(code) => {
+                    setTyped(code);
+                    onChange?.(code || null);
+                }}
+                className="w-full"
+                placeholder="PT, P1, P2, P-1…"
+                disabled={disabled}
+                required={required}
+                autoFocus={autoFocus}
+                aria-invalid={!!error}
+            />
             <InputError message={error} />
         </Field>
     );

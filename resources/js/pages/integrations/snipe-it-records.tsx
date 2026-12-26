@@ -1107,7 +1107,7 @@ function Records({
                 }}
             >
                 {current && draft ? (
-                    <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+                    <SheetContent className="overflow-y-auto">
                         <SheetHeader>
                             <SheetTitle>{assetName(current)}</SheetTitle>
                             <SheetDescription>
@@ -1124,7 +1124,7 @@ function Records({
                                     .join(' · ')}
                             </SheetDescription>
                         </SheetHeader>
-                        <div className="flex flex-col gap-6 px-4">
+                        <div className="flex flex-col gap-6 p-6">
                             {current.problem ||
                             current.model_problem ||
                             !current.present ? (
@@ -1385,11 +1385,29 @@ function Records({
                                 </div>
                             ) : null}
                         </div>
-                        <SheetFooter className="flex-row flex-wrap">
+                        <SheetFooter>
                             {(current.state === 'pending' ||
                                 current.state === 'ipam') &&
                             current.present ? (
                                 <>
+                                    <Button
+                                        variant="outline"
+                                        disabled={!editable}
+                                        onClick={() =>
+                                            submit(
+                                                [
+                                                    {
+                                                        ...draft,
+                                                        action: 'exclude',
+                                                    },
+                                                ],
+                                                () => setOpenRow(null),
+                                            )
+                                        }
+                                    >
+                                        <Ban data-icon="inline-start" />
+                                        Escludi
+                                    </Button>
                                     <Button
                                         disabled={
                                             !editable ||
@@ -1408,24 +1426,6 @@ function Records({
                                         {draft.action === 'link'
                                             ? 'Collega'
                                             : 'Importa'}
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        disabled={!editable}
-                                        onClick={() =>
-                                            submit(
-                                                [
-                                                    {
-                                                        ...draft,
-                                                        action: 'exclude',
-                                                    },
-                                                ],
-                                                () => setOpenRow(null),
-                                            )
-                                        }
-                                    >
-                                        <Ban data-icon="inline-start" />
-                                        Escludi
                                     </Button>
                                 </>
                             ) : current.state === 'excluded' ? (

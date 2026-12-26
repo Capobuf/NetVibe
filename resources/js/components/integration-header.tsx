@@ -156,8 +156,7 @@ export type Section<T extends string> = {
 };
 
 /**
- * Second-level sections of an integration. The line variant keeps them
- * visually below the integration selector; sections with an href are pages.
+ * Second-level sections of an integration; sections with an href are pages.
  */
 export function SectionTabs<T extends string>({
     value,
@@ -180,7 +179,7 @@ export function SectionTabs<T extends string>({
                 else onChange?.(next as T);
             }}
         >
-            <TabsList variant="line" aria-label={label}>
+            <TabsList aria-label={label}>
                 {sections.map(
                     ({ value: key, label, icon: Icon, count, disabled }) => (
                         <TabsTrigger key={key} value={key} disabled={disabled}>

@@ -19,13 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { index } from '@/routes/device-models';
 import {
     store as storeType,
@@ -129,7 +123,20 @@ export default function Models({
                     title="Catalogo"
                     icon={BookOpen}
                     actions={
-                        canManage ? (
+                        !canManage ? null : tab === 'types' ? (
+                            <CatalogForm
+                                key="type"
+                                kind="type"
+                                title="Nuovo tipo"
+                                action={storeType.form()}
+                            />
+                        ) : tab === 'manufacturers' ? (
+                            <CatalogForm
+                                key="manufacturer"
+                                title="Nuovo produttore"
+                                action={storeManufacturer.form()}
+                            />
+                        ) : (
                             <CatalogForm
                                 key="model"
                                 title="Nuovo modello"
@@ -140,255 +147,284 @@ export default function Models({
                                     store.form(manufacturer)
                                 }
                             />
-                        ) : null
-                    }
-                />
-                <DataTable
-                    name="device-models"
-                    variant="list"
-                    searchLabel="Cerca modelli"
-                    total={models.length}
-                    filterKey={[manufacturerId, typeFilter, panelFilter].join()}
-                    onRowClick={(m) => openModel(m.id)}
-                    tabs={
-                        canManage ? (
-                            <Tabs
-                                value={tab}
-                                onValueChange={(value) =>
-                                    visit({ tab: value as Props['tab'] })
-                                }
-                            >
-                                <TabsList aria-label="Sezione del catalogo">
-                                    <TabsTrigger value="models">
-                                        <LayoutTemplate />
-                                        Modelli
-                                    </TabsTrigger>
-                                    <TabsTrigger value="manufacturers">
-                                        <Factory />
-                                        Produttori
-                                    </TabsTrigger>
-                                    <TabsTrigger value="types">
-                                        <Shapes />
-                                        Tipi
-                                    </TabsTrigger>
-                                </TabsList>
-                            </Tabs>
-                        ) : null
-                    }
-                    activeFilters={
-                        Number(manufacturerId !== null) +
-                        Number(typeFilter !== ALL) +
-                        Number(panelFilter !== ALL)
-                    }
-                    filters={
-                        models.length ? (
-                            <>
-                                {manufacturerIds.size > 1 ||
-                                manufacturerId !== null ? (
-                                    <Select
-                                        value={String(manufacturerId ?? ALL)}
-                                        onValueChange={(value) =>
-                                            visit({
-                                                manufacturer:
-                                                    value === ALL
-                                                        ? null
-                                                        : Number(value),
-                                            })
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            className="w-full"
-                                            aria-label="Filtra per produttore"
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectItem value={ALL}>
-                                                    Tutti i produttori
-                                                </SelectItem>
-                                                {manufacturers
-                                                    .filter(
-                                                        (m) =>
-                                                            manufacturerIds.has(
-                                                                m.id,
-                                                            ) ||
-                                                            m.id ===
-                                                                manufacturerId,
-                                                    )
-                                                    .map((m) => (
-                                                        <SelectItem
-                                                            key={m.id}
-                                                            value={String(m.id)}
-                                                        >
-                                                            {m.name}
-                                                        </SelectItem>
-                                                    ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-                                ) : null}
-                                {usedTypes.length > 1 ||
-                                (usedTypes.length && untyped) ? (
-                                    <Select
-                                        value={typeFilter}
-                                        onValueChange={setTypeFilter}
-                                    >
-                                        <SelectTrigger
-                                            className="w-full"
-                                            aria-label="Filtra per tipo"
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                <SelectItem value={ALL}>
-                                                    Tutti i tipi
-                                                </SelectItem>
-                                                {usedTypes.map((type) => (
-                                                    <SelectItem
-                                                        key={type.id}
-                                                        value={String(type.id)}
-                                                    >
-                                                        {type.name}
-                                                    </SelectItem>
-                                                ))}
-                                                {untyped ? (
-                                                    <SelectItem value={NONE}>
-                                                        Senza tipo
-                                                    </SelectItem>
-                                                ) : null}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-                                ) : null}
-                                <Select
-                                    value={panelFilter}
-                                    onValueChange={setPanelFilter}
-                                >
-                                    <SelectTrigger
-                                        className="w-full"
-                                        aria-label="Filtra per pannello"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectItem value={ALL}>
-                                                Tutti i pannelli
-                                            </SelectItem>
-                                            <SelectItem value="with">
-                                                Con pannello
-                                            </SelectItem>
-                                            <SelectItem value="without">
-                                                Senza pannello
-                                            </SelectItem>
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                                {filtering ? (
-                                    <Button
-                                        variant="ghost"
-                                        className="justify-start"
-                                        onClick={clearFilters}
-                                    >
-                                        Azzera filtri
-                                    </Button>
-                                ) : null}
-                            </>
-                        ) : null
-                    }
-                    rows={filtered}
-                    columns={[
-                        { id: 'name', label: 'Modello', visible: true },
-                        {
-                            id: 'manufacturer',
-                            label: 'Produttore',
-                            visible: true,
-                        },
-                        { id: 'type', label: 'Tipo', visible: true },
-                        {
-                            id: 'rack_height_u',
-                            label: 'Altezza rack',
-                            visible: true,
-                        },
-                        { id: 'panel', label: 'Pannello', visible: true },
-                        {
-                            id: 'devices_count',
-                            label: 'Dispositivi',
-                            visible: true,
-                        },
-                    ]}
-                    value={(m, c) =>
-                        c === 'rack_height_u'
-                            ? (m.rack_height_u ?? 'Non rackmount')
-                            : c === 'type'
-                              ? (m.model_type?.name ?? null)
-                              : c === 'manufacturer'
-                                ? m.manufacturer.name
-                                : c === 'panel'
-                                  ? m.panel
-                                      ? 'Con pannello'
-                                      : 'Senza pannello'
-                                  : (m[c] ?? 0)
-                    }
-                    render={(m, c) =>
-                        c === 'rack_height_u' ? (
-                            m.rack_height_u ? (
-                                <span className="tabular-nums">
-                                    {m.rack_height_u} U
-                                </span>
-                            ) : (
-                                <span className="text-muted-foreground">
-                                    Non rackmount
-                                </span>
-                            )
-                        ) : c === 'type' ? (
-                            m.model_type ? (
-                                <Badge variant="secondary">
-                                    {m.model_type.name}
-                                </Badge>
-                            ) : (
-                                <span className="text-muted-foreground">—</span>
-                            )
-                        ) : c === 'manufacturer' ? (
-                            m.manufacturer.name
-                        ) : c === 'panel' ? (
-                            m.panel ? (
-                                <div className="w-72 max-w-full">
-                                    <PanelViewer
-                                        panel={m.panel}
-                                        assetUrls={m.assetUrls ?? {}}
-                                        compact
-                                    />
-                                </div>
-                            ) : (
-                                <span className="text-muted-foreground">
-                                    Senza pannello
-                                </span>
-                            )
-                        ) : c === 'name' ? (
-                            <TextLink
-                                href={catalogUrl({ model: m.id })}
-                                only={modelProps}
-                                preserveState
-                                preserveScroll
-                                onStart={() => setOpenId(m.id)}
-                            >
-                                {m.name}
-                            </TextLink>
-                        ) : (
-                            <span className="tabular-nums">
-                                {m.devices_count}
-                            </span>
                         )
                     }
-                    empty={
-                        models.length
-                            ? 'Nessun modello trovato'
-                            : 'Nessun modello'
-                    }
                 />
+                <Tabs
+                    value={tab}
+                    onValueChange={(value) => {
+                        // The page already holds the three lists: only the address changes.
+                        const next = value as Props['tab'];
+                        router.push({
+                            url: catalogUrl({ tab: next }),
+                            props: (props) => ({ ...props, tab: next }),
+                            preserveState: true,
+                            preserveScroll: true,
+                        });
+                    }}
+                    className="gap-4"
+                >
+                    {canManage ? (
+                        <TabsList aria-label="Sezione del catalogo">
+                            {(
+                                [
+                                    ['models', 'Modelli', LayoutTemplate, models],
+                                    [
+                                        'manufacturers',
+                                        'Produttori',
+                                        Factory,
+                                        manufacturers,
+                                    ],
+                                    ['types', 'Tipi', Shapes, types],
+                                ] as const
+                            ).map(([value, label, Icon, items]) => (
+                                <TabsTrigger key={value} value={value}>
+                                    <Icon />
+                                    {label}
+                                    <Badge
+                                        variant="secondary"
+                                        className="tabular-nums"
+                                    >
+                                        {items.length}
+                                    </Badge>
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+                    ) : null}
+                    <TabsContent value="models">
+                        <DataTable
+                            name="device-models"
+                            variant="list"
+                            searchLabel="Cerca modelli"
+                            total={models.length}
+                            filterKey={[
+                                manufacturerId,
+                                typeFilter,
+                                panelFilter,
+                            ].join()}
+                            onRowClick={(m) => openModel(m.id)}
+                            activeFilters={
+                                Number(manufacturerId !== null) +
+                                Number(typeFilter !== ALL) +
+                                Number(panelFilter !== ALL)
+                            }
+                            filters={
+                                models.length ? (
+                                    <>
+                                        {manufacturerIds.size > 1 ||
+                                        manufacturerId !== null ? (
+                                            <Select
+                                                value={String(manufacturerId ?? ALL)}
+                                                onValueChange={(value) =>
+                                                    visit({
+                                                        manufacturer:
+                                                            value === ALL
+                                                                ? null
+                                                                : Number(value),
+                                                    })
+                                                }
+                                            >
+                                                <SelectTrigger
+                                                    className="w-full"
+                                                    aria-label="Filtra per produttore"
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectItem value={ALL}>
+                                                            Tutti i produttori
+                                                        </SelectItem>
+                                                        {manufacturers
+                                                            .filter(
+                                                                (m) =>
+                                                                    manufacturerIds.has(
+                                                                        m.id,
+                                                                    ) ||
+                                                                    m.id ===
+                                                                        manufacturerId,
+                                                            )
+                                                            .map((m) => (
+                                                                <SelectItem
+                                                                    key={m.id}
+                                                                    value={String(m.id)}
+                                                                >
+                                                                    {m.name}
+                                                                </SelectItem>
+                                                            ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        ) : null}
+                                        {usedTypes.length > 1 ||
+                                        (usedTypes.length && untyped) ? (
+                                            <Select
+                                                value={typeFilter}
+                                                onValueChange={setTypeFilter}
+                                            >
+                                                <SelectTrigger
+                                                    className="w-full"
+                                                    aria-label="Filtra per tipo"
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectItem value={ALL}>
+                                                            Tutti i tipi
+                                                        </SelectItem>
+                                                        {usedTypes.map((type) => (
+                                                            <SelectItem
+                                                                key={type.id}
+                                                                value={String(type.id)}
+                                                            >
+                                                                {type.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                        {untyped ? (
+                                                            <SelectItem value={NONE}>
+                                                                Senza tipo
+                                                            </SelectItem>
+                                                        ) : null}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        ) : null}
+                                        <Select
+                                            value={panelFilter}
+                                            onValueChange={setPanelFilter}
+                                        >
+                                            <SelectTrigger
+                                                className="w-full"
+                                                aria-label="Filtra per pannello"
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectItem value={ALL}>
+                                                        Tutti i pannelli
+                                                    </SelectItem>
+                                                    <SelectItem value="with">
+                                                        Con pannello
+                                                    </SelectItem>
+                                                    <SelectItem value="without">
+                                                        Senza pannello
+                                                    </SelectItem>
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                        {filtering ? (
+                                            <Button
+                                                variant="ghost"
+                                                className="justify-start"
+                                                onClick={clearFilters}
+                                            >
+                                                Azzera filtri
+                                            </Button>
+                                        ) : null}
+                                    </>
+                                ) : null
+                            }
+                            rows={filtered}
+                            columns={[
+                                { id: 'name', label: 'Modello', visible: true },
+                                {
+                                    id: 'manufacturer',
+                                    label: 'Produttore',
+                                    visible: true,
+                                },
+                                { id: 'type', label: 'Tipo', visible: true },
+                                {
+                                    id: 'rack_height_u',
+                                    label: 'Altezza rack',
+                                    visible: true,
+                                },
+                                { id: 'panel', label: 'Pannello', visible: true },
+                                {
+                                    id: 'devices_count',
+                                    label: 'Dispositivi',
+                                    visible: true,
+                                },
+                            ]}
+                            value={(m, c) =>
+                                c === 'rack_height_u'
+                                    ? (m.rack_height_u ?? 'Non rackmount')
+                                    : c === 'type'
+                                      ? (m.model_type?.name ?? null)
+                                      : c === 'manufacturer'
+                                        ? m.manufacturer.name
+                                        : c === 'panel'
+                                          ? m.panel
+                                              ? 'Con pannello'
+                                              : 'Senza pannello'
+                                          : (m[c] ?? 0)
+                            }
+                            render={(m, c) =>
+                                c === 'rack_height_u' ? (
+                                    m.rack_height_u ? (
+                                        <span className="tabular-nums">
+                                            {m.rack_height_u} U
+                                        </span>
+                                    ) : (
+                                        <span className="text-muted-foreground">
+                                            Non rackmount
+                                        </span>
+                                    )
+                                ) : c === 'type' ? (
+                                    m.model_type ? (
+                                        <Badge variant="secondary">
+                                            {m.model_type.name}
+                                        </Badge>
+                                    ) : (
+                                        <span className="text-muted-foreground">—</span>
+                                    )
+                                ) : c === 'manufacturer' ? (
+                                    m.manufacturer.name
+                                ) : c === 'panel' ? (
+                                    m.panel ? (
+                                        <div className="w-72 max-w-full">
+                                            <PanelViewer
+                                                panel={m.panel}
+                                                assetUrls={m.assetUrls ?? {}}
+                                                compact
+                                            />
+                                        </div>
+                                    ) : (
+                                        <span className="text-muted-foreground">
+                                            Senza pannello
+                                        </span>
+                                    )
+                                ) : c === 'name' ? (
+                                    <TextLink
+                                        href={catalogUrl({ model: m.id })}
+                                        only={modelProps}
+                                        preserveState
+                                        preserveScroll
+                                        onStart={() => setOpenId(m.id)}
+                                    >
+                                        {m.name}
+                                    </TextLink>
+                                ) : (
+                                    <span className="tabular-nums">
+                                        {m.devices_count}
+                                    </span>
+                                )
+                            }
+                            empty={
+                                models.length
+                                    ? 'Nessun modello trovato'
+                                    : 'Nessun modello'
+                            }
+                        />
+                    </TabsContent>
+                    <TabsContent value="manufacturers">
+                        <ManufacturerTable manufacturers={manufacturers} />
+                    </TabsContent>
+                    <TabsContent value="types">
+                        <TypeTable types={types} />
+                    </TabsContent>
+                </Tabs>
             </div>
             <ModelSheet
                 model={models.find((m) => m.id === openId) ?? null}
@@ -398,46 +434,6 @@ export default function Models({
                 types={types}
                 onClose={() => openModel(null)}
             />
-            {canManage ? (
-                <Sheet
-                    open={tab !== 'models'}
-                    onOpenChange={(open) => !open && visit({ tab: 'models' })}
-                >
-                    <SheetContent
-                        overlayClassName="bg-black/30"
-                        className="w-full gap-0 overflow-y-auto sm:max-w-4xl"
-                    >
-                        <SheetHeader className="flex-row items-center justify-between gap-4 border-b px-6 py-4 pr-12">
-                            <SheetTitle>
-                                {tab === 'types' ? 'Tipi' : 'Produttori'}
-                            </SheetTitle>
-                            {tab === 'types' ? (
-                                <CatalogForm
-                                    key="type"
-                                    kind="type"
-                                    title="Nuovo tipo"
-                                    action={storeType.form()}
-                                />
-                            ) : (
-                                <CatalogForm
-                                    key="manufacturer"
-                                    title="Nuovo produttore"
-                                    action={storeManufacturer.form()}
-                                />
-                            )}
-                        </SheetHeader>
-                        <div className="px-6 py-5">
-                            {tab === 'types' ? (
-                                <TypeTable types={types} />
-                            ) : (
-                                <ManufacturerTable
-                                    manufacturers={manufacturers}
-                                />
-                            )}
-                        </div>
-                    </SheetContent>
-                </Sheet>
-            ) : null}
         </>
     );
 }

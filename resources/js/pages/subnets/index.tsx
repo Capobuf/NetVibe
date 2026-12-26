@@ -3,7 +3,7 @@ import {
     type UnifiObservation,
 } from '@/components/networks/unifi-observation';
 import { useSiteContext } from '@/hooks/use-site-context';
-import { formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
 import {
     NetworkExclusionAction,
     NetworkVisibilityFilter,
@@ -424,7 +424,16 @@ function SubnetList({
                                                     (column) => (
                                                         <TableCell
                                                             key={column.id}
-                                                            className="py-1 tabular-nums"
+                                                            className={cn(
+                                                                'py-1 tabular-nums',
+                                                                // Takes the width left by the other columns, so a long text does not push the actions out of view.
+                                                                column.id ===
+                                                                'description'
+                                                                    ? 'w-full max-w-0 min-w-48'
+                                                                    : column.id !==
+                                                                          'cidr' &&
+                                                                          'max-w-xs',
+                                                            )}
                                                         >
                                                             {column.id ===
                                                             'cidr' ? (
@@ -641,7 +650,7 @@ function CellText({ text }: { text?: string | null }) {
             }
         >
             <TooltipTrigger asChild>
-                <span ref={ref} className="block max-w-xs truncate">
+                <span ref={ref} className="block truncate">
                     {text}
                 </span>
             </TooltipTrigger>

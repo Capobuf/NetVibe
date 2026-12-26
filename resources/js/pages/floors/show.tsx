@@ -1008,6 +1008,7 @@ function FloorEditor({
                 };
                 form.setDefaults(data);
                 form.setData(data);
+                setError('');
                 setCreated([]);
                 setMode('normal');
                 setEditing(false);

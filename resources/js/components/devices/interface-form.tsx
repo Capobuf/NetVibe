@@ -338,6 +338,8 @@ export function InterfaceForm({
                                         MAC interfaccia
                                     </FieldLabel>
                                     <Input
+                                        // Linking an IP can change the saved MAC: the field follows it.
+                                        key={item?.mac_address}
                                         id={`${id}-mac`}
                                         name="mac_address"
                                         defaultValue={

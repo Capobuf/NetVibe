@@ -45,7 +45,7 @@ export function AddIpForm({
     site,
     device,
     ports,
-    ips,
+    ips: receivedIps,
     initialInterface,
     subnets,
     statuses,
@@ -72,6 +72,10 @@ export function AddIpForm({
 }) {
     const interfaces = device.interfaces;
     const id = useId();
+    // The answer to a rejected save comes without this optional prop: the form and its errors must stay.
+    const [lastIps, setLastIps] = useState(receivedIps);
+    if (receivedIps && receivedIps !== lastIps) setLastIps(receivedIps);
+    const ips = receivedIps ?? lastIps;
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [creating, setCreating] = useState(false);
     const [subnetId, setSubnetId] = useState('');

@@ -3,6 +3,7 @@ import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { CanvasToolbar, EditModeActions } from '@/components/canvas-toolbar';
 import { DeleteButton } from '@/components/delete-button';
+import InputError from '@/components/input-error';
 import { SaveButton } from '@/components/save-button';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
@@ -295,7 +296,11 @@ function RackEditor({
     }));
     const feedback =
         error ||
-        Object.values(errors).join(' ') ||
+        // The name and the floor show their own error in the properties.
+        Object.entries(errors)
+            .filter(([field]) => field !== 'name' && field !== 'floor')
+            .map(([, message]) => message)
+            .join(' ') ||
         imageError ||
         topologyNotice;
 
@@ -714,6 +719,11 @@ function RackEditor({
                 );
                 if (tab === 'add') setTab('properties');
                 succeeded = true;
+            },
+            onError: (errors) => {
+                if (!errors.name && !errors.floor) return;
+                setSelectedKey(null);
+                setTab('properties');
             },
             onFinish: () => {
                 form.transform((draft) => draft);
@@ -1518,7 +1528,11 @@ function RackEditor({
                                                     <h2 className="text-sm font-medium">
                                                         Proprietà del rack
                                                     </h2>
-                                                    <Field>
+                                                    <Field
+                                                        data-invalid={
+                                                            !!errors.name
+                                                        }
+                                                    >
                                                         <FieldLabel htmlFor="rack-name">
                                                             Nome *
                                                         </FieldLabel>
@@ -1536,6 +1550,16 @@ function RackEditor({
                                                             }
                                                             disabled={
                                                                 processing
+                                                            }
+                                                            aria-invalid={
+                                                                !!errors.name
+                                                            }
+                                                            aria-describedby="rack-name-error"
+                                                        />
+                                                        <InputError
+                                                            id="rack-name-error"
+                                                            message={
+                                                                errors.name
                                                             }
                                                         />
                                                     </Field>

@@ -77,6 +77,7 @@ export function UnifiConnectionForm({
                     </SheetDescription>
                 </SheetHeader>
                 <form
+                    noValidate
                     className="flex flex-1 flex-col"
                     onSubmit={(event) => {
                         event.preventDefault();

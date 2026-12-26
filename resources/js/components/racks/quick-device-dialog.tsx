@@ -73,7 +73,7 @@ export function QuickDeviceDialog({
                         {model?.manufacturer.name} · {model?.name}
                     </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={submit}>
+                <form noValidate onSubmit={submit}>
                     <FieldGroup>
                         <Field data-invalid={!!errors.name}>
                             <FieldLabel htmlFor={`${id}-name`}>Nome *</FieldLabel>

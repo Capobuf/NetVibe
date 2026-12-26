@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import AlertError from '@/components/alert-error';
 import { DeleteButton } from '@/components/delete-button';
+import { focusFirstInvalid } from '@/lib/focus';
 import { requestFailure, type RequestFailure } from '@/lib/http';
 import { IntegrationTabs } from '@/components/integration-tabs';
 import { ListPageHeader } from '@/components/list-page-header';
@@ -425,7 +426,10 @@ function SnipeItForm({
                 company ? companyRoutes.test(company.id) : globalRoutes.test(),
             );
             // Validation errors resolve without a result and are shown on their fields.
-            if (!checked) return;
+            if (!checked) {
+                focusFirstInvalid();
+                return;
+            }
             setResult(checked);
             if (!checked.draft) setSavedCheck(checked);
         } catch (failure) {
@@ -1107,6 +1111,7 @@ function SnipeItForm({
                                 )
                             ) : (
                                 <form
+                                    noValidate
                                     onSubmit={(event) => {
                                         event.preventDefault();
                                         submit();
@@ -1193,6 +1198,7 @@ function SnipeItForm({
                                     editor={
                                         connectionStep === 'current' ? (
                                             <form
+                                                noValidate
                                                 className="flex flex-col gap-5"
                                                 onSubmit={(event) => {
                                                     event.preventDefault();

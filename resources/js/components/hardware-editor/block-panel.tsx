@@ -84,6 +84,7 @@ export function BlockPanel({
                     (portCounts[upperStep] - portCounts[upperStep - 1]);
     return (
         <form
+            noValidate
             className="flex h-full flex-col"
             onKeyDown={(event) => {
                 if (event.key === 'Escape' && !event.defaultPrevented) {
@@ -93,7 +94,12 @@ export function BlockPanel({
             }}
             onSubmit={(event) => {
                 event.preventDefault();
-                onInsert();
+                // The field already shows its limits: the options still hold its last valid value.
+                const invalid = event.currentTarget.querySelector<HTMLElement>(
+                    '[type="number"][aria-invalid="true"]',
+                );
+                if (invalid) invalid.focus();
+                else onInsert();
             }}
         >
             <h2 className="flex min-h-14 items-center gap-2 border-b px-4 py-2 text-sm font-medium">

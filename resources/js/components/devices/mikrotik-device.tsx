@@ -244,6 +244,7 @@ function MikrotikPanel({ connection, ...route }: Props) {
         );
     const settings = (
         <form
+            noValidate
             onSubmit={(event) => {
                 event.preventDefault();
                 form.transform(splitAddressPort);

@@ -77,6 +77,7 @@ export default function DeleteUser() {
                                             name="password"
                                             ref={passwordInput}
                                             autoComplete="current-password"
+                                            aria-invalid={!!errors.password}
                                         />
 
                                         <InputError

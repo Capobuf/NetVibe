@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -100,6 +101,31 @@ class CompanySitesTest extends TestCase
             'company_id' => $otherCompany->id,
             'name' => 'Milano',
         ]);
+    }
+
+    public function test_site_names_are_unique_within_a_company(): void
+    {
+        $this->actingAs(User::factory()->create(['is_superadmin' => true]));
+        $error = ['name' => 'Esiste già una sede con questo nome in questa azienda.'];
+        $company = Company::create(['name' => 'Alfa']);
+        $torino = $company->sites()->create(['name' => null]);
+        $store = route('companies.sites.store', $company);
+
+        // The first pair names both sites: a refusal must also undo the name given to the existing one.
+        $this->post($store, ['existing_site_name' => 'Torino', 'name' => 'Torino'])->assertSessionHasErrors($error);
+        $this->assertNull($torino->fresh()->name);
+        $this->post($store, ['existing_site_name' => 'Torino', 'name' => 'Roma'])->assertSessionHasNoErrors();
+        $this->post($store, ['name' => 'Roma'])->assertSessionHasErrors($error);
+        $this->patch(route('companies.sites.update', [$company, $torino]), ['name' => 'Roma'])->assertSessionHasErrors($error);
+        $this->patch(route('companies.sites.update', [$company, $torino]), ['name' => 'Torino'])->assertSessionHasNoErrors();
+        $this->assertSame(['Torino', 'Roma'], $company->sites()->orderBy('id')->pluck('name')->all());
+
+        $other = Company::create(['name' => 'Beta']);
+        $other->sites()->create(['name' => null]);
+        $this->post(route('companies.sites.store', $other), ['existing_site_name' => 'Torino', 'name' => 'Roma'])->assertSessionHasNoErrors();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        $company->sites()->create(['name' => 'Roma']);
     }
 
     public function test_unassigned_users_cannot_access_company_data(): void

@@ -44,6 +44,7 @@ export function RackForm({
                     <DialogTitle>Nuovo rack</DialogTitle>
                 </DialogHeader>
                 <Form
+                    noValidate
                     {...store.form({ company, site })}
                     onSuccess={() => setOpen(false)}
                     options={{ preserveScroll: true }}

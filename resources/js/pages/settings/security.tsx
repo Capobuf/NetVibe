@@ -72,6 +72,7 @@ export default function Security(props: Props) {
                                     name="current_password"
                                     className="mt-1 block w-full"
                                     autoComplete="current-password"
+                                    aria-invalid={!!errors.current_password}
                                 />
 
                                 <InputError message={errors.current_password} />
@@ -87,6 +88,7 @@ export default function Security(props: Props) {
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
                                     passwordrules={props.passwordRules}
+                                    aria-invalid={!!errors.password}
                                 />
 
                                 <InputError message={errors.password} />
@@ -103,6 +105,9 @@ export default function Security(props: Props) {
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
                                     passwordrules={props.passwordRules}
+                                    aria-invalid={
+                                        !!errors.password_confirmation
+                                    }
                                 />
 
                                 <InputError

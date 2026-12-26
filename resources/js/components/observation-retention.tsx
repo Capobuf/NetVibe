@@ -56,6 +56,7 @@ export function ObservationRetention({
                     <PopoverTitle>IP rilevati automaticamente</PopoverTitle>
                 </PopoverHeader>
                 <form
+                    noValidate
                     className="flex flex-col gap-4"
                     onSubmit={(event) => {
                         event.preventDefault();

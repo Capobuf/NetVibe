@@ -86,6 +86,7 @@ export default function SiteForm({
                 </DialogHeader>
                 <div hidden={deleting}>
                     <Form
+                        noValidate
                         {...(site
                             ? actions.update.form({
                                   company: company.id,

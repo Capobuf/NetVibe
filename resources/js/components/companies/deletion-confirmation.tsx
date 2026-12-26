@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { Trash2, TriangleAlert } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { focusFirstInvalid } from '@/lib/focus';
 import type { RouteFormDefinition } from '@/wayfinder';
 
 export function DeletionConfirmation({
@@ -35,10 +36,19 @@ export function DeletionConfirmation({
     onSuccess: () => void;
 }) {
     const id = useId();
+    const [unconfirmed, setUnconfirmed] = useState(false);
 
     return (
         <Form
+            noValidate
             {...action}
+            // Checked here: a refusal from the server means that the impact has to be loaded again.
+            onBefore={(visit) => {
+                const confirmed = 'confirmed' in (visit.data as object);
+                setUnconfirmed(!confirmed);
+                if (!confirmed) focusFirstInvalid();
+                return confirmed;
+            }}
             onSuccess={onSuccess}
             onError={onError}
             options={{ preserveScroll: true }}
@@ -62,10 +72,11 @@ export function DeletionConfirmation({
                             required
                             autoFocus={!details}
                             disabled={processing || disabled}
-                            aria-invalid={Boolean(errors.confirmed)}
-                            aria-describedby={
-                                errors.confirmed ? `${id}-error` : undefined
+                            onCheckedChange={() => setUnconfirmed(false)}
+                            aria-invalid={
+                                unconfirmed || Boolean(errors.confirmed)
                             }
+                            aria-describedby={`${id}-error`}
                         />
                         <Label htmlFor={id} className="leading-relaxed">
                             Ho letto l’impatto e confermo l’eliminazione
@@ -74,7 +85,11 @@ export function DeletionConfirmation({
                     </div>
                     <InputError
                         id={`${id}-error`}
-                        message={Object.values(errors).join(' ')}
+                        message={
+                            unconfirmed
+                                ? 'Spunta la casella per confermare.'
+                                : Object.values(errors).join(' ')
+                        }
                     />
                     <DialogFooter className="flex-row items-center justify-end">
                         <Button

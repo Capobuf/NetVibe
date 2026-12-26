@@ -83,6 +83,7 @@ export default function VlanForm({
                 </DialogHeader>
                 <div hidden={deleting}>
                     <Form
+                        noValidate
                         {...(vlan
                             ? update.form({ ...route, vlan: vlan.id })
                             : store.form(route))}

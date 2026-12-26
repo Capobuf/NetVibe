@@ -242,6 +242,7 @@ export function DeviceForm({
                         className="flex min-h-0 flex-col data-[state=inactive]:hidden"
                     >
                         <Form
+                            noValidate
                             className="flex min-h-0 flex-1 flex-col"
                             {...(device
                                 ? linked

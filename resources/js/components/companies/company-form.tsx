@@ -79,6 +79,7 @@ export default function CompanyForm({
                 </DialogHeader>
                 <div hidden={deleting}>
                     <Form
+                        noValidate
                         {...(company ? update.form(company.id) : store.form())}
                         onSuccess={() => setOpen(false)}
                         onFlash={(flash) => {

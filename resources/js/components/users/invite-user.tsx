@@ -46,6 +46,7 @@ export default function InviteUser({
                     <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>
                 <Form
+                    noValidate
                     {...(company
                         ? companyStore.form(company.id)
                         : store.form())}

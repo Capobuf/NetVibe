@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 import * as React from "react"
 
+import { focusPageIfLost, leaveEscapeToList } from "@/lib/focus"
 import { cn } from "@/lib/utils"
 
 function Dialog({
@@ -47,6 +48,8 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  onEscapeKeyDown,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
@@ -59,6 +62,14 @@ function DialogContent({
           "*:shrink-0 bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-96 data-[state=open]:slide-in-from-bottom-2 fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-y-auto overscroll-contain max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg",
           className
         )}
+        onEscapeKeyDown={(event) => {
+          leaveEscapeToList(event)
+          onEscapeKeyDown?.(event)
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          focusPageIfLost()
+        }}
         {...props}
       >
         {children}

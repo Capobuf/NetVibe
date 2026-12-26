@@ -56,6 +56,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import InputError from '@/components/input-error';
 import { DeletionConfirmation } from '@/components/companies/deletion-confirmation';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
+import { focusFirstInvalid } from '@/lib/focus';
 import type { RouteFormDefinition } from '@/wayfinder';
 
 export function CatalogForm({
@@ -118,6 +119,8 @@ export function CatalogForm({
     );
     const [topology, setTopology] = useState(topologyChoice(item));
     const [creating, setCreating] = useState(false);
+    // The address of the request contains the manufacturer: without one there is nothing to send.
+    const [submitted, setSubmitted] = useState(false);
     const formAction =
         typeof action === 'function'
             ? manufacturer
@@ -130,6 +133,7 @@ export function CatalogForm({
     function setOpen(value: boolean) {
         (onOpenChange ?? setInternalOpen)(value);
         setRemoving(false);
+        setSubmitted(false);
         if (value) {
             setManufacturer(String(manufacturerId ?? ''));
             setType(String(item?.model_type_id ?? ''));
@@ -138,6 +142,11 @@ export function CatalogForm({
             );
             setTopology(topologyChoice(item));
         }
+    }
+    function manufacturerError(errors: Record<string, string>) {
+        return submitted && !manufacturer
+            ? 'Il campo produttore è obbligatorio.'
+            : errors.manufacturer_id;
     }
     // The caret goes after the name instead of selecting it.
     function focusName() {
@@ -162,8 +171,13 @@ export function CatalogForm({
             className={embedded ? 'flex flex-1 flex-col' : undefined}
         >
             <Form
+                noValidate
                 {...formAction}
-                onBefore={() => !!formAction && !creating}
+                onBefore={() => {
+                    setSubmitted(true);
+                    if (!formAction) focusFirstInvalid();
+                    return !!formAction && !creating;
+                }}
                 errorBag={onCreated ? 'newModel' : undefined}
                 transform={(data) => ({
                     ...data,
@@ -196,7 +210,9 @@ export function CatalogForm({
                         <div className="grid items-start gap-7 @2xl/field-group:grid-cols-2">
                             {manufacturers && (
                                 <Field
-                                    data-invalid={!!errors.manufacturer_id}
+                                    data-invalid={
+                                        !!manufacturerError(errors)
+                                    }
                                 >
                                     <FieldLabel
                                         htmlFor={`${id}-manufacturer`}
@@ -219,7 +235,7 @@ export function CatalogForm({
                                         }
                                         onCreatingChange={setCreating}
                                         disabled={processing || creating}
-                                        error={errors.manufacturer_id}
+                                        error={manufacturerError(errors)}
                                     />
                                 </Field>
                             )}

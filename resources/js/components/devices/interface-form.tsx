@@ -155,6 +155,7 @@ export function InterfaceForm({
                     className="flex flex-col gap-4"
                 >
                     <Form
+                        noValidate
                         id={`${id}-form`}
                         errorBag="interface"
                         onStart={() => setSubmitting(true)}

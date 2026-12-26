@@ -116,6 +116,9 @@ function MacroText({
         </>
     );
     const [current, ...others] = placeholderGroups(endpoint);
+    const shownErrors = value.trim()
+        ? errors
+        : [{ message: 'Inserisci un testo.' }, ...(errors ?? [])];
     return (
         <Field className="gap-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -186,10 +189,10 @@ function MacroText({
                 required
                 rows={2}
                 className="font-mono text-sm"
-                aria-invalid={!!errors?.length}
+                aria-invalid={!!shownErrors?.length}
                 onChange={(event) => onChange(event.target.value)}
             />
-            <FieldError errors={errors} />
+            <FieldError errors={shownErrors} />
         </Field>
     );
 }

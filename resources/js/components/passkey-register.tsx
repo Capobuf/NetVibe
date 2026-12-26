@@ -4,6 +4,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { focusFirstInvalid } from '@/lib/focus';
 
 type Props = {
     onSuccess: () => void;
@@ -33,6 +34,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     });
 
     const [showForm, setShowForm] = useState(false);
+    const [missingName, setMissingName] = useState(false);
     const { register, isLoading, error, isSupported } = usePasskeyRegister({
         onSuccess: () => {
             setName('');
@@ -45,6 +47,9 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
         e.preventDefault();
 
         if (!name.trim()) {
+            setMissingName(true);
+            focusFirstInvalid();
+
             return;
         }
 
@@ -53,6 +58,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     const handleCancel = () => {
         setShowForm(false);
+        setMissingName(false);
         setName('');
     };
 
@@ -74,6 +80,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     return (
         <form
+            noValidate
             onSubmit={handleSubmit}
             className="w-full space-y-4 rounded-lg border border-border bg-muted/50 p-4 text-left"
         >
@@ -83,13 +90,24 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     id="passkey-name"
                     type="text"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                        setName(e.target.value);
+                        setMissingName(false);
+                    }}
                     placeholder="Ad esempio: MacBook Pro, iPhone"
                     className="mt-1 block w-full border-foreground/20"
                     required
-                    // At least one character that is not a space.
-                    pattern=".*\S.*"
+                    aria-invalid={missingName}
+                    aria-describedby="passkey-name-error"
                     autoFocus
+                />
+                <InputError
+                    id="passkey-name-error"
+                    message={
+                        missingName
+                            ? 'Il campo nome è obbligatorio.'
+                            : undefined
+                    }
                 />
             </div>
 

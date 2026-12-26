@@ -35,6 +35,7 @@ export default function Profile({
 
             <Card>
                 <Form
+                    noValidate
                     {...ProfileController.update.form()}
                     options={{
                         preserveScroll: true,
@@ -55,6 +56,7 @@ export default function Profile({
                                     required
                                     autoComplete="name"
                                     placeholder="Nome completo"
+                                    aria-invalid={!!errors.name}
                                 />
 
                                 <InputError
@@ -75,6 +77,7 @@ export default function Profile({
                                     readOnly={processing}
                                     required
                                     autoComplete="username"
+                                    aria-invalid={!!errors.email}
                                 />
 
                                 <InputError

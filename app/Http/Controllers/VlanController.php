@@ -65,7 +65,7 @@ class VlanController extends Controller
     {
         $data = $request->validate(['mode' => ['required', 'in:keep_subnets,delete_subnets']]);
 
-        DB::transaction(function () use ($request, $company, $site, $vlan, $data) {
+        $subnets = DB::transaction(function () use ($request, $company, $site, $vlan, $data) {
             $impact = DeletionImpact::networks($company, $site, vlan: $vlan);
             $request->ensureUnchanged($impact);
             if ($data['mode'] === 'delete_subnets') {
@@ -75,10 +75,15 @@ class VlanController extends Controller
             }
             DB::table('mikrotik_sources')->where('vlan_id', $vlan->id)->update(['vlan_id' => null]);
             $vlan->delete();
+
+            return count($impact['subnets']);
         }, 3);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $data['mode'] === 'delete_subnets'
-            ? 'VLAN e subnet associate eliminate.' : 'VLAN eliminata. Subnet e documentazione conservate senza VLAN.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => match (true) {
+            $subnets === 0 => 'VLAN eliminata.',
+            $data['mode'] === 'delete_subnets' => 'VLAN e subnet associate eliminate.',
+            default => 'VLAN eliminata. Subnet e documentazione conservate senza VLAN.',
+        }]);
 
         return to_route('companies.sites.vlans.index', [$company, $site]);
     }

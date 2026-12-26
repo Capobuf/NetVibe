@@ -67,6 +67,7 @@ class RackController extends Controller
 
             return $company->sites()->findOrFail($site->id)->racks()->create([...$data, 'height_u' => 24, 'numbering' => 'bottom-up']);
         }, 3);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Rack creato.']);
 
         return to_route('companies.sites.racks.show', [$company, $site, $rack, 'edit' => 1]);
     }

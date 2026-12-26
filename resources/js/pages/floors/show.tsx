@@ -41,6 +41,7 @@ import {
 import { EmptyState } from '@/components/empty-state';
 import { FloorContextMenu } from '@/components/floor-plans/floor-context-menu';
 import { FloorDeviceDialog } from '@/components/floor-plans/floor-device-dialog';
+import InputError from '@/components/input-error';
 import {
     FloorLayers,
     type FloorLayer,
@@ -108,6 +109,7 @@ import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { floorLinks, type FloorLinkRow } from '@/lib/floor-links';
 import { canRestack, nextName, restack } from '@/lib/floor-plan';
+import { focusFirstInvalid } from '@/lib/focus';
 import type { LayerOrderAction } from '@/lib/hardware-editor/document';
 import { cn, counted, formatDateTime } from '@/lib/utils';
 import {
@@ -486,6 +488,7 @@ function FloorEditor({
     const [cropDraft, setCropDraft] = useState<FloorCrop | null>(null);
     // Pixels between two points of a known distance, waiting for the metres.
     const [measured, setMeasured] = useState<number | null>(null);
+    const [invalidScale, setInvalidScale] = useState(false);
     const [creating, setCreating] = useState<
         (Point & { modelId: number | null }) | null
     >(null);
@@ -837,7 +840,7 @@ function FloorEditor({
         );
     }
     function createDevice(
-        modelId: number,
+        modelId: number | null,
         name: string,
         point: Point,
         footprint?: Pick<FloorItem, 'width' | 'height'>,
@@ -1602,6 +1605,7 @@ function FloorEditor({
                                                 b.y - a.y,
                                             );
                                             setMode('normal');
+                                            setInvalidScale(false);
                                             if (pixels >= 5)
                                                 setMeasured(pixels);
                                         }}
@@ -2150,19 +2154,22 @@ function FloorEditor({
                         <DialogTitle>Scala del piano</DialogTitle>
                     </DialogHeader>
                     <form
+                        noValidate
                         className="flex flex-col gap-4"
                         onSubmit={(event) => {
                             event.preventDefault();
-                            applyScale(
-                                Number(
-                                    new FormData(event.currentTarget).get(
-                                        'metres',
-                                    ),
-                                ),
+                            const metres = Number(
+                                new FormData(event.currentTarget).get('metres'),
                             );
+                            if (metres >= 0.01) {
+                                applyScale(metres);
+                                return;
+                            }
+                            setInvalidScale(true);
+                            focusFirstInvalid();
                         }}
                     >
-                        <Field>
+                        <Field data-invalid={invalidScale}>
                             <FieldLabel htmlFor="floor-scale-metres">
                                 Distanza reale (m) *
                             </FieldLabel>
@@ -2175,6 +2182,16 @@ function FloorEditor({
                                 step={0.01}
                                 required
                                 autoFocus
+                                aria-invalid={invalidScale}
+                                aria-describedby="floor-scale-error"
+                            />
+                            <InputError
+                                id="floor-scale-error"
+                                message={
+                                    invalidScale
+                                        ? 'Inserisci una distanza di almeno 0,01 m.'
+                                        : undefined
+                                }
                             />
                         </Field>
                         <DialogFooter>

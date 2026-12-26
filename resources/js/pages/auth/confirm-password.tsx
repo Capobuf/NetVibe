@@ -36,6 +36,7 @@ export default function ConfirmPassword() {
                                 name="password"
                                 autoComplete="current-password"
                                 autoFocus
+                                aria-invalid={!!errors.password}
                             />
 
                             <InputError message={errors.password} />

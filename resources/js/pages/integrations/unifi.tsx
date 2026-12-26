@@ -1,7 +1,7 @@
 import { UnifiMark } from '@/components/unifi-mark';
 import { Head, usePage } from '@inertiajs/react';
 import {
-    ChevronRight,
+    ChevronDown,
     Cloud,
     Plug,
     Plus,
@@ -19,6 +19,7 @@ import {
 } from '@/components/integration-header';
 import { IntegrationTabs } from '@/components/integration-tabs';
 import { ListPageHeader } from '@/components/list-page-header';
+import { TableSearch } from '@/components/table-search';
 import { index as unifiIndex } from '@/routes/administration/integrations/unifi';
 import { UnifiConnectionForm } from '@/components/unifi/connection-form';
 import {
@@ -32,27 +33,22 @@ import {
     type UnifiMode,
 } from '@/components/unifi/types';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
-    InputGroup,
-    InputGroupAddon,
-    InputGroupInput,
-} from '@/components/ui/input-group';
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
-    Item,
-    ItemActions,
     ItemContent,
     ItemDescription,
-    ItemGroup,
     ItemMedia,
-    ItemSeparator,
     ItemTitle,
 } from '@/components/ui/item';
 import { index as integrations } from '@/routes/administration/integrations';
 import { show as companySettings } from '@/routes/companies/settings';
 import { show as companyIntegrations } from '@/routes/companies/settings/integrations';
 import { index as companyUnifi } from '@/routes/companies/settings/integrations/unifi';
-import { formatDateTime } from '@/lib/utils';
+import { counted, formatDateTime } from '@/lib/utils';
 import type { Company } from '@/types/company';
 
 type Props = {
@@ -67,9 +63,7 @@ export default function Unifi({ company, connections, companies = [] }: Props) {
         mode: UnifiMode;
         connection?: UnifiConnection;
     } | null>(null);
-    const [openId, setOpenId] = useState<number | null>(null);
     const [search, setSearch] = useState('');
-    const opened = connections.find((connection) => connection.id === openId);
     // The administration manages Cloud Connectors; a company manages its own hosts.
     const mode: UnifiMode = company ? 'direct' : 'cloud';
     const manageable = (connection: UnifiConnection) =>
@@ -115,95 +109,99 @@ export default function Unifi({ company, connections, companies = [] }: Props) {
     const rows = company
         ? matching
         : matching.filter((connection) => connection.mode !== 'cloud');
-    const add = !auth.user.is_superadmin ? null : cloud ? (
-        <Button variant="outline" onClick={() => setOpenId(cloud.id)}>
-            <Settings2 data-icon="inline-start" />
-            Gestisci
-        </Button>
-    ) : (
-        <Button variant="outline" onClick={() => setEditor({ mode })}>
-            <Plus data-icon="inline-start" />
-            {company ? 'Aggiungi UniFi Host' : 'Configura'}
-        </Button>
-    );
+    const edit = (connection: UnifiConnection) =>
+        setEditor({ mode: connection.mode, connection });
+    const add =
+        !auth.user.is_superadmin || cloud ? null : (
+            // The main action of the page only until there is an access.
+            <Button
+                variant={company && connections.length ? 'outline' : 'default'}
+                onClick={() => setEditor({ mode })}
+            >
+                {company ? (
+                    <Plus data-icon="inline-start" />
+                ) : (
+                    <Settings2 data-icon="inline-start" />
+                )}
+                {company ? 'Aggiungi UniFi Host' : 'Configura'}
+            </Button>
+        );
 
     return (
         <>
             <Head title={`UniFi · ${company?.name ?? 'Integrazioni'}`} />
-            <div className="flex max-w-6xl flex-col gap-6 p-4 md:p-6">
+            <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
                 {!company ? (
                     <ListPageHeader title="Integrazioni" icon={Plug} />
                 ) : null}
                 <IntegrationTabs value="unifi" company={company}>
                     <div className="flex min-w-0 flex-col gap-6">
-                        {company ? (
-                            <IntegrationHeader
-                                mark={<UnifiMark className="size-5" />}
-                                title="UniFi"
-                                state={state}
-                                details={
-                                    state === 'active'
-                                        ? 'Sincronizzazione ogni ora'
-                                        : undefined
-                                }
-                                description={
-                                    connections.length
-                                        ? [
-                                              connections.length === 1
-                                                  ? '1 accesso'
-                                                  : `${connections.length} accessi`,
-                                              linkedSites === 1
-                                                  ? '1 sito collegato'
-                                                  : `${linkedSites} siti collegati`,
-                                          ].join(' · ')
-                                        : undefined
-                                }
-                                actions={add}
+                        {cloud ? (
+                            <UnifiConnectionPanel
+                                key={cloud.id}
+                                connection={cloud}
+                                companies={companies}
+                                readonly={!manageable(cloud)}
+                                onEdit={() => edit(cloud)}
+                                header={(actions) => (
+                                    <IntegrationHeader
+                                        mark={<UnifiMark className="size-5" />}
+                                        title={unifiAccess.cloud}
+                                        state={connectionState(cloud)}
+                                        description={accessSummary(cloud)}
+                                        actions={actions}
+                                    />
+                                )}
                             />
                         ) : (
                             <IntegrationHeader
                                 mark={<UnifiMark className="size-5" />}
-                                title={unifiAccess.cloud}
-                                state={
-                                    cloud
-                                        ? connectionState(cloud)
-                                        : 'unconfigured'
+                                title={company ? 'UniFi' : unifiAccess.cloud}
+                                state={company ? state : 'unconfigured'}
+                                details={
+                                    company && state === 'active'
+                                        ? 'Sincronizzazione ogni ora'
+                                        : undefined
                                 }
                                 description={
-                                    cloud ? accessSummary(cloud) : undefined
+                                    company && connections.length
+                                        ? [
+                                              counted(
+                                                  connections.length,
+                                                  'accesso',
+                                                  'accessi',
+                                              ),
+                                              counted(
+                                                  linkedSites,
+                                                  'sito collegato',
+                                                  'siti collegati',
+                                              ),
+                                          ].join(' · ')
+                                        : undefined
                                 }
                                 actions={add}
                             />
                         )}
                         {/* The field stays while its own text narrows the list. */}
                         {rows.length > 3 || search ? (
-                            <InputGroup className="max-w-lg">
-                                <InputGroupAddon>
-                                    <Search />
-                                </InputGroupAddon>
-                                <InputGroupInput
-                                    type="search"
-                                    aria-label="Cerca accessi, console, siti o sedi"
-                                    placeholder="Cerca accessi, console, siti o sedi…"
-                                    value={search}
-                                    onChange={(event) =>
-                                        setSearch(event.target.value)
-                                    }
-                                />
-                            </InputGroup>
+                            <TableSearch
+                                label="Cerca accessi, console, siti o sedi"
+                                total={connections.length}
+                                value={search}
+                                onChange={setSearch}
+                            />
                         ) : null}
-                        {rows.length ? (
-                            <ItemGroup className="rounded-lg border">
-                                {rows.map((connection, position) => (
-                                    <AccessRow
-                                        key={connection.id}
-                                        connection={connection}
-                                        separator={position > 0}
-                                        onOpen={() => setOpenId(connection.id)}
-                                    />
-                                ))}
-                            </ItemGroup>
-                        ) : company || search ? (
+                        {rows.map((connection) => (
+                            <AccessRow
+                                key={connection.id}
+                                connection={connection}
+                                companies={companies}
+                                readonly={!manageable(connection)}
+                                defaultOpen={rows.length === 1}
+                                onEdit={() => edit(connection)}
+                            />
+                        ))}
+                        {!rows.length && (company || search) ? (
                             // The header already offers the add action.
                             <EmptyState
                                 icon={search ? Search : UnifiMark}
@@ -212,35 +210,12 @@ export default function Unifi({ company, connections, companies = [] }: Props) {
                                         ? 'Nessun risultato'
                                         : 'Nessun sito UniFi collegato'
                                 }
-                                className="border"
+                                className="w-full max-w-3xl flex-none border"
                             />
                         ) : null}
                     </div>
                 </IntegrationTabs>
             </div>
-            <Dialog
-                open={!!opened}
-                onOpenChange={(open) => {
-                    if (!open) setOpenId(null);
-                }}
-            >
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
-                    {opened ? (
-                        <UnifiConnectionPanel
-                            key={opened.id}
-                            connection={opened}
-                            companies={companies}
-                            readonly={!manageable(opened)}
-                            onEdit={() =>
-                                setEditor({
-                                    mode: opened.mode,
-                                    connection: opened,
-                                })
-                            }
-                        />
-                    ) : null}
-                </DialogContent>
-            </Dialog>
             {editor ? (
                 <UnifiConnectionForm
                     key={editor.connection?.id ?? editor.mode}
@@ -254,29 +229,32 @@ export default function Unifi({ company, connections, companies = [] }: Props) {
     );
 }
 
+/** One access of the list: it opens in place, so its dialogs never sit on another one. */
 function AccessRow({
     connection,
-    separator,
-    onOpen,
+    companies,
+    readonly,
+    defaultOpen,
+    onEdit,
 }: {
     connection: UnifiConnection;
-    separator: boolean;
-    onOpen: () => void;
+    companies: UnifiCompany[];
+    readonly: boolean;
+    defaultOpen: boolean;
+    onEdit: () => void;
 }) {
     return (
-        <>
-            {separator ? <ItemSeparator /> : null}
-            <Item asChild>
+        <Collapsible defaultOpen={defaultOpen} className="rounded-lg border">
+            <CollapsibleTrigger asChild>
                 <button
                     type="button"
-                    className="w-full text-left hover:bg-muted/50 focus-visible:bg-muted/50"
-                    onClick={onOpen}
+                    className="group flex w-full items-center gap-4 rounded-lg p-4 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                     <ItemMedia variant="icon">
                         {connection.mode === 'cloud' ? <Cloud /> : <Server />}
                     </ItemMedia>
                     <ItemContent className="min-w-0">
-                        <ItemTitle>
+                        <ItemTitle className="flex-wrap">
                             <span className="break-words">
                                 {connection.name}
                             </span>
@@ -284,10 +262,13 @@ function AccessRow({
                                 state={connectionState(connection)}
                             />
                         </ItemTitle>
-                        <ItemDescription className="line-clamp-none">
+                        <ItemDescription className="line-clamp-none break-words">
                             {[
                                 connection.mode === 'direct'
                                     ? unifiAccess.direct
+                                    : null,
+                                !readonly && connection.mode === 'direct'
+                                    ? connection.server_url
                                     : null,
                                 accessSummary(connection),
                             ]
@@ -295,12 +276,18 @@ function AccessRow({
                                 .join(' · ')}
                         </ItemDescription>
                     </ItemContent>
-                    <ItemActions>
-                        <ChevronRight className="size-4 text-muted-foreground" />
-                    </ItemActions>
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
                 </button>
-            </Item>
-        </>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="border-t p-4">
+                <UnifiConnectionPanel
+                    connection={connection}
+                    companies={companies}
+                    readonly={readonly}
+                    onEdit={onEdit}
+                />
+            </CollapsibleContent>
+        </Collapsible>
     );
 }
 
@@ -312,7 +299,7 @@ function accessSummary(connection: UnifiConnection) {
         connection.mode === 'cloud' && connection.hosts
             ? `${connection.selected_console_ids?.length ?? 0} di ${connection.hosts?.length ?? 0} console integrate`
             : null,
-        linked === 1 ? '1 sito collegato' : `${linked} siti collegati`,
+        counted(linked, 'sito collegato', 'siti collegati'),
         connection.checked_at
             ? `verificato il ${formatDateTime(connection.checked_at)}`
             : 'mai verificato',

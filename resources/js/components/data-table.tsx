@@ -11,7 +11,7 @@ import { IconButton } from '@/components/icon-button';
 import { TableColumns, type TableColumn } from '@/components/table-columns';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { TableSearch } from '@/components/table-search';
-import { TablePagination } from '@/components/table-pagination';
+import { TableCount, TablePagination } from '@/components/table-pagination';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -48,7 +48,6 @@ export function DataTable<
     rowOpensDialog = true,
     filters,
     activeFilters = 0,
-    headerActions,
     bulkActions,
     icon,
     empty = 'Nessun risultato',
@@ -72,7 +71,6 @@ export function DataTable<
     rowOpensDialog?: boolean;
     filters?: ReactNode;
     activeFilters?: number;
-    headerActions?: ReactNode;
     bulkActions?: (rows: Row[], clearSelection: () => void) => ReactNode;
     /** Icon of the listed object, for the empty state. */
     icon: ComponentType<{ className?: string }>;
@@ -233,7 +231,6 @@ export function DataTable<
                                 />
                             ))}
                             <TableActionsHead>
-                                {headerActions}
                                 {filters ? (
                                     <Popover>
                                         <PopoverTrigger asChild>
@@ -384,17 +381,12 @@ export function DataTable<
             {pagination ? (
                 <TablePagination {...pagination} />
             ) : (
-                <p
-                    role="status"
-                    className={
-                        isList
-                            ? 'sr-only'
-                            : 'text-sm text-muted-foreground tabular-nums'
-                    }
-                >
-                    {sorted.length}{' '}
-                    {sorted.length === 1 ? 'risultato' : 'risultati'}
-                </p>
+                <TableCount
+                    shown={sorted.length}
+                    total={server ? undefined : total}
+                    one="risultato"
+                    many="risultati"
+                />
             )}
         </div>
     );

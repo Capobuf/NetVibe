@@ -25,7 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cableTypes } from '@/lib/rack-cabling';
 import { TableColumns } from '@/components/table-columns';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
-import { TablePagination } from '@/components/table-pagination';
+import { TableCount, TablePagination } from '@/components/table-pagination';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -705,7 +705,13 @@ export default function SearchIndex({
                                                 visit({ per_page })
                                             }
                                         />
-                                    ) : null}
+                                    ) : (
+                                        <TableCount
+                                            shown={results.total}
+                                            one="indirizzo"
+                                            many="indirizzi"
+                                        />
+                                    )}
                                 </div>
                             ) : (
                                 <EmptyState

@@ -228,7 +228,7 @@ export function DeviceForm({
                                 ) : null}
                                 {snipeIt ? (
                                     <TabsTrigger value="snipe-it">
-                                        <SnipeItMark className="size-5" />
+                                        <SnipeItMark />
                                         Snipe-IT
                                     </TabsTrigger>
                                 ) : null}
@@ -713,7 +713,7 @@ export function DeviceForm({
                         <TabsContent
                             value="mikrotik"
                             forceMount
-                            className="min-h-0 overflow-y-auto p-6 data-[state=inactive]:hidden"
+                            className="flex min-h-0 flex-col gap-5 overflow-y-auto p-6 data-[state=inactive]:hidden"
                         >
                             <MikrotikDevice
                                 company={company}

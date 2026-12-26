@@ -38,6 +38,7 @@ import {
 } from '@/components/integration-header';
 import { IntegrationTabs } from '@/components/integration-tabs';
 import { ListPageHeader } from '@/components/list-page-header';
+import { SettingsColumn } from '@/components/settings-column';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -67,7 +68,7 @@ import {
 } from '@/components/ui/item';
 import { Spinner } from '@/components/ui/spinner';
 import type { PickerConfig } from '@/lib/google-picker';
-import { formatDateTime } from '@/lib/utils';
+import { counted, formatDateTime } from '@/lib/utils';
 import { index as administration } from '@/routes/administration';
 import { index as integrations } from '@/routes/administration/integrations';
 import {
@@ -131,14 +132,14 @@ export default function GoogleDrive(props: Props) {
     const add = () => setEditing({ companies: available });
     const connectButton = (variant: 'default' | 'outline') =>
         project.configured ? (
-            <Button asChild size="sm" variant={variant}>
+            <Button asChild variant={variant}>
                 <a href={connect.url()}>
                     <Plus data-icon="inline-start" />
                     Collega account
                 </a>
             </Button>
         ) : (
-            <Button size="sm" variant={variant} disabled>
+            <Button variant={variant} disabled>
                 <Plus data-icon="inline-start" />
                 Collega account
             </Button>
@@ -150,8 +151,8 @@ export default function GoogleDrive(props: Props) {
             status: project.configured
                 ? `ID client ${project.client_id}`
                 : 'Client OAuth e chiave API da inserire',
-            action: (
-                <Button size="sm" onClick={() => setProjectOpen(true)}>
+            action: (variant) => (
+                <Button variant={variant} onClick={() => setProjectOpen(true)}>
                     <Settings2 data-icon="inline-start" />
                     Configura
                 </Button>
@@ -163,14 +164,14 @@ export default function GoogleDrive(props: Props) {
             status: accounts.length
                 ? accounts.map((account) => account.email).join(', ')
                 : 'Nessun account collegato',
-            action: connectButton('default'),
+            action: connectButton,
         },
         {
             title: company ? 'Cartella di destinazione' : 'Aziende',
             done: syncs.length > 0,
             status: 'Nessuna sincronizzazione',
-            action: (
-                <Button size="sm" disabled={!canAdd} onClick={add}>
+            action: (variant) => (
+                <Button variant={variant} disabled={!canAdd} onClick={add}>
                     <Plus data-icon="inline-start" />
                     {company ? 'Scegli cartella' : 'Aggiungi aziende'}
                 </Button>
@@ -218,7 +219,7 @@ export default function GoogleDrive(props: Props) {
     return (
         <>
             <Head title={`Google Drive · ${company?.name ?? 'Integrazioni'}`} />
-            <div className="flex max-w-5xl flex-col gap-6 p-4 md:p-6">
+            <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
                 {!company ? (
                     <ListPageHeader title="Integrazioni" icon={Plug} />
                 ) : null}
@@ -228,24 +229,26 @@ export default function GoogleDrive(props: Props) {
                         title="Google Drive"
                         state={state}
                         description={
-                            company
-                                ? syncs[0]
-                                    ? `Foglio IPAM aggiornato ${intervalLabel(syncs[0].interval)}`
-                                    : 'IPAM non sincronizzato'
-                                : [
-                                      syncs.length === 1
-                                          ? '1 azienda sincronizzata'
-                                          : `${syncs.length} aziende sincronizzate`,
-                                      accounts.length === 1
-                                          ? '1 account'
-                                          : `${accounts.length} account`,
-                                  ].join(' · ')
+                            // Until it is set up, the guide below says what is missing.
+                            state === 'unconfigured' && !syncs.length
+                                ? undefined
+                                : company
+                                  ? syncs[0]
+                                      ? `Foglio IPAM aggiornato ${intervalLabel(syncs[0].interval)}`
+                                      : undefined
+                                  : [
+                                        counted(
+                                            syncs.length,
+                                            'azienda sincronizzata',
+                                            'aziende sincronizzate',
+                                        ),
+                                        `${accounts.length} account`,
+                                    ].join(' · ')
                         }
                         actions={
                             project.configured ? (
                                 <Button
                                     variant="outline"
-                                    size="sm"
                                     onClick={() => setProjectOpen(true)}
                                 >
                                     <Settings2 data-icon="inline-start" />
@@ -255,25 +258,37 @@ export default function GoogleDrive(props: Props) {
                         }
                     />
                     {steps.some((step) => !step.done) ? (
-                        <SetupGuide steps={steps} />
+                        <SettingsColumn>
+                            <SetupGuide steps={steps} />
+                        </SettingsColumn>
                     ) : null}
                     {company && syncs[0] ? (
-                        <CompanySync
-                            sync={syncs[0]}
-                            actions={actions(syncs[0])}
-                        />
+                        <SettingsColumn>
+                            <CompanySync
+                                sync={syncs[0]}
+                                actions={actions(syncs[0])}
+                            />
+                        </SettingsColumn>
                     ) : null}
                     {!company && syncs.length ? (
                         <section
                             className="flex flex-col gap-3"
                             aria-labelledby="drive-companies"
                         >
-                            <h2
-                                id="drive-companies"
-                                className="text-base font-medium"
-                            >
-                                Aziende
-                            </h2>
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <h2
+                                    id="drive-companies"
+                                    className="text-base font-medium"
+                                >
+                                    Aziende
+                                </h2>
+                                {canAdd ? (
+                                    <Button onClick={add}>
+                                        <Plus data-icon="inline-start" />
+                                        Aggiungi aziende
+                                    </Button>
+                                ) : null}
+                            </div>
                             <DataTable<DriveSync, Column>
                                 name="google-drive-syncs"
                                 icon={GoogleDriveMark}
@@ -325,14 +340,6 @@ export default function GoogleDrive(props: Props) {
                                     <SyncCell sync={sync} column={column} />
                                 )}
                                 actions={actions}
-                                headerActions={
-                                    canAdd ? (
-                                        <Button size="sm" onClick={add}>
-                                            <Plus data-icon="inline-start" />
-                                            Aggiungi aziende
-                                        </Button>
-                                    ) : null
-                                }
                                 defaultSort={{
                                     column: 'company',
                                     direction: 'asc',
@@ -341,51 +348,53 @@ export default function GoogleDrive(props: Props) {
                         </section>
                     ) : null}
                     {accounts.length ? (
-                        <Card>
-                            <CardHeader className="flex-row flex-wrap items-center justify-between gap-4">
-                                <CardTitle>Account Google</CardTitle>
-                                {connectButton('outline')}
-                            </CardHeader>
-                            <CardContent>
-                                <ItemGroup className="gap-2">
-                                    {accounts.map((account) => (
-                                        <Item
-                                            key={account.id}
-                                            variant="outline"
-                                            size="sm"
-                                            role="listitem"
-                                        >
-                                            <ItemMedia variant="icon">
-                                                <CircleUser />
-                                            </ItemMedia>
-                                            <ItemContent className="min-w-0">
-                                                <ItemTitle className="break-all">
-                                                    {account.email}
-                                                </ItemTitle>
-                                                <ItemDescription>
-                                                    {account.syncs_count === 1
-                                                        ? 'Usato da 1 azienda'
-                                                        : account.syncs_count
-                                                          ? `Usato da ${account.syncs_count} aziende`
-                                                          : 'Non in uso'}
-                                                </ItemDescription>
-                                            </ItemContent>
-                                            <ItemActions>
-                                                <IconButton
-                                                    label="Scollega account"
-                                                    variant="ghost"
-                                                    onClick={() =>
-                                                        setConfirm({ account })
-                                                    }
-                                                >
-                                                    <Unplug />
-                                                </IconButton>
-                                            </ItemActions>
-                                        </Item>
-                                    ))}
-                                </ItemGroup>
-                            </CardContent>
-                        </Card>
+                        <SettingsColumn>
+                            <Card>
+                                <CardHeader className="flex-row flex-wrap items-center justify-between gap-4">
+                                    <CardTitle>Account Google</CardTitle>
+                                    {connectButton('outline')}
+                                </CardHeader>
+                                <CardContent>
+                                    <ItemGroup className="gap-2">
+                                        {accounts.map((account) => (
+                                            <Item
+                                                key={account.id}
+                                                variant="outline"
+                                                size="sm"
+                                                role="listitem"
+                                            >
+                                                <ItemMedia variant="icon">
+                                                    <CircleUser />
+                                                </ItemMedia>
+                                                <ItemContent className="min-w-0">
+                                                    <ItemTitle className="break-all">
+                                                        {account.email}
+                                                    </ItemTitle>
+                                                    <ItemDescription>
+                                                        {account.syncs_count === 1
+                                                            ? 'Usato da 1 azienda'
+                                                            : account.syncs_count
+                                                              ? `Usato da ${account.syncs_count} aziende`
+                                                              : 'Non in uso'}
+                                                    </ItemDescription>
+                                                </ItemContent>
+                                                <ItemActions>
+                                                    <IconButton
+                                                        label="Scollega account"
+                                                        variant="ghost"
+                                                        onClick={() =>
+                                                            setConfirm({ account })
+                                                        }
+                                                    >
+                                                        <Unplug />
+                                                    </IconButton>
+                                                </ItemActions>
+                                            </Item>
+                                        ))}
+                                    </ItemGroup>
+                                </CardContent>
+                            </Card>
+                        </SettingsColumn>
                     ) : null}
                 </IntegrationTabs>
             </div>

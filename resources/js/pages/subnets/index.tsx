@@ -3,7 +3,7 @@ import {
     type UnifiObservation,
 } from '@/components/networks/unifi-observation';
 import { useSiteContext } from '@/hooks/use-site-context';
-import { cn, counted, formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
 import {
     NetworkExclusionAction,
     NetworkVisibilityFilter,
@@ -21,7 +21,7 @@ import { TableSearch } from '@/components/table-search';
 import { useTablePagination } from '@/hooks/use-table-pagination';
 import SubnetForm from '@/components/networks/subnet-form';
 import { TableColumns } from '@/components/table-columns';
-import { TablePagination } from '@/components/table-pagination';
+import { TableCount, TablePagination } from '@/components/table-pagination';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -170,6 +170,10 @@ function SubnetList({
         rows,
         JSON.stringify([search, filter, sort, grouped, visibility]),
     );
+    const visibleCount =
+        visibility === 'excluded'
+            ? excludedCount
+            : subnets.length - excludedCount;
     const isEmpty =
         rows.length === 0 && search.trim() === '' && filter === 'all';
 
@@ -222,11 +226,7 @@ function SubnetList({
                         >
                             <TableSearch
                                 label="Cerca subnet"
-                                total={
-                                    visibility === 'excluded'
-                                        ? excludedCount
-                                        : subnets.length - excludedCount
-                                }
+                                total={visibleCount}
                                 value={search}
                                 onChange={setSearch}
                             />
@@ -620,7 +620,7 @@ function SubnetList({
                             </TableBody>
                         </Table>
                     </div>
-                    {needsPagination ? (
+                    {isEmpty ? null : needsPagination ? (
                         <TablePagination
                             summary={`${pageRows.length}/${rows.length}`}
                             page={page}
@@ -630,13 +630,12 @@ function SubnetList({
                             onPageSizeChange={setPageSize}
                         />
                     ) : (
-                        <p role="status" className="sr-only">
-                            {counted(
-                                rows.length,
-                                'subnet trovata',
-                                'subnet trovate',
-                            )}
-                        </p>
+                        <TableCount
+                            shown={rows.length}
+                            total={visibleCount}
+                            one="subnet"
+                            many="subnet"
+                        />
                     )}
                 </section>
             </div>

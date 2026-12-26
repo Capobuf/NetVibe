@@ -170,7 +170,7 @@ export function UnifiObservationIndicator({
                 <SheetHeader>
                     <SheetTitle className="flex items-center gap-2">
                         <UnifiMark className="size-5" />
-                        Rilevato da UniFi
+                        Rilevamenti UniFi
                     </SheetTitle>
                 </SheetHeader>
                 <div className="flex flex-col gap-5 p-6">
@@ -183,22 +183,43 @@ export function UnifiObservationIndicator({
                         </dl>
                     ) : null}
                     <MacConflictAlert macs={macConflict} />
-                    {[
-                        ...Map.groupBy(
-                            observations,
-                            (observation) => observation.source,
-                        ).values(),
-                    ].map((group) => (
-                        <UnifiFacts
-                            key={group[0].source}
-                            observations={group}
-                            company={company}
-                            site={site}
-                        />
-                    ))}
+                    <UnifiDetails
+                        observations={observations}
+                        company={company}
+                        site={site}
+                    />
                 </div>
             </SheetContent>
         </Sheet>
+    );
+}
+
+/** The observations of one object, one sheet per UniFi site. */
+export function UnifiDetails({
+    observations,
+    company,
+    site,
+}: {
+    observations: UnifiObservation[];
+    company: number;
+    site: number;
+}) {
+    return (
+        <div className="flex flex-col gap-3">
+            {[
+                ...Map.groupBy(
+                    observations,
+                    (observation) => observation.source,
+                ).values(),
+            ].map((group) => (
+                <UnifiFacts
+                    key={group[0].source}
+                    observations={group}
+                    company={company}
+                    site={site}
+                />
+            ))}
+        </div>
     );
 }
 

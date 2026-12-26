@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { Palette } from 'lucide-react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import { ListPageHeader } from '@/components/list-page-header';
+import { Card, CardContent } from '@/components/ui/card';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 
@@ -12,7 +13,12 @@ export default function Appearance() {
 
             <ListPageHeader title="Aspetto" icon={Palette} />
 
-            <AppearanceTabs />
+            <Card>
+                <CardContent className="flex flex-wrap items-center justify-between gap-4">
+                    <h2 className="text-sm font-medium">Tema</h2>
+                    <AppearanceTabs />
+                </CardContent>
+            </Card>
         </>
     );
 }

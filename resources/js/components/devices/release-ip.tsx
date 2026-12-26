@@ -15,6 +15,7 @@ export function ReleaseIp({
     ip,
     onClose,
     onCloseAutoFocus,
+    embedded = false,
 }: {
     company: number;
     site: number;
@@ -22,7 +23,31 @@ export function ReleaseIp({
     ip: { id: number; ip: string };
     onClose: () => void;
     onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
+    /** Step of a dialog already open, which shows the title. */
+    embedded?: boolean;
 }) {
+    const confirmation = (
+        <DeletionConfirmation
+            action={destroy.form({
+                company,
+                site,
+                device,
+                ipAddress: ip.id,
+            })}
+            submitLabel="Elimina IP"
+            onCancel={onClose}
+            onSuccess={onClose}
+        >
+            <p>
+                Verrà eliminato il record di <strong>{ip.ip}</strong>{' '}
+                con hostname, descrizione, MAC, stato, associazioni ai
+                tag e al dispositivo/interfaccia. L’indirizzo resterà
+                escluso dai suggerimenti se presente in un intervallo
+                escluso o nelle ultime osservazioni valide.
+            </p>
+        </DeletionConfirmation>
+    );
+    if (embedded) return confirmation;
     return (
         <Dialog
             open
@@ -37,25 +62,7 @@ export function ReleaseIp({
                 <DialogHeader>
                     <DialogTitle>Elimina IP {ip.ip}</DialogTitle>
                 </DialogHeader>
-                <DeletionConfirmation
-                    action={destroy.form({
-                        company,
-                        site,
-                        device,
-                        ipAddress: ip.id,
-                    })}
-                    submitLabel="Elimina IP"
-                    onCancel={onClose}
-                    onSuccess={onClose}
-                >
-                    <p>
-                        Verrà eliminato il record di <strong>{ip.ip}</strong>{' '}
-                        con hostname, descrizione, MAC, stato, associazioni ai
-                        tag e al dispositivo/interfaccia. L’indirizzo resterà
-                        escluso dai suggerimenti se presente in un intervallo
-                        escluso o nelle ultime osservazioni valide.
-                    </p>
-                </DeletionConfirmation>
+                {confirmation}
             </DialogContent>
         </Dialog>
     );

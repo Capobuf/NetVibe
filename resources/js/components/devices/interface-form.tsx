@@ -53,6 +53,8 @@ export function InterfaceForm({
     onOpenChange,
     onCloseAutoFocus,
     description,
+    step = null,
+    onStepClose,
     children,
 }: {
     company: number;
@@ -66,6 +68,9 @@ export function InterfaceForm({
     onOpenChange?: (open: boolean) => void;
     onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
     description?: string;
+    /** Another task inside the same dialog; leaving it goes back to the form, as it was. */
+    step?: { title: string; content: ReactNode } | null;
+    onStepClose?: () => void;
     children?: ReactNode;
 }) {
     const [internalOpen, setInternalOpen] = useState(false);
@@ -100,7 +105,12 @@ export function InterfaceForm({
     const [removing, setRemoving] = useState(false);
     const route = { company, site, device };
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+            open={open}
+            onOpenChange={(value) =>
+                !value && step ? onStepClose?.() : setOpen(value)
+            }
+        >
             {controlledOpen === undefined && (
                 <DialogTrigger asChild>
                     <Button variant="outline" size="sm">
@@ -116,26 +126,34 @@ export function InterfaceForm({
             <DialogContent
                 className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
                 aria-describedby={
-                    description && !removing ? `${id}-context` : undefined
+                    description && !removing && !step
+                        ? `${id}-context`
+                        : undefined
                 }
                 onCloseAutoFocus={onCloseAutoFocus}
             >
                 <DialogHeader>
                     <DialogTitle>
-                        {removing
-                            ? 'Elimina interfaccia'
-                            : item
-                              ? interfaceName(item, ports)
-                              : 'Nuova interfaccia'}
+                        {step
+                            ? step.title
+                            : removing
+                              ? 'Elimina interfaccia'
+                              : item
+                                ? interfaceName(item, ports)
+                                : 'Nuova interfaccia'}
                     </DialogTitle>
-                    {description && !removing && (
+                    {description && !removing && !step && (
                         <DialogDescription id={`${id}-context`}>
                             {description}
                         </DialogDescription>
                     )}
                 </DialogHeader>
-                {/* Hidden, not unmounted, during the deletion: «Annulla» goes back to what was already typed. */}
-                <div hidden={removing} className="flex flex-col gap-4">
+                {step?.content}
+                {/* Hidden, not unmounted, during the deletion or a step: «Annulla» goes back to what was already typed. */}
+                <div
+                    hidden={removing || !!step}
+                    className="flex flex-col gap-4"
+                >
                     <Form
                         id={`${id}-form`}
                         errorBag="interface"

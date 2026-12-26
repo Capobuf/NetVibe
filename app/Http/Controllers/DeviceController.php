@@ -51,30 +51,33 @@ class DeviceController extends Controller
         $sync = $request->user()->is_superadmin ? SnipeItSync::current($company) : null;
         $sync = $sync?->isActive() ? $sync : null;
 
+        $devices = $site->devices()
+            ->select(['id', 'site_id', 'name', 'manufacturer_id', 'device_model_id', 'infrastructure_override', 'image_path'])
+            ->with([
+                'manufacturer:id,name', 'model:id,name,model_type_id', 'model.modelType:id,name,is_infrastructure',
+                'snipeItAsset:id,device_id,snapshot', 'ipAddresses:id,device_id,address',
+                'unifiDevice:id,device_id,unifi_site_id,observed,present,synced_at',
+                'unifiDevice.unifiSite:id,site_id,unifi_connection_id,available,sync_status',
+                'unifiDevice.unifiSite.unifiConnection:id,enabled',
+            ])->withExists('mikrotikConnection')->orderBy('name')->get()
+            ->map(fn ($device) => [...$device->makeHidden(['unifiDevice', 'snipeItAsset', 'ipAddresses'])->toArray(), 'ips' => $device->ipAddresses->map(fn ($ip) => long2ip($ip->address)),
+                'image_url' => $device->imageUrl($company->id),
+                'is_infrastructure' => $device->isInfrastructure(),
+                'unifi' => $device->unifiDevice && $device->unifiDevice->unifiSite->site_id === $site->id ? [
+                    'state' => $device->unifiDevice->observed['state'] ?? null,
+                    'stale' => $device->unifiDevice->stale(), 'synced_at' => $device->unifiDevice->synced_at,
+                ] : null,
+            ]);
+
         return Inertia::render('devices/index', [
-            'view' => $options['view'] ?? 'infrastructure',
+            // Without a requested view the page opens where there are devices.
+            'view' => $options['view'] ?? ($devices->isEmpty() || $devices->contains('is_infrastructure', true) ? 'infrastructure' : 'all'),
             'company' => $company->only('id', 'name'), 'site' => $site->only('id', 'name'),
             'manufacturers' => $this->catalog(),
             'snipeIt' => $sync !== null,
             'snipeItImport' => Inertia::optional(fn () => $sync ? app(SnipeItSynchronizer::class)->importList($sync) : null),
             'types' => fn () => ModelType::query()->orderBy('name')->get(['id', 'name']),
-            'devices' => $site->devices()
-                ->select(['id', 'site_id', 'name', 'manufacturer_id', 'device_model_id', 'infrastructure_override', 'image_path'])
-                ->with([
-                    'manufacturer:id,name', 'model:id,name,model_type_id', 'model.modelType:id,name,is_infrastructure',
-                    'snipeItAsset:id,device_id,snapshot', 'ipAddresses:id,device_id,address',
-                    'unifiDevice:id,device_id,unifi_site_id,observed,present,synced_at',
-                    'unifiDevice.unifiSite:id,site_id,unifi_connection_id,available,sync_status',
-                    'unifiDevice.unifiSite.unifiConnection:id,enabled',
-                ])->withExists('mikrotikConnection')->orderBy('name')->get()
-                ->map(fn ($device) => [...$device->makeHidden(['unifiDevice', 'snipeItAsset', 'ipAddresses'])->toArray(), 'ips' => $device->ipAddresses->map(fn ($ip) => long2ip($ip->address)),
-                    'image_url' => $device->imageUrl($company->id),
-                    'is_infrastructure' => $device->isInfrastructure(),
-                    'unifi' => $device->unifiDevice && $device->unifiDevice->unifiSite->site_id === $site->id ? [
-                        'state' => $device->unifiDevice->observed['state'] ?? null,
-                        'stale' => $device->unifiDevice->stale(), 'synced_at' => $device->unifiDevice->synced_at,
-                    ] : null,
-                ]),
+            'devices' => $devices,
         ]);
     }
 
@@ -105,7 +108,8 @@ class DeviceController extends Controller
         $ports = (new Topology)->portsOn($site, $device);
 
         return Inertia::render('devices/show', [
-            'view' => $options['view'] ?? 'infrastructure',
+            // The breadcrumb goes back to the list: without a requested view, to one that holds this device.
+            'view' => $options['view'] ?? ($device->is_infrastructure ? 'infrastructure' : 'all'),
             'company' => $company->only('id', 'name'), 'site' => $site->only('id', 'name'),
             'device' => $device,
             'mikrotikInterfaces' => $device->mikrotikSources()->where('kind', 'interface')

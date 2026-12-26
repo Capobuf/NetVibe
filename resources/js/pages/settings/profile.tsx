@@ -7,6 +7,7 @@ import DeleteUser from '@/components/delete-user';
 import InputError from '@/components/input-error';
 import { ListPageHeader } from '@/components/list-page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
@@ -32,17 +33,16 @@ export default function Profile({
 
             <ListPageHeader title="Profilo" icon={UserRound} />
 
-            <div className="space-y-6">
+            <Card>
                 <Form
                     {...ProfileController.update.form()}
                     options={{
                         preserveScroll: true,
                     }}
-                    className="space-y-6"
                     setDefaultsOnSuccess
                 >
                     {({ processing, errors, isDirty }) => (
-                        <>
+                        <CardContent className="flex flex-col gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Nome *</Label>
 
@@ -120,10 +120,10 @@ export default function Profile({
                                     data-test="update-profile-button"
                                 />
                             </div>
-                        </>
+                        </CardContent>
                     )}
                 </Form>
-            </div>
+            </Card>
 
             <DeleteUser />
         </>

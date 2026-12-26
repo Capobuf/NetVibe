@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
 import { ListPageHeader } from '@/components/list-page-header';
+import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { edit, preferences } from '@/routes/notifications';
 import { edit as editProfile } from '@/routes/profile';
@@ -37,15 +38,15 @@ export default function Notifications() {
 
             <ListPageHeader title="Notifiche" icon={Bell} />
 
-            <div className="overflow-hidden rounded-xl border">
-                <div className="border-b bg-muted/40 px-4 py-2 text-sm text-muted-foreground">
+            <Card className="gap-0 overflow-hidden py-0">
+                <div className="border-b bg-muted/40 px-6 py-2 text-sm text-muted-foreground">
                     Sincronizzazione non riuscita o ripristinata
                 </div>
                 <ul className="divide-y">
                     {(Object.keys(sources) as Source[]).map((source) => (
                         <li
                             key={source}
-                            className="flex items-center justify-between gap-4 px-4 py-3"
+                            className="flex items-center justify-between gap-4 px-6 py-3"
                         >
                             <label
                                 htmlFor={source}
@@ -63,7 +64,7 @@ export default function Notifications() {
                         </li>
                     ))}
                 </ul>
-            </div>
+            </Card>
         </>
     );
 }

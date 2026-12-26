@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { ExternalLink, FileUp } from 'lucide-react';
 import { useRef } from 'react';
-import { CopyValue } from '@/components/copy-value';
+import { CopyLine } from '@/components/copy-value';
 import PasswordInput from '@/components/password-input';
 import { SaveButton } from '@/components/save-button';
 import { Button } from '@/components/ui/button';
@@ -154,7 +154,7 @@ export function ProjectSheet({
                                         Origine JavaScript autorizzata
                                     </dt>
                                     <dd>
-                                        <CopyValue
+                                        <CopyLine
                                             value={project.origin}
                                             className="font-mono text-xs"
                                         />
@@ -165,7 +165,7 @@ export function ProjectSheet({
                                         URI di reindirizzamento autorizzato
                                     </dt>
                                     <dd>
-                                        <CopyValue
+                                        <CopyLine
                                             value={project.redirect_uri}
                                             className="font-mono text-xs"
                                         />

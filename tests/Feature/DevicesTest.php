@@ -86,6 +86,10 @@ class DevicesTest extends TestCase
         $connection->update(['enabled' => false]);
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('view', 'infrastructure')->has('devices', 2)->where('devices.0.unifi.stale', true));
+
+        $device->update(['infrastructure_override' => false]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('view', 'all'));
+        $this->get($url.'?view=infrastructure')->assertInertia(fn (Assert $page) => $page->where('view', 'infrastructure'));
     }
 
     public function test_infrastructure_classification_inherits_live_defaults_and_preserves_explicit_choices(): void

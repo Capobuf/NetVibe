@@ -30,7 +30,8 @@ export function EmptyState({
     return (
         <Empty className={cn(compact && 'gap-4 p-4 md:p-6', className)}>
             <EmptyHeader>
-                <EmptyMedia variant="icon">
+                {/* The MikroTik mark is an image: same size as the other icons. */}
+                <EmptyMedia variant="icon" className="[&_img]:h-6">
                     <Icon />
                 </EmptyMedia>
                 <EmptyTitle className={cn(compact && 'text-sm')}>

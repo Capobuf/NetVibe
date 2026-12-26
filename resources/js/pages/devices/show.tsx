@@ -25,11 +25,10 @@ import { SnipeItMark } from '@/components/snipe-it-mark';
 import { MikrotikMark } from '@/components/mikrotik-mark';
 import { UnifiMark } from '@/components/unifi-mark';
 import {
-    SourceAvatar,
+    sourceStates,
     type SourceState,
 } from '@/components/networks/source-avatar';
-import { AvatarGroup } from '@/components/ui/avatar';
-import { formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
 import type { MikrotikConnection } from '@/components/devices/mikrotik-device';
 import { type SnipeDevice } from '@/components/devices/snipe-it-device';
 import { DataTable } from '@/components/data-table';
@@ -84,6 +83,11 @@ import {
     PopoverHeader,
     PopoverTitle,
 } from '@/components/ui/popover';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { index, show } from '@/routes/companies/sites/devices';
 import { edit as editModel } from '@/routes/manufacturers/models';
 import { index as modelIndex } from '@/routes/device-models';
@@ -147,11 +151,58 @@ type DeviceSource = {
     state: SourceState | null;
     issue: string | null;
 };
-const sourceNames = {
-    'snipe-it': 'Snipe-IT',
-    mikrotik: 'MikroTik',
-    unifi: 'UniFi',
+const vendors = {
+    'snipe-it': { name: 'Snipe-IT', Mark: SnipeItMark },
+    mikrotik: { name: 'MikroTik', Mark: MikrotikMark },
+    unifi: { name: 'UniFi', Mark: UnifiMark },
 } as const;
+
+/** One integration of the device and its state; it is managed from «Gestisci». */
+function SourceBadge({ source }: { source: DeviceSource }) {
+    const { name, Mark } = vendors[source.vendor];
+    const state = source.state ? sourceStates[source.state] : null;
+    const Icon = state?.icon;
+
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Badge variant="outline" tabIndex={0} className="gap-1.5 py-1">
+                    <Mark className="size-3.5" />
+                    {name}
+                    <span className="flex items-center gap-1 font-normal text-muted-foreground">
+                        {Icon ? (
+                            <Icon
+                                aria-hidden="true"
+                                className={cn('size-3', state.className)}
+                            />
+                        ) : (
+                            <span
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-1.5 rounded-full',
+                                    source.seen_at
+                                        ? 'bg-emerald-500'
+                                        : 'bg-muted-foreground',
+                                )}
+                            />
+                        )}
+                        {state?.label ??
+                            (source.seen_at ? 'Aggiornato' : 'Mai aggiornato')}
+                    </span>
+                </Badge>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-80">
+                {source.issue ? <p>{source.issue}</p> : null}
+                <p>
+                    {source.seen_at
+                        ? `Ultimo aggiornamento ${formatDateTime(source.seen_at)}`
+                        : 'Mai aggiornato'}
+                </p>
+            </TooltipContent>
+        </Tooltip>
+    );
+}
+
 export default function DeviceShow({
     view,
     company,
@@ -287,6 +338,22 @@ export default function DeviceShow({
         Props['subnets'][number] | null
     >(null);
     const returnFocus = useRef<HTMLElement | null>(null);
+    // «Collega IP» and the deletion of an IP are steps of the interface dialog, not dialogs over it.
+    const [interfaceStep, setInterfaceStep] = useState<
+        'link' | { id: number; ip: string } | null
+    >(null);
+    const stepFocus = useRef<HTMLElement | null>(null);
+    function openInterfaceStep(
+        step: NonNullable<typeof interfaceStep>,
+        trigger: HTMLElement,
+    ) {
+        stepFocus.current = trigger;
+        setInterfaceStep(step);
+    }
+    function closeInterfaceStep() {
+        setInterfaceStep(null);
+        requestAnimationFrame(() => stepFocus.current?.focus());
+    }
     const editingInterface = device.interfaces.find(
         (item) => item.id === interfaceId,
     );
@@ -461,63 +528,12 @@ export default function DeviceShow({
                                     {device.model.model_type.name}
                                 </Badge>
                             ) : null}
-                            {sources.length > 0 && (
-                                <AvatarGroup
-                                    aria-label={`Fonti per ${device.name}`}
-                                >
-                                    {sources.map((source) => {
-                                        // Superadmins manage MikroTik and Snipe-IT from the device dialog.
-                                        const manage =
-                                            auth.user.is_superadmin &&
-                                            source.vendor !== 'unifi' &&
-                                            (source.vendor !== 'mikrotik' ||
-                                                !!mikrotik);
-                                        return (
-                                            <SourceAvatar
-                                                key={source.vendor}
-                                                source={
-                                                    sourceNames[source.vendor]
-                                                }
-                                                action={
-                                                    manage
-                                                        ? `Gestisci ${sourceNames[source.vendor]}`
-                                                        : undefined
-                                                }
-                                                state={source.state}
-                                                detail={[
-                                                    source.issue,
-                                                    source.seen_at
-                                                        ? `Ultimo aggiornamento ${formatDateTime(source.seen_at)}`
-                                                        : 'Mai aggiornato',
-                                                ]
-                                                    .filter(Boolean)
-                                                    .join(' · ')}
-                                                interactive={manage}
-                                                onClick={() =>
-                                                    router.visit(
-                                                        show(route, {
-                                                            query: {
-                                                                view,
-                                                                manage: source.vendor,
-                                                            },
-                                                        }),
-                                                    )
-                                                }
-                                            >
-                                                {source.vendor ===
-                                                'snipe-it' ? (
-                                                    <SnipeItMark />
-                                                ) : source.vendor ===
-                                                  'mikrotik' ? (
-                                                    <MikrotikMark />
-                                                ) : (
-                                                    <UnifiMark />
-                                                )}
-                                            </SourceAvatar>
-                                        );
-                                    })}
-                                </AvatarGroup>
-                            )}
+                            {sources.map((source) => (
+                                <SourceBadge
+                                    key={source.vendor}
+                                    source={source}
+                                />
+                            ))}
                         </>
                     }
                     description={
@@ -946,6 +962,42 @@ export default function DeviceShow({
                         event.preventDefault();
                         returnFocus.current?.focus();
                     }}
+                    onStepClose={closeInterfaceStep}
+                    step={
+                        interfaceStep === 'link'
+                            ? {
+                                  title: `Collega IP · ${interfaceName(editingInterface, ports)}`,
+                                  content: (
+                                      <AddIpForm
+                                          {...route}
+                                          device={device}
+                                          ports={ports}
+                                          ips={availableIps}
+                                          subnets={subnets}
+                                          statuses={statuses}
+                                          tags={tags}
+                                          initialInterface={
+                                              editingInterface.id
+                                          }
+                                          embedded
+                                          onOpenChange={closeInterfaceStep}
+                                      />
+                                  ),
+                              }
+                            : interfaceStep
+                              ? {
+                                    title: `Elimina IP ${interfaceStep.ip}`,
+                                    content: (
+                                        <ReleaseIp
+                                            {...route}
+                                            ip={interfaceStep}
+                                            embedded
+                                            onClose={closeInterfaceStep}
+                                        />
+                                    ),
+                                }
+                              : null
+                    }
                 >
                     {interfaceIps.length > 0 && (
                         <>
@@ -958,20 +1010,20 @@ export default function DeviceShow({
                                     <h3 className="text-sm font-medium">
                                         IPv4 collegati ({interfaceIps.length})
                                     </h3>
-                                    <div className="flex flex-wrap gap-2">
-                                        <AddIpForm
-                                            {...route}
-                                            device={device}
-                                            ports={ports}
-                                            ips={availableIps}
-                                            subnets={subnets}
-                                            statuses={statuses}
-                                            tags={tags}
-                                            initialInterface={
-                                                editingInterface.id
-                                            }
-                                        />
-                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={(event) =>
+                                            openInterfaceStep(
+                                                'link',
+                                                event.currentTarget,
+                                            )
+                                        }
+                                    >
+                                        <Link2 data-icon="inline-start" />
+                                        Collega IP
+                                    </Button>
                                 </div>
                                 <ul className="divide-y rounded-lg border">
                                     {interfaceIps.map((ip) => (
@@ -996,7 +1048,7 @@ export default function DeviceShow({
                                             <DeleteRowButton
                                                 name={`IP ${ip.ip}`}
                                                 onClick={(event) =>
-                                                    releaseIp(
+                                                    openInterfaceStep(
                                                         ip,
                                                         event.currentTarget,
                                                     )

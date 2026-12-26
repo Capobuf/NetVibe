@@ -776,7 +776,8 @@ export function RackCanvas({
                                                         U / 2 -
                                                         labelSize / 2
                                                     }
-                                                    width={38}
+                                                    // As wide as the left side: a narrower box wraps the second digit.
+                                                    width={LEFT - 42}
                                                     fontSize={labelSize}
                                                     fill={
                                                         dark

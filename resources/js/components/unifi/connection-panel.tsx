@@ -1,27 +1,22 @@
 import { useForm } from '@inertiajs/react';
 import {
-    Cloud,
     MoreHorizontal,
     Pause,
     Pencil,
     Play,
     RefreshCw,
-    Search,
-    Server,
     ShieldCheck,
     Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
     destroy,
     discover,
     update,
     verify,
 } from '@/actions/App/Http/Controllers/UnifiController';
-import {
-    IntegrationStatus,
-    type IntegrationState,
-} from '@/components/integration-header';
+import type { IntegrationState } from '@/components/integration-header';
+import { TableSearch } from '@/components/table-search';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,16 +35,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {
-    InputGroup,
-    InputGroupAddon,
-    InputGroupInput,
-} from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
-import { formatDateTime } from '@/lib/utils';
 import { UnifiSiteList } from './site-list';
 import { UnifiInventoryPreview } from './inventory-preview';
-import { unifiAccess, type UnifiCompany, type UnifiConnection } from './types';
+import type { UnifiCompany, UnifiConnection } from './types';
 
 export function connectionState(connection: UnifiConnection): IntegrationState {
     return !connection.enabled
@@ -61,17 +50,20 @@ export function connectionState(connection: UnifiConnection): IntegrationState {
             : 'pending';
 }
 
-/** Content of the access dialog: connection status and actions, then UniFi sites mapped to NetVibe sites. */
+/** One access inside the page: its actions, then the UniFi sites mapped to NetVibe sites. */
 export function UnifiConnectionPanel({
     connection,
     companies,
     readonly,
     onEdit,
+    header,
 }: {
     connection: UnifiConnection;
     companies: UnifiCompany[];
     readonly: boolean;
     onEdit: () => void;
+    /** Places the actions in a header of the page; without it they stay in the toolbar of the sites. */
+    header?: (actions: ReactNode) => ReactNode;
 }) {
     const [search, setSearch] = useState('');
     const form = useForm({
@@ -83,7 +75,6 @@ export function UnifiConnectionPanel({
     >(null);
     const [confirm, setConfirm] = useState<'suspend' | 'destroy' | null>(null);
     const savedConsoles = connection.selected_console_ids ?? [];
-    const state = connectionState(connection);
     const linked = connection.sites.filter((source) => source.site !== null);
 
     function run(action: 'verify' | 'discover' | 'toggle' | 'destroy') {
@@ -118,146 +109,105 @@ export function UnifiConnectionPanel({
         });
     }
 
+    const actions = readonly ? null : (
+        <div className="flex flex-wrap items-center gap-2">
+            <Button
+                variant="outline"
+                size="sm"
+                disabled={form.processing || !connection.enabled}
+                onClick={() => run('verify')}
+            >
+                {pending === 'verify' ? (
+                    <Spinner />
+                ) : (
+                    <ShieldCheck data-icon="inline-start" />
+                )}
+                Verifica
+            </Button>
+            <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                    form.processing ||
+                    !connection.enabled ||
+                    (connection.mode === 'cloud' && !savedConsoles.length)
+                }
+                onClick={() => run('discover')}
+            >
+                {pending === 'discover' ? (
+                    <Spinner />
+                ) : (
+                    <RefreshCw data-icon="inline-start" />
+                )}
+                Aggiorna siti
+            </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        aria-label={`Altre azioni per ${connection.name}`}
+                        disabled={form.processing}
+                    >
+                        {pending === 'toggle' ? (
+                            <Spinner />
+                        ) : (
+                            <MoreHorizontal />
+                        )}
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuGroup>
+                        <DropdownMenuItem onSelect={onEdit}>
+                            <Pencil />
+                            Modifica
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={() =>
+                                connection.enabled
+                                    ? setConfirm('suspend')
+                                    : run('toggle')
+                            }
+                        >
+                            {connection.enabled ? <Pause /> : <Play />}
+                            {connection.enabled ? 'Sospendi' : 'Riattiva'}
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => setConfirm('destroy')}
+                    >
+                        <Trash2 />
+                        Rimuovi
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+    );
+
     return (
         <section
             className="flex min-w-0 flex-col gap-4"
-            aria-labelledby={`unifi-connection-${connection.id}`}
+            aria-label={connection.name}
         >
-            <div className="flex flex-col gap-4">
-                <DialogHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex min-w-0 items-start gap-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-md border bg-muted">
-                            {connection.mode === 'cloud' ? (
-                                <Cloud />
-                            ) : (
-                                <Server />
-                            )}
-                        </span>
-                        <div className="flex min-w-0 flex-col gap-1">
-                            <DialogTitle className="flex flex-wrap items-center gap-2 break-words">
-                                {connection.name}
-                                <IntegrationStatus state={state} />
-                            </DialogTitle>
-                            <DialogDescription className="break-all">
-                                {[
-                                    connection.mode === 'cloud'
-                                        ? `${unifiAccess.cloud} · tutte le console dell’account UniFi`
-                                        : `${unifiAccess.direct} · accesso diretto alla console`,
-                                    !readonly && connection.mode === 'direct'
-                                        ? connection.server_url
-                                        : null,
-                                    connection.checked_at
-                                        ? `verificato il ${formatDateTime(connection.checked_at)}`
-                                        : 'mai verificato',
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </DialogDescription>
-                        </div>
-                    </div>
-                    {!readonly ? (
-                        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pr-8">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={
-                                    form.processing || !connection.enabled
-                                }
-                                onClick={() => run('verify')}
-                            >
-                                {pending === 'verify' ? (
-                                    <Spinner />
-                                ) : (
-                                    <ShieldCheck data-icon="inline-start" />
-                                )}
-                                Verifica
-                            </Button>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={
-                                    form.processing ||
-                                    !connection.enabled ||
-                                    (connection.mode === 'cloud' &&
-                                        !savedConsoles.length)
-                                }
-                                onClick={() => run('discover')}
-                            >
-                                {pending === 'discover' ? (
-                                    <Spinner />
-                                ) : (
-                                    <RefreshCw data-icon="inline-start" />
-                                )}
-                                Aggiorna siti
-                            </Button>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        aria-label={`Altre azioni per ${connection.name}`}
-                                        disabled={form.processing}
-                                    >
-                                        {pending === 'toggle' ? (
-                                            <Spinner />
-                                        ) : (
-                                            <MoreHorizontal />
-                                        )}
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuItem onSelect={onEdit}>
-                                            <Pencil />
-                                            Modifica
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onSelect={() =>
-                                                connection.enabled
-                                                    ? setConfirm('suspend')
-                                                    : run('toggle')
-                                            }
-                                        >
-                                            {connection.enabled ? (
-                                                <Pause />
-                                            ) : (
-                                                <Play />
-                                            )}
-                                            {connection.enabled
-                                                ? 'Sospendi'
-                                                : 'Riattiva'}
-                                        </DropdownMenuItem>
-                                    </DropdownMenuGroup>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                        variant="destructive"
-                                        onSelect={() => setConfirm('destroy')}
-                                    >
-                                        <Trash2 />
-                                        Rimuovi
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-                    ) : null}
-                </DialogHeader>
-                {connection.check_message &&
-                connection.check_status !== 'ok' ? (
-                    <Alert variant="destructive" aria-live="polite">
-                        <AlertTitle>Verifica non riuscita</AlertTitle>
-                        <AlertDescription>
-                            {connection.check_message}
-                        </AlertDescription>
-                    </Alert>
-                ) : null}
-                {form.hasErrors && !confirm ? (
-                    <Alert variant="destructive">
-                        <AlertDescription>
-                            {Object.values(form.errors).join(' ')}
-                        </AlertDescription>
-                    </Alert>
-                ) : null}
-            </div>
+            {header?.(actions)}
+            {connection.check_message && connection.check_status !== 'ok' ? (
+                <Alert variant="destructive" aria-live="polite">
+                    <AlertTitle>Verifica non riuscita</AlertTitle>
+                    <AlertDescription>
+                        {connection.check_message}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+            {form.hasErrors && !confirm ? (
+                <Alert variant="destructive">
+                    <AlertDescription>
+                        {Object.values(form.errors).join(' ')}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
             {!readonly &&
             connection.mode === 'cloud' &&
             connection.check_status === 'ok' &&
@@ -268,26 +218,21 @@ export function UnifiConnectionPanel({
                     </AlertDescription>
                 </Alert>
             ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                {connection.sites.length > 5 ||
+                (connection.hosts?.length ?? 0) > 5 ? (
+                    <TableSearch
+                        label="Cerca console, siti o sedi"
+                        total={connection.sites.length}
+                        value={search}
+                        onChange={setSearch}
+                    />
+                ) : null}
                 <UnifiInventoryPreview
                     connection={connection}
                     readonly={readonly}
                 />
-                {connection.sites.length > 5 ||
-                (connection.hosts?.length ?? 0) > 5 ? (
-                    <InputGroup className="max-w-xs">
-                        <InputGroupAddon>
-                            <Search />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                            type="search"
-                            aria-label="Cerca console, siti o sedi"
-                            placeholder="Cerca console, siti o sedi…"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                        />
-                    </InputGroup>
-                ) : null}
+                {header ? null : actions}
             </div>
             <UnifiSiteList
                 key={`${connection.id}:${savedConsoles.join(',')}`}

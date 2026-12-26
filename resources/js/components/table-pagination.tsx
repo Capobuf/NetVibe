@@ -17,6 +17,32 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { counted } from '@/lib/utils';
+
+/** Row count at the bottom left of every table (#63), alone while a single page is enough. */
+export function TableCount({
+    shown,
+    total = shown,
+    one,
+    many,
+}: {
+    shown: number;
+    /** Rows without the search and the filters: «7 di 32 subnet». */
+    total?: number;
+    one: string;
+    many: string;
+}) {
+    return (
+        <p
+            role="status"
+            className="px-4 py-3 text-sm text-muted-foreground tabular-nums"
+        >
+            {shown < total
+                ? `${shown.toLocaleString('it-IT')} di ${counted(total, one, many)}`
+                : counted(shown, one, many)}
+        </p>
+    );
+}
 
 export function TablePagination({
     summary,

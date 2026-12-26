@@ -18,9 +18,9 @@ import { EmptyState } from '@/components/empty-state';
 import { ListPageHeader } from '@/components/list-page-header';
 import { NewItemButton } from '@/components/new-item-button';
 import { TableSearch } from '@/components/table-search';
-import { TablePagination } from '@/components/table-pagination';
+import { TableCount, TablePagination } from '@/components/table-pagination';
 import { useTablePagination } from '@/hooks/use-table-pagination';
-import { cn, counted, formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
 import { IconButton } from '@/components/icon-button';
 import TextLink from '@/components/text-link';
 import { TableColumns } from '@/components/table-columns';
@@ -396,7 +396,7 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                         </TableBody>
                     </Table>
                 </div>
-                {needsPagination ? (
+                {isEmpty ? null : needsPagination ? (
                     <TablePagination
                         summary={`${pageRows.length}/${rows.length}`}
                         page={page}
@@ -406,9 +406,12 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                         onPageSizeChange={setPageSize}
                     />
                 ) : (
-                    <p role="status" className="sr-only">
-                        {counted(rows.length, 'VLAN trovata', 'VLAN trovate')}
-                    </p>
+                    <TableCount
+                        shown={rows.length}
+                        total={vlans.length}
+                        one="VLAN"
+                        many="VLAN"
+                    />
                 )}
             </div>
         </>

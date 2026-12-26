@@ -16,9 +16,8 @@ import {
     type MikrotikSource,
 } from '@/components/networks/mikrotik-source';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import {
-    ArrowUpRight,
     Search,
     Eye,
     EyeOff,
@@ -32,7 +31,7 @@ import { ListPageHeader } from '@/components/list-page-header';
 import { NewItemButton } from '@/components/new-item-button';
 import { TableColumns } from '@/components/table-columns';
 import { TableSearch } from '@/components/table-search';
-import { TablePagination } from '@/components/table-pagination';
+import { TableCount, TablePagination } from '@/components/table-pagination';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import TextLink from '@/components/text-link';
 import { useDelayedVisit } from '@/hooks/use-delayed-visit';
@@ -60,6 +59,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { download, index, show } from '@/routes/companies/sites/subnets';
 import type { Company, Site } from '@/types/company';
 import {
@@ -132,7 +132,7 @@ export default function SubnetShow({
         initialIpAddress,
     );
     const [search, setSearch] = useState(query.search);
-    const [suggestionOpen, setSuggestionOpen] = useState(false);
+    const [adding, setAdding] = useState(false);
     const [actionDialog, setActionDialog] = useState<
         'ranges' | 'visibility' | null
     >(null);
@@ -199,6 +199,14 @@ export default function SubnetShow({
             ]);
     }
     const isExcluded = Boolean(subnet.excluded_at || vlan?.excluded_at);
+    const addressTotal = Object.values(addressCounts).reduce(
+        (sum, value) => sum + value,
+        0,
+    );
+    function addIp(event: MouseEvent<HTMLElement>) {
+        dialogOpener.current = event.currentTarget;
+        setAdding(true);
+    }
     const visibleColumns = columns.filter((column) => column.visible);
     const route = { company: company.id, site: site.id, subnet: subnet.id };
     const context = useSiteContext(company, site);
@@ -213,7 +221,6 @@ export default function SubnetShow({
         onCreated: (ip: string) => {
             createdIp.current = ip;
         },
-        onCloseAutoFocus: revealCreatedIp,
     };
 
     function revealCreatedIp(event: Event) {
@@ -434,10 +441,9 @@ export default function SubnetShow({
                                 />
                             )}
                             {auth.canEditIpam ? (
-                                <IpAddressForm
-                                    key={`ip-${subnet.id}`}
-                                    {...formContext}
-                                />
+                                <NewItemButton onClick={addIp}>
+                                    Aggiungi IP
+                                </NewItemButton>
                             ) : null}
                         </>
                     }
@@ -455,67 +461,53 @@ export default function SubnetShow({
                         />
                         <div className="flex min-w-0 flex-col gap-3">
                             <SubnetOccupancyChart counts={addressCounts} />
-                            {firstProposableIp && auth.canEditIpam ? (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    className="h-auto min-h-11 w-full justify-start rounded-lg bg-muted/40 px-3 py-2.5 text-left whitespace-normal"
-                                    aria-label={`Aggiungi IP ${firstProposableIp}`}
-                                    onClick={(event) => {
-                                        dialogOpener.current =
-                                            event.currentTarget;
-                                        setSuggestionOpen(true);
-                                    }}
-                                >
-                                    <ArrowUpRight
-                                        className="size-5 shrink-0 text-muted-foreground"
-                                        aria-hidden="true"
-                                    />
-                                    <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                                        <span className="text-xs font-normal text-muted-foreground">
-                                            Prossimo IP suggerito
-                                        </span>
-                                        <span className="tabular-nums">
-                                            {firstProposableIp}
-                                        </span>
-                                    </span>
-                                </Button>
-                            ) : (
-                                <div className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/40 px-3 py-2.5">
-                                    <ArrowUpRight
-                                        className="size-5 shrink-0 text-muted-foreground"
-                                        aria-hidden="true"
-                                    />
-                                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                                        <p className="text-xs text-muted-foreground">
-                                            Prossimo IP suggerito
-                                        </p>
-                                        <p className="text-sm font-medium tabular-nums">
-                                            {firstProposableIp ??
-                                                'Nessun IP proponibile'}
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
+                            {/* Data like the legend above it: «Aggiungi IP» starts from this address (D9). */}
+                            <dl className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-3 text-sm">
+                                <dt className="text-muted-foreground">
+                                    Prossimo IP suggerito
+                                </dt>
+                                <dd className="font-medium tabular-nums">
+                                    {firstProposableIp ??
+                                        'Nessun IP proponibile'}
+                                </dd>
+                            </dl>
                         </div>
                     </CardContent>
                 </Card>
                 <div className="flex min-w-0 flex-col gap-4">
-                    <TableSearch
-                        value={search}
-                        maxLength={255}
-                        error={errors.search}
-                        total={Object.values(addressCounts).reduce(
-                            (sum, value) => sum + value,
-                            0,
-                        )}
-                        label="Cerca IP, hostname, MAC, stato, tag"
-                        onChange={(value) => {
-                            setSearch(value);
-                            // The search runs on the server: wait for a pause in typing.
-                            updateTable({ search: value }, 200);
-                        }}
-                    />
+                    <div className="flex flex-wrap items-center gap-3">
+                        <TableSearch
+                            value={search}
+                            maxLength={255}
+                            error={errors.search}
+                            total={addressTotal}
+                            label="Cerca IP, hostname, MAC, stato, tag"
+                            onChange={(value) => {
+                                setSearch(value);
+                                // The search runs on the server: wait for a pause in typing.
+                                updateTable({ search: value }, 200);
+                            }}
+                        />
+                        <ToggleGroup
+                            type="single"
+                            variant="outline"
+                            value={query.hide_free ? 'used' : 'all'}
+                            onValueChange={(value) => {
+                                if (value)
+                                    updateTable({
+                                        hide_free: value === 'used' ? 1 : 0,
+                                    });
+                            }}
+                            aria-label="Indirizzi mostrati"
+                        >
+                            <ToggleGroupItem value="used" className="px-3">
+                                In uso
+                            </ToggleGroupItem>
+                            <ToggleGroupItem value="all" className="px-3">
+                                Tutti
+                            </ToggleGroupItem>
+                        </ToggleGroup>
+                    </div>
                     <div className="min-w-0">
                         <Table
                             className="text-left [&_td]:h-10 [&_td]:py-1 data-[separators=true]:[&_tr>:not(:last-child)]:border-r"
@@ -524,35 +516,11 @@ export default function SubnetShow({
                         >
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-12" scope="col">
-                                        <IconButton
-                                            label={
-                                                query.hide_free
-                                                    ? 'Mostra tutti gli IP'
-                                                    : 'Nascondi IP liberi'
-                                            }
-                                            variant={
-                                                query.hide_free
-                                                    ? 'secondary'
-                                                    : 'ghost'
-                                            }
-                                            aria-pressed={Boolean(
-                                                query.hide_free,
-                                            )}
-                                            onClick={() =>
-                                                updateTable({
-                                                    hide_free: query.hide_free
-                                                        ? 0
-                                                        : 1,
-                                                })
-                                            }
-                                        >
-                                            {query.hide_free ? (
-                                                <EyeOff />
-                                            ) : (
-                                                <Eye />
-                                            )}
-                                        </IconButton>
+                                    <TableHead
+                                        className="w-px text-center"
+                                        scope="col"
+                                    >
+                                        Presenza
                                     </TableHead>
                                     {visibleColumns.map((column) =>
                                         column.id === 'sources' ? (
@@ -642,13 +610,7 @@ export default function SubnetShow({
                                                 auth.canEditIpam ? (
                                                     <NewItemButton
                                                         variant="outline"
-                                                        onClick={(event) => {
-                                                            dialogOpener.current =
-                                                                event.currentTarget;
-                                                            setSuggestionOpen(
-                                                                true,
-                                                            );
-                                                        }}
+                                                        onClick={addIp}
                                                     >
                                                         Aggiungi IP
                                                     </NewItemButton>
@@ -671,7 +633,14 @@ export default function SubnetShow({
                                 updateTable({ per_page })
                             }
                         />
-                    ) : null}
+                    ) : (
+                        <TableCount
+                            shown={ipAddresses.total}
+                            total={addressTotal}
+                            one="indirizzo"
+                            many="indirizzi"
+                        />
+                    )}
                 </div>
             </div>
             {actionDialog === 'ranges' ? (
@@ -696,13 +665,13 @@ export default function SubnetShow({
                     onRestoreFocus={() => menuTrigger.current?.focus()}
                 />
             ) : null}
-            {suggestionOpen && firstProposableIp ? (
+            {adding ? (
                 <IpAddressForm
-                    key={`suggestion-${subnet.id}`}
+                    key={`new-${subnet.id}`}
                     {...formContext}
-                    suggestedIp={firstProposableIp}
+                    suggestedIp={firstProposableIp ?? undefined}
                     open
-                    onOpenChange={setSuggestionOpen}
+                    onOpenChange={setAdding}
                     onCloseAutoFocus={(event) => {
                         if (revealCreatedIp(event)) return;
                         event.preventDefault();

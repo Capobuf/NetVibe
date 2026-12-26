@@ -24,7 +24,7 @@ import {
     type SnipeOption,
 } from '@/components/devices/snipe-it-picker';
 import { TableColumns, type TableColumn } from '@/components/table-columns';
-import { TablePagination } from '@/components/table-pagination';
+import { TableCount, TablePagination } from '@/components/table-pagination';
 import { TableSearch } from '@/components/table-search';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import TextLink from '@/components/text-link';
@@ -1101,7 +1101,14 @@ function Records({
                                     visit({ per_page })
                                 }
                             />
-                        ) : null}
+                        ) : (
+                            <TableCount
+                                shown={rows.total}
+                                total={counts[view]}
+                                one="asset"
+                                many="asset"
+                            />
+                        )}
                     </div>
                 </IntegrationTabs>
             </div>

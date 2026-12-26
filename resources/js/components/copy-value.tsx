@@ -57,6 +57,27 @@ export function CopyValue({ value, className }: Props) {
     );
 }
 
+/** Long value to paste elsewhere, in full and with its copy icon always visible. */
+export function CopyLine({ value, className }: Props) {
+    const copyValue = useCopyValue(value);
+
+    return (
+        <span className="flex items-start justify-between gap-2">
+            <span className={cn('min-w-0 py-1.5 break-all', className)}>
+                {value}
+            </span>
+            <IconButton
+                label={`Copia ${value}`}
+                variant="ghost"
+                className="size-8 shrink-0 text-muted-foreground"
+                onClick={() => void copyValue()}
+            >
+                <Copy />
+            </IconButton>
+        </span>
+    );
+}
+
 /** Table cell value with its own copy icon: there a click on the value belongs to the row. */
 export function CopyCell({ value, className }: Props) {
     const copyValue = useCopyValue(value);

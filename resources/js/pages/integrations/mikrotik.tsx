@@ -9,6 +9,7 @@ import {
 import { IntegrationTabs } from '@/components/integration-tabs';
 import { ListPageHeader } from '@/components/list-page-header';
 import { MikrotikMark } from '@/components/mikrotik-mark';
+import { SettingsColumn } from '@/components/settings-column';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -83,7 +84,7 @@ export default function Mikrotik({ company, gateways, candidates }: Props) {
     return (
         <>
             <Head title={`MikroTik · ${company?.name ?? 'Integrazioni'}`} />
-            <div className="flex max-w-5xl flex-col gap-6 p-4 md:p-6">
+            <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
                 {!company ? (
                     <ListPageHeader title="Integrazioni" icon={Plug} />
                 ) : null}
@@ -108,125 +109,127 @@ export default function Mikrotik({ company, gateways, candidates }: Props) {
                             .filter(Boolean)
                             .join(' · ')}
                     />
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Apparati collegati</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            {gateways.length ? (
-                                <ItemGroup className="gap-2">
-                                    {gateways.map((device) => (
-                                        <Item
-                                            key={device.id}
-                                            variant="outline"
-                                            size="sm"
-                                            role="listitem"
-                                        >
-                                            <ItemContent className="min-w-0">
-                                                <ItemTitle>
-                                                    {device.name}
-                                                    <IntegrationStatus
-                                                        state={
-                                                            device.error
-                                                                ? 'error'
-                                                                : device.activated_at
-                                                                  ? 'active'
-                                                                  : 'pending'
-                                                        }
-                                                    />
-                                                </ItemTitle>
-                                                <ItemDescription className="line-clamp-none">
-                                                    {device.error ? (
-                                                        <span className="text-destructive-foreground">
-                                                            {device.error}
-                                                        </span>
-                                                    ) : (
-                                                        [
-                                                            context(device),
-                                                            device.synced_at
-                                                                ? `ultima lettura ${formatDateTime(device.synced_at)}`
-                                                                : 'mai sincronizzata',
-                                                        ]
-                                                            .filter(Boolean)
-                                                            .join(' · ')
-                                                    )}
-                                                </ItemDescription>
-                                            </ItemContent>
-                                            <ItemActions>
-                                                {device.problems ? (
-                                                    <Badge variant="outline">
-                                                        <AlertTriangle className="text-amber-600 dark:text-amber-500" />
-                                                        {device.problems} da
-                                                        verificare
-                                                    </Badge>
-                                                ) : null}
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    size="sm"
-                                                >
-                                                    <Link href={href(device)}>
-                                                        Gestisci
-                                                        <ArrowRight data-icon="inline-end" />
-                                                    </Link>
-                                                </Button>
-                                            </ItemActions>
-                                        </Item>
-                                    ))}
-                                </ItemGroup>
-                            ) : (
-                                <EmptyState
-                                    compact
-                                    icon={MikrotikMark}
-                                    title="Nessun apparato MikroTik collegato"
-                                />
-                            )}
-                        </CardContent>
-                    </Card>
-                    {candidates.length ? (
+                    <SettingsColumn>
                         <Card>
                             <CardHeader>
-                                <CardTitle>Senza connessione</CardTitle>
+                                <CardTitle>Apparati collegati</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <ItemGroup className="gap-2">
-                                    {candidates.map((device) => (
-                                        <Item
-                                            key={device.id}
-                                            variant="outline"
-                                            size="sm"
-                                            role="listitem"
-                                        >
-                                            <ItemContent className="min-w-0">
-                                                <ItemTitle>
-                                                    {device.name}
-                                                </ItemTitle>
-                                                {context(device) ? (
-                                                    <ItemDescription>
-                                                        {context(device)}
+                                {gateways.length ? (
+                                    <ItemGroup className="gap-2">
+                                        {gateways.map((device) => (
+                                            <Item
+                                                key={device.id}
+                                                variant="outline"
+                                                size="sm"
+                                                role="listitem"
+                                            >
+                                                <ItemContent className="min-w-0">
+                                                    <ItemTitle>
+                                                        {device.name}
+                                                        <IntegrationStatus
+                                                            state={
+                                                                device.error
+                                                                    ? 'error'
+                                                                    : device.activated_at
+                                                                      ? 'active'
+                                                                      : 'pending'
+                                                            }
+                                                        />
+                                                    </ItemTitle>
+                                                    <ItemDescription className="line-clamp-none">
+                                                        {device.error ? (
+                                                            <span className="text-destructive-foreground">
+                                                                {device.error}
+                                                            </span>
+                                                        ) : (
+                                                            [
+                                                                context(device),
+                                                                device.synced_at
+                                                                    ? `ultima lettura ${formatDateTime(device.synced_at)}`
+                                                                    : 'mai sincronizzata',
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · ')
+                                                        )}
                                                     </ItemDescription>
-                                                ) : null}
-                                            </ItemContent>
-                                            <ItemActions>
-                                                <Button
-                                                    asChild
-                                                    variant="ghost"
-                                                    size="sm"
-                                                >
-                                                    <Link href={href(device)}>
-                                                        {admin
-                                                            ? 'Configura connessione'
-                                                            : 'Apri dispositivo'}
-                                                        <ArrowRight data-icon="inline-end" />
-                                                    </Link>
-                                                </Button>
-                                            </ItemActions>
-                                        </Item>
-                                    ))}
-                                </ItemGroup>
+                                                </ItemContent>
+                                                <ItemActions>
+                                                    {device.problems ? (
+                                                        <Badge variant="outline">
+                                                            <AlertTriangle className="text-amber-600 dark:text-amber-500" />
+                                                            {device.problems} da
+                                                            verificare
+                                                        </Badge>
+                                                    ) : null}
+                                                    <Button
+                                                        asChild
+                                                        variant="outline"
+                                                        size="sm"
+                                                    >
+                                                        <Link href={href(device)}>
+                                                            Gestisci
+                                                            <ArrowRight data-icon="inline-end" />
+                                                        </Link>
+                                                    </Button>
+                                                </ItemActions>
+                                            </Item>
+                                        ))}
+                                    </ItemGroup>
+                                ) : (
+                                    <EmptyState
+                                        compact
+                                        icon={MikrotikMark}
+                                        title="Nessun apparato MikroTik collegato"
+                                    />
+                                )}
                             </CardContent>
                         </Card>
-                    ) : null}
+                        {candidates.length ? (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Senza connessione</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <ItemGroup className="gap-2">
+                                        {candidates.map((device) => (
+                                            <Item
+                                                key={device.id}
+                                                variant="outline"
+                                                size="sm"
+                                                role="listitem"
+                                            >
+                                                <ItemContent className="min-w-0">
+                                                    <ItemTitle>
+                                                        {device.name}
+                                                    </ItemTitle>
+                                                    {context(device) ? (
+                                                        <ItemDescription>
+                                                            {context(device)}
+                                                        </ItemDescription>
+                                                    ) : null}
+                                                </ItemContent>
+                                                <ItemActions>
+                                                    <Button
+                                                        asChild
+                                                        variant="ghost"
+                                                        size="sm"
+                                                    >
+                                                        <Link href={href(device)}>
+                                                            {admin
+                                                                ? 'Configura connessione'
+                                                                : 'Apri dispositivo'}
+                                                            <ArrowRight data-icon="inline-end" />
+                                                        </Link>
+                                                    </Button>
+                                                </ItemActions>
+                                            </Item>
+                                        ))}
+                                    </ItemGroup>
+                                </CardContent>
+                            </Card>
+                        ) : null}
+                    </SettingsColumn>
                 </IntegrationTabs>
             </div>
         </>

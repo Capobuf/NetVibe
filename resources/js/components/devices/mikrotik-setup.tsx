@@ -112,6 +112,7 @@ export function MikrotikSetup({
                 <Button
                     type="button"
                     variant="outline"
+                    className="self-start"
                     disabled={disabled}
                     onClick={() => void prepare()}
                 >

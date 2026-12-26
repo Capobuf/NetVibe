@@ -11,13 +11,12 @@ import {
     DialogContent,
     DialogDescription,
     DialogFooter,
-    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { errorMessage } from '@/lib/http';
-import { counted } from '@/lib/utils';
+import { cn, counted } from '@/lib/utils';
 import {
     preview as subnetPreview,
     update as subnetUpdate,
@@ -71,6 +70,7 @@ export function NetworkExclusionAction({
     device,
     excluded = false,
     compact = false,
+    embedded = false,
     open: controlledOpen,
     onOpenChange,
     onRestoreFocus,
@@ -83,6 +83,8 @@ export function NetworkExclusionAction({
     device?: number;
     excluded?: boolean;
     compact?: boolean;
+    /** Inside a panel already open: the confirmation takes the place of the button, without a dialog. */
+    embedded?: boolean;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     onRestoreFocus?: () => void;
@@ -113,6 +115,26 @@ export function NetworkExclusionAction({
               ? 'Reincludi'
               : 'Escludi';
 
+    const confirmation = open ? (
+        <ExclusionDialog
+            company={company}
+            site={site}
+            label={label}
+            isSource={kind === 'source'}
+            excluded={excluded}
+            previewUrl={preview.url}
+            action={action}
+            embedded={embedded}
+            onClose={() => {
+                setOpen(false);
+                if (embedded)
+                    requestAnimationFrame(() => trigger.current?.focus());
+            }}
+            onRestoreFocus={onRestoreFocus ?? (() => trigger.current?.focus())}
+        />
+    ) : null;
+    if (embedded && confirmation) return confirmation;
+
     return (
         <>
             {controlledOpen !== undefined ? null : compact && !excluded ? (
@@ -139,21 +161,7 @@ export function NetworkExclusionAction({
                 </Button>
             )}
             <Dialog open={open} onOpenChange={setOpen}>
-                {open ? (
-                    <ExclusionDialog
-                        company={company}
-                        site={site}
-                        label={label}
-                        isSource={kind === 'source'}
-                        excluded={excluded}
-                        previewUrl={preview.url}
-                        action={action}
-                        onClose={() => setOpen(false)}
-                        onRestoreFocus={
-                            onRestoreFocus ?? (() => trigger.current?.focus())
-                        }
-                    />
-                ) : null}
+                {confirmation}
             </Dialog>
         </>
     );
@@ -182,6 +190,7 @@ function ExclusionDialog({
     excluded,
     previewUrl,
     action,
+    embedded,
     onClose,
     onRestoreFocus,
 }: {
@@ -193,6 +202,7 @@ function ExclusionDialog({
     excluded: boolean;
     previewUrl: string;
     action: { url: string; method: 'put' };
+    embedded: boolean;
     onClose: () => void;
     onRestoreFocus: () => void;
 }) {
@@ -272,15 +282,13 @@ function ExclusionDialog({
         });
     }
 
-    return (
-        <DialogContent
-            onCloseAutoFocus={(event) => {
-                event.preventDefault();
-                onRestoreFocus();
-            }}
-        >
-            <DialogHeader>
-                <DialogTitle>
+    const Title = embedded ? 'h3' : DialogTitle;
+    const Description = embedded ? 'p' : DialogDescription;
+    const Footer = embedded ? 'div' : DialogFooter;
+    const content = (
+        <>
+            <div className="flex flex-col gap-2 pr-6">
+                <Title className={cn(embedded && 'text-sm font-medium')}>
                     {isSource
                         ? restore
                             ? 'Riprendere l’acquisizione di'
@@ -289,8 +297,10 @@ function ExclusionDialog({
                           ? 'Reincludere'
                           : 'Escludere'}{' '}
                     {impact?.label ?? label}?
-                </DialogTitle>
-                <DialogDescription>
+                </Title>
+                <Description
+                    className={cn(embedded && 'text-sm text-muted-foreground')}
+                >
                     {impact?.source
                         ? restore
                             ? `Le prossime sincronizzazioni da ${impact.source} potranno nuovamente importare questa rete e i suoi indirizzi, se i dati lo consentono.`
@@ -300,8 +310,8 @@ function ExclusionDialog({
                           : restore
                             ? 'La rete tornerà visibile e riprenderà gli aggiornamenti da MikroTik.'
                             : 'La rete e i suoi indirizzi saranno nascosti dalle viste ordinarie. I dati saranno conservati e potrai reincluderli.'}
-                </DialogDescription>
-            </DialogHeader>
+                </Description>
+            </div>
             {!impact && !error ? (
                 <p role="status" className="flex items-center gap-2 text-sm">
                     <Spinner />
@@ -348,9 +358,13 @@ function ExclusionDialog({
                 </div>
             ) : null}
             <InputError message={error || Object.values(form.errors)[0]} />
-            <DialogFooter>
+            <Footer
+                className={cn(embedded && 'flex flex-wrap justify-end gap-2')}
+            >
                 <Button
                     variant="outline"
+                    // The button that opened the inline confirmation is gone: the focus moves here.
+                    autoFocus={embedded}
                     onClick={onClose}
                     disabled={form.processing}
                 >
@@ -389,7 +403,22 @@ function ExclusionDialog({
                               : 'Escludi'}
                     </Button>
                 )}
-            </DialogFooter>
+            </Footer>
+        </>
+    );
+
+    return embedded ? (
+        <section className="flex w-full flex-col gap-4 rounded-lg border p-4">
+            {content}
+        </section>
+    ) : (
+        <DialogContent
+            onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                onRestoreFocus();
+            }}
+        >
+            {content}
         </DialogContent>
     );
 }

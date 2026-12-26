@@ -55,7 +55,8 @@ class DeviceController extends Controller
             ->select(['id', 'site_id', 'name', 'manufacturer_id', 'device_model_id', 'infrastructure_override', 'image_path'])
             ->with([
                 'manufacturer:id,name', 'model:id,name,model_type_id', 'model.modelType:id,name,is_infrastructure',
-                'snipeItAsset:id,device_id,snapshot', 'ipAddresses:id,device_id,address',
+                'snipeItAsset:id,device_id,sync_id,snapshot', 'snipeItAsset.sync:id,connection_id', 'snipeItAsset.sync.connection:id,server_url',
+                'ipAddresses:id,device_id,address',
                 'unifiDevice:id,device_id,unifi_site_id,observed,present,synced_at',
                 'unifiDevice.unifiSite:id,site_id,unifi_connection_id,available,sync_status',
                 'unifiDevice.unifiSite.unifiConnection:id,enabled',

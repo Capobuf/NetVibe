@@ -70,7 +70,7 @@ export function SnipeItCompanyHeader({
             }
             description={
                 form.errors.sync || sync?.error ? (
-                    <span className="text-destructive">
+                    <span className="text-destructive-foreground">
                         {form.errors.sync ?? sync?.error}
                     </span>
                 ) : association ? undefined : (

@@ -3,7 +3,7 @@ import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { CopyValue } from '@/components/copy-value';
 import { Form, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DeviceImage } from '@/components/devices/device-image';
 import {
     ExternalLink,
@@ -73,8 +73,11 @@ export function DeviceForm({
     mikrotik = null,
     initialManagementTab,
     view = 'infrastructure',
+    trigger,
 }: {
     view?: DeviceView;
+    /** Replaces «Nuovo» as the opener, for the empty state. */
+    trigger?: ReactNode;
     company: number;
     site: number;
     manufacturers: Manufacturer[];
@@ -173,7 +176,7 @@ export function DeviceForm({
                         {integrationProblem ? (
                             <>
                                 <TriangleAlert
-                                    className="text-destructive"
+                                    className="text-destructive-foreground"
                                     data-icon="inline-end"
                                 />
                                 <span className="sr-only">
@@ -183,7 +186,9 @@ export function DeviceForm({
                         ) : null}
                     </Button>
                 ) : (
-                    <NewItemButton aria-label="Nuovo: crea dispositivo" />
+                    (trigger ?? (
+                        <NewItemButton aria-label="Nuovo: crea dispositivo" />
+                    ))
                 )}
             </SheetTrigger>
             <SheetContent

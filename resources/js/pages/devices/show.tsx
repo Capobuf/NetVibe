@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
     Cable,
     EthernetPort,
@@ -7,13 +7,10 @@ import {
     Monitor,
     Network,
     Pencil,
-    Plus,
     Radar,
-    Unlink,
     Unplug,
     X,
     Zap,
-    type LucideIcon,
 } from 'lucide-react';
 import {
     UnifiDeviceSummary,
@@ -36,6 +33,8 @@ import { formatDateTime } from '@/lib/utils';
 import type { MikrotikConnection } from '@/components/devices/mikrotik-device';
 import { type SnipeDevice } from '@/components/devices/snipe-it-device';
 import { DataTable } from '@/components/data-table';
+import { DeleteRowButton } from '@/components/delete-button';
+import { EmptyState } from '@/components/empty-state';
 import {
     PanelViewer,
     type PortAnchor,
@@ -76,13 +75,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    Empty,
-    EmptyContent,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
     Popover,
@@ -108,12 +100,13 @@ import {
     type MikrotikInterface,
 } from '@/types/device';
 import type { Company, Site } from '@/types/company';
-import type {
-    Subnet,
-    Vlan,
-    ExcludedRange,
-    IpStatus,
-    Tag,
+import {
+    vlanLabel,
+    type Subnet,
+    type Vlan,
+    type ExcludedRange,
+    type IpStatus,
+    type Tag,
 } from '@/types/network';
 
 type LinkedIp = AvailableIp & {
@@ -701,6 +694,7 @@ export default function DeviceShow({
                         {interfaceRows.length ? (
                             <DataTable
                                 name="device-interfaces"
+                                icon={EthernetPort}
                                 defaultSort={{ column: 'name', direction: 'asc' }}
                                 rows={interfaceRows}
                                 columns={[
@@ -801,26 +795,27 @@ export default function DeviceShow({
                                 }}
                             />
                         ) : (
-                            <EmptyTab
+                            <EmptyState
+                                className="border"
                                 icon={EthernetPort}
                                 title="Nessuna porta o interfaccia"
                             >
-                                <Button
+                                <NewItemButton
                                     variant="outline"
                                     onClick={(event) =>
                                         create('interface', event.currentTarget)
                                     }
                                 >
-                                    <Plus data-icon="inline-start" />
                                     Nuova interfaccia
-                                </Button>
-                            </EmptyTab>
+                                </NewItemButton>
+                            </EmptyState>
                         )}
                     </TabsContent>
                     <TabsContent value="ips">
                         {ips.length ? (
                             <DataTable
                                 name="device-ips"
+                                icon={Network}
                                 rows={ips}
                                 columns={[
                                     { id: 'ip', label: 'IPv4', visible: true },
@@ -849,7 +844,7 @@ export default function DeviceShow({
                                     c === 'interface'
                                         ? interfaceValue(ip.device_interface_id)
                                         : c === 'subnet'
-                                          ? `${ip.subnet.cidr} · ${ip.subnet.vlan ? `VLAN ${ip.subnet.vlan.tag}` : 'Senza VLAN'}`
+                                          ? `${ip.subnet.cidr} · ${vlanLabel(ip.subnet.vlan)}`
                                           : ip[c]
                                 }
                                 render={(ip, c) =>
@@ -863,7 +858,7 @@ export default function DeviceShow({
                                     ) : c === 'interface' ? (
                                         interfaceValue(ip.device_interface_id)
                                     ) : c === 'subnet' ? (
-                                        `${ip.subnet.cidr} · ${ip.subnet.vlan ? `VLAN ${ip.subnet.vlan.tag}` : 'Senza VLAN'}`
+                                        `${ip.subnet.cidr} · ${vlanLabel(ip.subnet.vlan)}`
                                     ) : (
                                         ip[c] || '—'
                                     )
@@ -871,18 +866,20 @@ export default function DeviceShow({
                                 onRowClick={(ip) => router.visit(ipUrl(ip))}
                                 rowOpensDialog={false}
                                 actions={(ip) => (
-                                    <IconButton
-                                        label={`Scollega e libera ${ip.ip}`}
+                                    <DeleteRowButton
+                                        name={`IP ${ip.ip}`}
                                         onClick={(event) =>
                                             releaseIp(ip, event.currentTarget)
                                         }
-                                    >
-                                        <Unlink />
-                                    </IconButton>
+                                    />
                                 )}
                             />
                         ) : (
-                            <EmptyTab icon={Network} title="Nessun IP collegato">
+                            <EmptyState
+                                className="border"
+                                icon={Network}
+                                title="Nessun IP collegato"
+                            >
                                 <Button
                                     variant="outline"
                                     onClick={(event) =>
@@ -892,7 +889,7 @@ export default function DeviceShow({
                                     <Link2 data-icon="inline-start" />
                                     Collega IP
                                 </Button>
-                            </EmptyTab>
+                            </EmptyState>
                         )}
                     </TabsContent>
                     <TabsContent value="observed">
@@ -904,7 +901,8 @@ export default function DeviceShow({
                                 actions={observedLinkAction}
                             />
                         ) : (
-                            <EmptyTab
+                            <EmptyState
+                                className="border"
                                 icon={Radar}
                                 title="Nessun dispositivo rilevato"
                             />
@@ -995,17 +993,15 @@ export default function DeviceShow({
                                                         : ''}
                                                 </p>
                                             </div>
-                                            <IconButton
-                                                label={`Scollega e libera ${ip.ip}`}
+                                            <DeleteRowButton
+                                                name={`IP ${ip.ip}`}
                                                 onClick={(event) =>
                                                     releaseIp(
                                                         ip,
                                                         event.currentTarget,
                                                     )
                                                 }
-                                            >
-                                                <Unlink />
-                                            </IconButton>
+                                            />
                                         </li>
                                     ))}
                                 </ul>
@@ -1122,14 +1118,12 @@ export default function DeviceShow({
                                         ip.device_interface_id === selected?.id,
                                 )}
                                 ipActions={(ip) => (
-                                    <IconButton
-                                        label={`Scollega e libera ${ip.ip}`}
+                                    <DeleteRowButton
+                                        name={`IP ${ip.ip}`}
                                         onClick={(event) =>
                                             releaseIp(ip, event.currentTarget)
                                         }
-                                    >
-                                        <Unlink />
-                                    </IconButton>
+                                    />
                                 )}
                             />
                             {port && portLink && (
@@ -1290,27 +1284,6 @@ export default function DeviceShow({
                 />
             )}
         </>
-    );
-}
-function EmptyTab({
-    icon: Icon,
-    title,
-    children,
-}: {
-    icon: LucideIcon;
-    title: string;
-    children?: ReactNode;
-}) {
-    return (
-        <Empty className="border">
-            <EmptyHeader>
-                <EmptyMedia variant="icon">
-                    <Icon />
-                </EmptyMedia>
-                <EmptyTitle>{title}</EmptyTitle>
-            </EmptyHeader>
-            {children ? <EmptyContent>{children}</EmptyContent> : null}
-        </Empty>
     );
 }
 DeviceShow.layout = ({ company, site, device, view }: Props) => ({

@@ -9,6 +9,7 @@ import {
     type BlockOptions,
     type ConnectorType,
 } from '@/lib/hardware-editor/document';
+import { counted } from '@/lib/utils';
 import { ConnectorIcon } from './connector-icon';
 import { Choice, NumberField } from './editor-fields';
 
@@ -92,7 +93,11 @@ export function BlockPanel({
                             </FieldLabel>
                             <Slider
                                 aria-labelledby="block-count-label"
-                                aria-valuetext={`${options.count} porte`}
+                                aria-valuetext={counted(
+                                    options.count,
+                                    'porta',
+                                    'porte',
+                                )}
                                 className="h-10"
                                 min={0}
                                 max={portCounts.length - 1}
@@ -289,7 +294,7 @@ export function BlockPanel({
                 </Button>
                 <Button type="submit">
                     <Check />
-                    Inserisci {options.count} porte
+                    Inserisci {counted(options.count, 'porta', 'porte')}
                 </Button>
             </div>
         </form>

@@ -8,6 +8,7 @@ import {
     ArrowDown,
     ArrowUp,
     Archive,
+    LayoutTemplate,
     Maximize,
     Plus,
     Search,
@@ -42,8 +43,10 @@ import {
     NumberField,
     Choice,
 } from '@/components/hardware-editor/editor-fields';
+import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { PrintMenu } from '@/components/print/print-menu';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -56,7 +59,6 @@ import {
 } from '@/components/ui/input-group';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
@@ -1240,14 +1242,15 @@ function RackEditor({
                                         </button>
                                     ))}
                                     {!matches.length && (
-                                        <Empty className="p-4">
-                                            <EmptyHeader>
-                                                <EmptyTitle>
-                                                    Nessun dispositivo
-                                                    disponibile
-                                                </EmptyTitle>
-                                            </EmptyHeader>
-                                        </Empty>
+                                        <EmptyState
+                                            compact
+                                            icon={term ? Search : Server}
+                                            title={
+                                                term
+                                                    ? 'Nessun risultato'
+                                                    : 'Nessun dispositivo disponibile'
+                                            }
+                                        />
                                     )}
                                     <h2 className="mt-2 text-sm font-medium">
                                         Nuovo dispositivo da modello
@@ -1281,13 +1284,15 @@ function RackEditor({
                                         </button>
                                     ))}
                                     {!modelMatches.length && (
-                                        <Empty className="p-4">
-                                            <EmptyHeader>
-                                                <EmptyTitle>
-                                                    Nessun modello trovato
-                                                </EmptyTitle>
-                                            </EmptyHeader>
-                                        </Empty>
+                                        <EmptyState
+                                            compact
+                                            icon={term ? Search : LayoutTemplate}
+                                            title={
+                                                term
+                                                    ? 'Nessun risultato'
+                                                    : 'Nessun modello'
+                                            }
+                                        />
                                     )}
                                 </div>
                             </TabsContent>
@@ -1764,13 +1769,24 @@ function RackEditor({
                                                 ))}
                                         </ul>
                                     ) : (
-                                        <Empty className="p-4 md:p-4">
-                                            <EmptyHeader>
-                                                <EmptyTitle className="text-sm font-normal text-muted-foreground">
-                                                    Nessun elemento
-                                                </EmptyTitle>
-                                            </EmptyHeader>
-                                        </Empty>
+                                        <EmptyState
+                                            compact
+                                            icon={Server}
+                                            title="Nessun elemento nel rack"
+                                        >
+                                            <NewItemButton
+                                                variant="outline"
+                                                disabled={
+                                                    processing || !!cableDraft
+                                                }
+                                                onClick={() => {
+                                                    setEditing(true);
+                                                    setTab('add');
+                                                }}
+                                            >
+                                                Aggiungi elemento
+                                            </NewItemButton>
+                                        </EmptyState>
                                     )}
                                 </section>
                             </TabsContent>

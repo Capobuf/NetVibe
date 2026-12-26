@@ -4,22 +4,23 @@ import {
 } from '@/components/networks/network-exclusion';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronRight, Layers3, Network } from 'lucide-react';
 import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
+    ChevronDown,
+    ChevronRight,
+    Layers3,
+    Network,
+    Search,
+} from 'lucide-react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
 import { ClickableRow } from '@/components/clickable-row';
+import { EmptyState } from '@/components/empty-state';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { TableSearch } from '@/components/table-search';
 import { TablePagination } from '@/components/table-pagination';
 import { useTablePagination } from '@/hooks/use-table-pagination';
-import { Button } from '@/components/ui/button';
-import { cn, formatDateTime } from '@/lib/utils';
+import { cn, counted, formatDateTime } from '@/lib/utils';
 import { IconButton } from '@/components/icon-button';
 import TextLink from '@/components/text-link';
 import { TableColumns } from '@/components/table-columns';
@@ -39,7 +40,7 @@ import {
 import { index, show } from '@/routes/companies/sites/vlans';
 import { show as subnetShow } from '@/routes/companies/sites/subnets';
 import type { Company, Site } from '@/types/company';
-import type { Subnet, Vlan } from '@/types/network';
+import { vlanLabel, type Subnet, type Vlan } from '@/types/network';
 
 type VlanColumn = 'tag' | 'name' | 'subnets_count' | 'excluded_at';
 
@@ -114,6 +115,7 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
         setPage,
         setPageSize,
     } = useTablePagination(rows, JSON.stringify([search, sort, visibility]));
+    const isEmpty = rows.length === 0 && search.trim() === '';
     const context = useSiteContext(company, site);
     const formContext = { companyId: company.id, siteId: site.id, context };
     const vlanUrl = (vlan: Vlan) =>
@@ -137,7 +139,10 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                             ) : null
                         }
                     />
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div
+                        hidden={!allVlans.length}
+                        className="flex flex-wrap items-center gap-3"
+                    >
                         <TableSearch
                             label="Cerca VLAN o subnet"
                             total={vlans.length}
@@ -151,7 +156,29 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                         />
                     </div>
                 </div>
-                <div className="min-w-0">
+                {isEmpty ? (
+                    <EmptyState
+                        icon={Layers3}
+                        title={
+                            visibility === 'excluded'
+                                ? 'Nessuna VLAN esclusa'
+                                : 'Nessuna VLAN'
+                        }
+                        className="border"
+                    >
+                        {auth.canEditIpam && visibility === 'active' ? (
+                            <VlanForm
+                                {...formContext}
+                                trigger={
+                                    <NewItemButton variant="outline">
+                                        Nuova VLAN
+                                    </NewItemButton>
+                                }
+                            />
+                        ) : null}
+                    </EmptyState>
+                ) : null}
+                <div className="min-w-0" hidden={isEmpty}>
                     <Table
                         aria-label="VLAN della sede selezionata"
                         data-separators={separators}
@@ -232,16 +259,14 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                             >
                                                 {column.id === 'tag' ? (
                                                     <div className="flex flex-col items-start gap-1">
-                                                        {!separateName &&
-                                                        vlan.name ? (
-                                                            <span className="max-w-sm text-xs font-normal break-words whitespace-normal text-muted-foreground">
-                                                                {vlan.name}
-                                                            </span>
-                                                        ) : null}
                                                         <TextLink
                                                             href={vlanUrl(vlan)}
                                                         >
-                                                            VLAN {vlan.tag}
+                                                            {separateName
+                                                                ? `VLAN ${vlan.tag}`
+                                                                : vlanLabel(
+                                                                      vlan,
+                                                                  )}
                                                         </TextLink>
                                                         {vlan.excluded_at ? (
                                                             <Badge variant="outline">
@@ -361,28 +386,10 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                                         colSpan={visibleColumns.length + 2}
                                         className="h-40 text-center whitespace-normal"
                                     >
-                                        <Empty>
-                                            <EmptyHeader>
-                                                <EmptyMedia variant="icon">
-                                                    <Layers3 />
-                                                </EmptyMedia>
-                                                <EmptyTitle>
-                                                    {search
-                                                        ? 'Nessuna VLAN trovata'
-                                                        : 'Nessuna VLAN'}
-                                                </EmptyTitle>
-                                            </EmptyHeader>
-                                            {search ? (
-                                                <Button
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setSearch('')
-                                                    }
-                                                >
-                                                    Azzera ricerca
-                                                </Button>
-                                            ) : null}
-                                        </Empty>
+                                        <EmptyState
+                                            icon={Search}
+                                            title="Nessun risultato"
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ) : null}
@@ -400,7 +407,7 @@ function VlanList({ company, site, vlans: allVlans }: Props) {
                     />
                 ) : (
                     <p role="status" className="sr-only">
-                        {rows.length} VLAN trovate
+                        {counted(rows.length, 'VLAN trovata', 'VLAN trovate')}
                     </p>
                 )}
             </div>

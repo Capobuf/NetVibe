@@ -134,14 +134,259 @@ export function InterfaceForm({
                         </DialogDescription>
                     )}
                 </DialogHeader>
+                {/* Hidden, not unmounted, during the deletion: «Annulla» goes back to what was already typed. */}
+                <div hidden={removing} className="flex flex-col gap-4">
+                    <Form
+                        id={`${id}-form`}
+                        errorBag="interface"
+                        onStart={() => setSubmitting(true)}
+                        onFinish={() => setSubmitting(false)}
+                        onError={(errors) =>
+                            setConfirmingMac(!!errors.mac_confirmation)
+                        }
+                        {...(item
+                            ? update.form({ ...route, interface: item.id })
+                            : store.form(route))}
+                        onSuccess={() => setOpen(false)}
+                        options={{ preserveScroll: true }}
+                    >
+                        {({ processing, errors }) => (
+                            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                                {item?.kind === 'physical' &&
+                                    sources.length > 0 && (
+                                        <Field
+                                            className="sm:col-span-2"
+                                            data-invalid={
+                                                !!errors.mikrotik_source_id
+                                            }
+                                        >
+                                            <FieldLabel
+                                                htmlFor={`${id}-mikrotik`}
+                                            >
+                                                Interfaccia MikroTik
+                                            </FieldLabel>
+                                            <input
+                                                type="hidden"
+                                                name="mikrotik_source_id"
+                                                value={
+                                                    sourceId === 'none'
+                                                        ? ''
+                                                        : sourceId
+                                                }
+                                            />
+                                            <Select
+                                                value={sourceId}
+                                                onValueChange={setSourceId}
+                                                disabled={processing}
+                                            >
+                                                <SelectTrigger
+                                                    id={`${id}-mikrotik`}
+                                                    className="w-full"
+                                                    aria-invalid={
+                                                        !!errors.mikrotik_source_id
+                                                    }
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectGroup>
+                                                        <SelectItem value="none">
+                                                            Nessuna
+                                                            associazione
+                                                        </SelectItem>
+                                                        {sources.map(
+                                                            (candidate) => (
+                                                                <SelectItem
+                                                                    key={
+                                                                        candidate.id
+                                                                    }
+                                                                    value={String(
+                                                                        candidate.id,
+                                                                    )}
+                                                                    disabled={
+                                                                        !compatible(
+                                                                            candidate,
+                                                                        ) ||
+                                                                        ((candidate.stale ||
+                                                                            !!candidate.problem) &&
+                                                                            candidate.id !==
+                                                                                item
+                                                                                    .mikrotik
+                                                                                    ?.id)
+                                                                    }
+                                                                >
+                                                                    {mikrotikInterfaceName(
+                                                                        candidate,
+                                                                    )}
+                                                                    {!compatible(
+                                                                        candidate,
+                                                                    )
+                                                                        ? ' (incompatibile)'
+                                                                        : null}
+                                                                </SelectItem>
+                                                            ),
+                                                        )}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                            {source && (
+                                                <div className="flex flex-wrap items-center gap-2 text-sm">
+                                                    <MikrotikInterfaceBadge
+                                                        source={source}
+                                                    />
+                                                    <span className="tabular-nums">
+                                                        {source.mac_address ??
+                                                            '—'}
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <InputError
+                                                message={
+                                                    errors.mikrotik_source_id
+                                                }
+                                            />
+                                        </Field>
+                                    )}
+                                <Field
+                                    data-invalid={!!errors.name}
+                                    className={
+                                        !item?.connector_id
+                                            ? 'sm:col-span-2'
+                                            : undefined
+                                    }
+                                >
+                                    <FieldLabel htmlFor={`${id}-name`}>
+                                        {item?.connector_id
+                                            ? 'Alias locale'
+                                            : 'Nome *'}
+                                    </FieldLabel>
+                                    <Input
+                                        id={`${id}-name`}
+                                        name="name"
+                                        defaultValue={item?.name ?? ''}
+                                        placeholder={
+                                            item?.connector_id
+                                                ? source?.name ||
+                                                  interfaceName(
+                                                      {
+                                                          ...item,
+                                                          name: null,
+                                                      },
+                                                      ports,
+                                                  )
+                                                : undefined
+                                        }
+                                        maxLength={255}
+                                        required={!item?.connector_id}
+                                        autoFocus
+                                        disabled={processing}
+                                        aria-invalid={!!errors.name}
+                                    />
+                                    <InputError message={errors.name} />
+                                </Field>
+                                {!item?.connector_id && (
+                                    <Field>
+                                        <FieldLabel htmlFor={`${id}-kind`}>
+                                            Tipo
+                                        </FieldLabel>
+                                        <Select
+                                            name="kind"
+                                            defaultValue={
+                                                item?.kind ?? 'physical'
+                                            }
+                                            disabled={processing}
+                                        >
+                                            <SelectTrigger
+                                                id={`${id}-kind`}
+                                                className="w-full"
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectItem value="physical">
+                                                        Fisica
+                                                    </SelectItem>
+                                                    <SelectItem value="logical">
+                                                        Logica
+                                                    </SelectItem>
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                )}
+                                <Field data-invalid={!!errors.mac_address}>
+                                    <FieldLabel htmlFor={`${id}-mac`}>
+                                        MAC interfaccia
+                                    </FieldLabel>
+                                    <Input
+                                        id={`${id}-mac`}
+                                        name="mac_address"
+                                        defaultValue={
+                                            item?.mac_address ?? ''
+                                        }
+                                        placeholder={
+                                            source?.problem
+                                                ? undefined
+                                                : (source?.mac_address ??
+                                                  undefined)
+                                        }
+                                        maxLength={17}
+                                        disabled={processing}
+                                        aria-invalid={!!errors.mac_address}
+                                    />
+                                    <InputError
+                                        message={errors.mac_address}
+                                    />
+                                </Field>
+                                <div className="sm:col-span-2">
+                                    <MacConfirmation errors={errors} />
+                                </div>
+                            </FieldGroup>
+                        )}
+                    </Form>
+                    {children}
+                    <DialogFooter>
+                        {item && !item.connector_id && (
+                            <DeleteButton
+                                onClick={() => setRemoving(true)}
+                                disabled={submitting}
+                            />
+                        )}
+                        <DialogClose asChild>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={submitting}
+                            >
+                                Annulla
+                            </Button>
+                        </DialogClose>
+                        <SaveButton
+                            form={`${id}-form`}
+                            processing={submitting}
+                        >
+                            {confirmingMac
+                                ? 'Sostituisci MAC'
+                                : item
+                                  ? 'Salva'
+                                  : 'Crea'}
+                        </SaveButton>
+                    </DialogFooter>
+                </div>
                 {removing && item ? (
                     <DeletionConfirmation
                         action={destroy.form({ ...route, interface: item.id })}
-                        onCancel={() => setRemoving(false)}
+                        onCancel={() => {
+                            setRemoving(false);
+                            requestAnimationFrame(() =>
+                                document.getElementById(`${id}-name`)?.focus(),
+                            );
+                        }}
                         onSuccess={() => setOpen(false)}
                         submitLabel={
                             linkedIps.length
-                                ? 'Elimina interfaccia e libera IP'
+                                ? 'Elimina interfaccia e IP'
                                 : 'Elimina interfaccia'
                         }
                         confirmationKey={JSON.stringify(linkedIps)}
@@ -164,247 +409,7 @@ export function InterfaceForm({
                                   : `L’interfaccia verrà eliminata insieme ai ${linkedIps.length} record IP collegati (${linkedIps.map((ip) => ip.ip).join(', ')}). Verranno rimossi hostname, descrizione, MAC, stato e associazioni ai tag di questi IP. Gli indirizzi resteranno esclusi dai suggerimenti se presenti in un intervallo escluso o nelle ultime osservazioni valide.`}
                         </p>
                     </DeletionConfirmation>
-                ) : (
-                    <>
-                        <Form
-                            id={`${id}-form`}
-                            errorBag="interface"
-                            onStart={() => setSubmitting(true)}
-                            onFinish={() => setSubmitting(false)}
-                            onError={(errors) =>
-                                setConfirmingMac(!!errors.mac_confirmation)
-                            }
-                            {...(item
-                                ? update.form({ ...route, interface: item.id })
-                                : store.form(route))}
-                            onSuccess={() => setOpen(false)}
-                            options={{ preserveScroll: true }}
-                        >
-                            {({ processing, errors }) => (
-                                <FieldGroup className="grid gap-4 sm:grid-cols-2">
-                                    {item?.kind === 'physical' &&
-                                        sources.length > 0 && (
-                                            <Field
-                                                className="sm:col-span-2"
-                                                data-invalid={
-                                                    !!errors.mikrotik_source_id
-                                                }
-                                            >
-                                                <FieldLabel
-                                                    htmlFor={`${id}-mikrotik`}
-                                                >
-                                                    Interfaccia MikroTik
-                                                </FieldLabel>
-                                                <input
-                                                    type="hidden"
-                                                    name="mikrotik_source_id"
-                                                    value={
-                                                        sourceId === 'none'
-                                                            ? ''
-                                                            : sourceId
-                                                    }
-                                                />
-                                                <Select
-                                                    value={sourceId}
-                                                    onValueChange={setSourceId}
-                                                    disabled={processing}
-                                                >
-                                                    <SelectTrigger
-                                                        id={`${id}-mikrotik`}
-                                                        className="w-full"
-                                                        aria-invalid={
-                                                            !!errors.mikrotik_source_id
-                                                        }
-                                                    >
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectGroup>
-                                                            <SelectItem value="none">
-                                                                Nessuna
-                                                                associazione
-                                                            </SelectItem>
-                                                            {sources.map(
-                                                                (candidate) => (
-                                                                    <SelectItem
-                                                                        key={
-                                                                            candidate.id
-                                                                        }
-                                                                        value={String(
-                                                                            candidate.id,
-                                                                        )}
-                                                                        disabled={
-                                                                            !compatible(
-                                                                                candidate,
-                                                                            ) ||
-                                                                            ((candidate.stale ||
-                                                                                !!candidate.problem) &&
-                                                                                candidate.id !==
-                                                                                    item
-                                                                                        .mikrotik
-                                                                                        ?.id)
-                                                                        }
-                                                                    >
-                                                                        {mikrotikInterfaceName(
-                                                                            candidate,
-                                                                        )}
-                                                                        {!compatible(
-                                                                            candidate,
-                                                                        )
-                                                                            ? ' (incompatibile)'
-                                                                            : null}
-                                                                    </SelectItem>
-                                                                ),
-                                                            )}
-                                                        </SelectGroup>
-                                                    </SelectContent>
-                                                </Select>
-                                                {source && (
-                                                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                                                        <MikrotikInterfaceBadge
-                                                            source={source}
-                                                        />
-                                                        <span className="tabular-nums">
-                                                            {source.mac_address ??
-                                                                '—'}
-                                                        </span>
-                                                    </div>
-                                                )}
-                                                <InputError
-                                                    message={
-                                                        errors.mikrotik_source_id
-                                                    }
-                                                />
-                                            </Field>
-                                        )}
-                                    <Field
-                                        data-invalid={!!errors.name}
-                                        className={
-                                            !item?.connector_id
-                                                ? 'sm:col-span-2'
-                                                : undefined
-                                        }
-                                    >
-                                        <FieldLabel htmlFor={`${id}-name`}>
-                                            {item?.connector_id
-                                                ? 'Alias locale'
-                                                : 'Nome *'}
-                                        </FieldLabel>
-                                        <Input
-                                            id={`${id}-name`}
-                                            name="name"
-                                            defaultValue={item?.name ?? ''}
-                                            placeholder={
-                                                item?.connector_id
-                                                    ? source?.name ||
-                                                      interfaceName(
-                                                          {
-                                                              ...item,
-                                                              name: null,
-                                                          },
-                                                          ports,
-                                                      )
-                                                    : undefined
-                                            }
-                                            maxLength={255}
-                                            required={!item?.connector_id}
-                                            autoFocus
-                                            disabled={processing}
-                                            aria-invalid={!!errors.name}
-                                        />
-                                        <InputError message={errors.name} />
-                                    </Field>
-                                    {!item?.connector_id && (
-                                        <Field>
-                                            <FieldLabel htmlFor={`${id}-kind`}>
-                                                Tipo
-                                            </FieldLabel>
-                                            <Select
-                                                name="kind"
-                                                defaultValue={
-                                                    item?.kind ?? 'physical'
-                                                }
-                                                disabled={processing}
-                                            >
-                                                <SelectTrigger
-                                                    id={`${id}-kind`}
-                                                    className="w-full"
-                                                >
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        <SelectItem value="physical">
-                                                            Fisica
-                                                        </SelectItem>
-                                                        <SelectItem value="logical">
-                                                            Logica
-                                                        </SelectItem>
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
-                                        </Field>
-                                    )}
-                                    <Field data-invalid={!!errors.mac_address}>
-                                        <FieldLabel htmlFor={`${id}-mac`}>
-                                            MAC interfaccia
-                                        </FieldLabel>
-                                        <Input
-                                            id={`${id}-mac`}
-                                            name="mac_address"
-                                            defaultValue={
-                                                item?.mac_address ?? ''
-                                            }
-                                            placeholder={
-                                                source?.problem
-                                                    ? undefined
-                                                    : (source?.mac_address ??
-                                                      undefined)
-                                            }
-                                            maxLength={17}
-                                            disabled={processing}
-                                            aria-invalid={!!errors.mac_address}
-                                        />
-                                        <InputError
-                                            message={errors.mac_address}
-                                        />
-                                    </Field>
-                                    <div className="sm:col-span-2">
-                                        <MacConfirmation errors={errors} />
-                                    </div>
-                                </FieldGroup>
-                            )}
-                        </Form>
-                        {children}
-                        <DialogFooter>
-                            {item && !item.connector_id && (
-                                <DeleteButton
-                                    onClick={() => setRemoving(true)}
-                                    disabled={submitting}
-                                />
-                            )}
-                            <DialogClose asChild>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={submitting}
-                                >
-                                    Annulla
-                                </Button>
-                            </DialogClose>
-                            <SaveButton
-                                form={`${id}-form`}
-                                processing={submitting}
-                            >
-                                {confirmingMac
-                                    ? 'Sostituisci MAC'
-                                    : item
-                                      ? 'Salva'
-                                      : 'Crea'}
-                            </SaveButton>
-                        </DialogFooter>
-                    </>
-                )}
+                ) : null}
             </DialogContent>
         </Dialog>
     );

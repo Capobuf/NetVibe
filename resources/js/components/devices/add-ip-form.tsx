@@ -2,7 +2,8 @@ import { SaveButton } from '@/components/save-button';
 import { MacConfirmation } from '@/components/devices/mac-confirmation';
 import { Form, WhenVisible } from '@inertiajs/react';
 import { useId, useState, type ComponentProps } from 'react';
-import { Link2, Plus } from 'lucide-react';
+import { Link2, Plus, Search } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import IpAddressForm from '@/components/networks/ip-address-form';
 import { ipv4IsHost, ipv4Number } from '@/lib/ipv4';
 import { Button } from '@/components/ui/button';
@@ -221,12 +222,12 @@ export function AddIpForm({
                                         ))}
                                     </ul>
                                 ) : (
-                                    <p
-                                        role="status"
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        Nessun IP collegabile trovato.
-                                    </p>
+                                    <EmptyState
+                                        compact
+                                        icon={Search}
+                                        title="Nessun IP collegabile"
+                                        className="border"
+                                    />
                                 )}
                                 {canCreate &&
                                     (matchingSubnets.length ? (
@@ -255,7 +256,7 @@ export function AddIpForm({
                                             className="text-sm text-muted-foreground"
                                         >
                                             L’IP non appartiene a nessuna subnet
-                                            della sede.
+                                            della sede
                                         </p>
                                     ))}
                             </>

@@ -57,7 +57,7 @@ import {
     type Numbering,
     type Point,
 } from '@/lib/hardware-editor/document';
-import { cn } from '@/lib/utils';
+import { cn, counted } from '@/lib/utils';
 
 export default function HardwareEditor({
     catalogModel,
@@ -570,7 +570,7 @@ export default function HardwareEditor({
                                     variant="secondary"
                                     className="hidden sm:inline-flex"
                                 >
-                                    {e.ports.length} porte
+                                    {counted(e.ports.length, 'porta', 'porte')}
                                 </Badge>
                                 <IconButton
                                     aria-expanded={inspector}
@@ -811,7 +811,7 @@ export default function HardwareEditor({
                         <DialogDescription>
                             {leave
                                 ? 'Se scarti, le modifiche non salvate del pannello andranno perse.'
-                                : `${e.session?.steps.length ?? 0} assegnazioni in questa sessione.`}
+                                : `${counted(e.session?.steps.length ?? 0, 'assegnazione', 'assegnazioni')} in questa sessione.`}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="flex-row flex-wrap justify-between sm:justify-between">

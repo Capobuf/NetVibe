@@ -3,9 +3,12 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { Mail, Send } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+    IntegrationStatus,
+    StatusDetails,
+} from '@/components/integration-header';
 import { ListPageHeader } from '@/components/list-page-header';
 import PasswordInput from '@/components/password-input';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -114,11 +117,27 @@ export default function Email({
                     title="Email"
                     icon={Mail}
                     extra={
-                        <Badge variant="secondary">
-                            {settings
-                                ? 'SMTP configurato'
-                                : 'Configurazione di sistema'}
-                        </Badge>
+                        settings ? (
+                            <IntegrationStatus
+                                state="active"
+                                details={
+                                    <StatusDetails
+                                        items={[
+                                            [
+                                                'Server',
+                                                `${settings.host}:${settings.port}`,
+                                            ],
+                                            ['Mittente', settings.from_address],
+                                        ]}
+                                    />
+                                }
+                            />
+                        ) : (
+                            <IntegrationStatus
+                                state="unconfigured"
+                                details="In uso la configurazione di sistema"
+                            />
+                        )
                     }
                 />
                 <form

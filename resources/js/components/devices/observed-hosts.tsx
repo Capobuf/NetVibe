@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Radar } from 'lucide-react';
 import { DataTable } from '@/components/data-table';
 import TextLink from '@/components/text-link';
 import { Badge } from '@/components/ui/badge';
@@ -103,6 +103,7 @@ export function ObservedHostsTable({
     return (
         <DataTable
             name="device-observed-hosts"
+            icon={Radar}
             rows={rows.map((row) => ({ ...row, id: row.key }))}
             defaultSort={{ column: 'port', direction: 'asc' }}
             columns={[

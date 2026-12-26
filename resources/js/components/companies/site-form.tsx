@@ -3,7 +3,7 @@ import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
 import { Button } from '@/components/ui/button';
@@ -32,10 +32,13 @@ export default function SiteForm({
     company,
     sites,
     site,
+    trigger,
 }: {
     company: Company;
     sites: Site[];
     site?: Site;
+    /** Replaces «Nuovo» as the opener, for the empty state. */
+    trigger?: ReactNode;
 }) {
     const actions = { deletionImpact, destroy, store, update };
     const [open, setOpen] = useState(false);
@@ -57,7 +60,7 @@ export default function SiteForm({
                         <Pencil />
                     </IconButton>
                 ) : (
-                    <NewItemButton aria-label="Nuovo: crea sede" />
+                    (trigger ?? <NewItemButton aria-label="Nuovo: crea sede" />)
                 )}
             </DialogTrigger>
             <DialogContent

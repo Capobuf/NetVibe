@@ -2,7 +2,9 @@ import { SaveButton } from '@/components/save-button';
 import { Form, usePage } from '@inertiajs/react';
 import { SlidersHorizontal, Plus, TriangleAlert } from 'lucide-react';
 import { type ComponentProps, useId, useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import InputError from '@/components/input-error';
+import { NewItemButton } from '@/components/new-item-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -95,6 +97,12 @@ export default function ExcludedRanges({
     const mergedEnd =
         last && ipv4Number(last.end_ip)! > end! ? last.end_ip : endIp;
 
+    function addRange() {
+        setStartIp(ipPrefix);
+        setEndIp(ipPrefix);
+        setMode('add');
+    }
+
     return (
         <Dialog
             open={open}
@@ -132,102 +140,102 @@ export default function ExcludedRanges({
                 </DialogHeader>
                 {mode === 'list' ? (
                     <>
-                        <div className="overflow-hidden rounded-lg border">
-                            <Table aria-label="Intervalli esclusi dai suggerimenti">
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Da IPv4</TableHead>
-                                        <TableHead>A IPv4</TableHead>
-                                        {auth.canEditIpam ? (
-                                            <TableHead>
-                                                <span className="sr-only">
-                                                    Azioni
-                                                </span>
-                                            </TableHead>
-                                        ) : null}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {excludedRanges.map((range) => (
-                                        <TableRow key={range.start_ip}>
-                                            <TableCell className="tabular-nums">
-                                                {range.start_ip}
-                                            </TableCell>
-                                            <TableCell className="tabular-nums">
-                                                {range.end_ip}
-                                            </TableCell>
+                        {excludedRanges.length ? (
+                            <div className="overflow-hidden rounded-lg border">
+                                <Table aria-label="Intervalli esclusi dai suggerimenti">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Da IPv4</TableHead>
+                                            <TableHead>A IPv4</TableHead>
                                             {auth.canEditIpam ? (
-                                                <TableCell className="text-right">
-                                                    <div className="flex justify-end gap-2">
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                setEditingId(
-                                                                    range.id,
-                                                                );
-                                                                setStartIp(
-                                                                    range.start_ip,
-                                                                );
-                                                                setEndIp(
-                                                                    range.end_ip,
-                                                                );
-                                                                setMode('edit');
-                                                            }}
-                                                            aria-label={`Modifica esclusione ${range.start_ip} – ${range.end_ip}`}
-                                                        >
-                                                            Modifica
-                                                        </Button>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                setStartIp(
-                                                                    range.start_ip,
-                                                                );
-                                                                setEndIp(
-                                                                    range.end_ip,
-                                                                );
-                                                                setMode(
-                                                                    'remove',
-                                                                );
-                                                            }}
-                                                            aria-label={`Rimuovi esclusione ${range.start_ip} – ${range.end_ip}`}
-                                                        >
-                                                            Rimuovi
-                                                        </Button>
-                                                    </div>
-                                                </TableCell>
+                                                <TableHead>
+                                                    <span className="sr-only">
+                                                        Azioni
+                                                    </span>
+                                                </TableHead>
                                             ) : null}
                                         </TableRow>
-                                    ))}
-                                    {excludedRanges.length === 0 ? (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={
-                                                    auth.canEditIpam ? 3 : 2
-                                                }
-                                                className="h-24 text-center text-muted-foreground"
-                                            >
-                                                Nessun intervallo escluso.
-                                            </TableCell>
-                                        </TableRow>
-                                    ) : null}
-                                </TableBody>
-                            </Table>
-                        </div>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {excludedRanges.map((range) => (
+                                            <TableRow key={range.start_ip}>
+                                                <TableCell className="tabular-nums">
+                                                    {range.start_ip}
+                                                </TableCell>
+                                                <TableCell className="tabular-nums">
+                                                    {range.end_ip}
+                                                </TableCell>
+                                                {auth.canEditIpam ? (
+                                                    <TableCell className="text-right">
+                                                        <div className="flex justify-end gap-2">
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    setEditingId(
+                                                                        range.id,
+                                                                    );
+                                                                    setStartIp(
+                                                                        range.start_ip,
+                                                                    );
+                                                                    setEndIp(
+                                                                        range.end_ip,
+                                                                    );
+                                                                    setMode('edit');
+                                                                }}
+                                                                aria-label={`Modifica esclusione ${range.start_ip} – ${range.end_ip}`}
+                                                            >
+                                                                Modifica
+                                                            </Button>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    setStartIp(
+                                                                        range.start_ip,
+                                                                    );
+                                                                    setEndIp(
+                                                                        range.end_ip,
+                                                                    );
+                                                                    setMode(
+                                                                        'remove',
+                                                                    );
+                                                                }}
+                                                                aria-label={`Rimuovi esclusione ${range.start_ip} – ${range.end_ip}`}
+                                                            >
+                                                                Rimuovi
+                                                            </Button>
+                                                        </div>
+                                                    </TableCell>
+                                                ) : null}
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        ) : (
+                            <EmptyState
+                                compact
+                                icon={SlidersHorizontal}
+                                title="Nessun intervallo escluso"
+                                className="border"
+                            >
+                                {auth.canEditIpam ? (
+                                    <NewItemButton
+                                        variant="outline"
+                                        onClick={addRange}
+                                    >
+                                        Aggiungi intervallo
+                                    </NewItemButton>
+                                ) : null}
+                            </EmptyState>
+                        )}
                         <DialogFooter>
                             <DialogClose asChild>
                                 <Button variant="outline">Chiudi</Button>
                             </DialogClose>
-                            {auth.canEditIpam ? (
-                                <Button
-                                    onClick={() => {
-                                        setStartIp(ipPrefix);
-                                        setEndIp(ipPrefix);
-                                        setMode('add');
-                                    }}
-                                >
+                            {auth.canEditIpam && excludedRanges.length ? (
+                                <Button onClick={addRange}>
                                     <Plus data-icon="inline-start" />
                                     Aggiungi intervallo
                                 </Button>

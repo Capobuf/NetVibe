@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { Trash2 } from 'lucide-react';
+import { IconButton } from '@/components/icon-button';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -22,5 +23,29 @@ export function DeleteButton({
             <Trash2 data-icon="inline-start" />
             {children}
         </Button>
+    );
+}
+
+/** Deletion as the only secondary action of a row: neutral until the pointer or the focus reaches it. */
+export function DeleteRowButton({
+    name,
+    className,
+    ...props
+}: Omit<ComponentProps<typeof IconButton>, 'label'> & {
+    /** What the row deletes, for screen readers; the tooltip stays «Elimina». */
+    name: string;
+}) {
+    return (
+        <IconButton
+            label="Elimina"
+            aria-label={`Elimina ${name}`}
+            className={cn(
+                'hover:bg-destructive/10 hover:text-destructive-foreground focus-visible:text-destructive-foreground',
+                className,
+            )}
+            {...props}
+        >
+            <Trash2 />
+        </IconButton>
     );
 }

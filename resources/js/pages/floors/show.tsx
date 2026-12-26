@@ -106,7 +106,7 @@ import { useSiteContext } from '@/hooks/use-site-context';
 import { floorLinks, type FloorLinkRow } from '@/lib/floor-links';
 import { canRestack, nextName, restack } from '@/lib/floor-plan';
 import type { LayerOrderAction } from '@/lib/hardware-editor/document';
-import { cn, formatDateTime } from '@/lib/utils';
+import { cn, counted, formatDateTime } from '@/lib/utils';
 import {
     show as deviceShow,
     store as storeDevice,
@@ -519,7 +519,7 @@ function FloorEditor({
             detail: [
                 `${rack.height_u}U`,
                 rack.floor,
-                `${rack.devices_count} dispositivi`,
+                counted(rack.devices_count, 'dispositivo', 'dispositivi'),
             ]
                 .filter(Boolean)
                 .join(' · '),

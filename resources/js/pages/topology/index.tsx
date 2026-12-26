@@ -70,7 +70,7 @@ import { DeviceIps } from '@/components/devices/device-ips';
 import TextLink from '@/components/text-link';
 import { index as modelIndex } from '@/routes/device-models';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { cn, formatDateTime } from '@/lib/utils';
+import { cn, counted, formatDateTime } from '@/lib/utils';
 import { index } from '@/routes/companies/sites/topology';
 import {
     show as deviceShow,
@@ -521,9 +521,17 @@ function TopologyView({
                     >
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
                             <p className="text-sm text-muted-foreground">
-                                {nodes.length} dispositivi{' '}
+                                {counted(
+                                    nodes.length,
+                                    'dispositivo',
+                                    'dispositivi',
+                                )}{' '}
                                 <span className="mx-2 text-border">/</span>{' '}
-                                {edges.length} collegamenti
+                                {counted(
+                                    edges.length,
+                                    'collegamento',
+                                    'collegamenti',
+                                )}
                             </p>
                             <Button
                                 className="sr-only focus:not-sr-only"

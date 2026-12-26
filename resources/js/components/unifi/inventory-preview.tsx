@@ -133,6 +133,7 @@ export function UnifiInventoryPreview({
                                 </header>
                                 <DataTable
                                     name="unifi-inventory"
+                                    icon={UnifiMark}
                                     variant="list"
                                     searchLabel="Cerca apparati UniFi"
                                     rows={site.inventory?.devices ?? []}

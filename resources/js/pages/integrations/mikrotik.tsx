@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AlertTriangle, ArrowRight, Plug } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import {
     IntegrationHeader,
     IntegrationStatus,
@@ -11,12 +12,6 @@ import { MikrotikMark } from '@/components/mikrotik-mark';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import {
     Item,
     ItemActions,
@@ -142,7 +137,7 @@ export default function Mikrotik({ company, gateways, candidates }: Props) {
                                                 </ItemTitle>
                                                 <ItemDescription className="line-clamp-none">
                                                     {device.error ? (
-                                                        <span className="text-destructive">
+                                                        <span className="text-destructive-foreground">
                                                             {device.error}
                                                         </span>
                                                     ) : (
@@ -180,16 +175,11 @@ export default function Mikrotik({ company, gateways, candidates }: Props) {
                                     ))}
                                 </ItemGroup>
                             ) : (
-                                <Empty>
-                                    <EmptyHeader>
-                                        <EmptyMedia variant="icon">
-                                            <MikrotikMark />
-                                        </EmptyMedia>
-                                        <EmptyTitle>
-                                            Nessun apparato MikroTik collegato
-                                        </EmptyTitle>
-                                    </EmptyHeader>
-                                </Empty>
+                                <EmptyState
+                                    compact
+                                    icon={MikrotikMark}
+                                    title="Nessun apparato MikroTik collegato"
+                                />
                             )}
                         </CardContent>
                     </Card>

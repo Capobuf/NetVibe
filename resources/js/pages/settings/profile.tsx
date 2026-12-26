@@ -1,11 +1,12 @@
 import { SaveButton } from '@/components/save-button';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
-import { UserRound } from 'lucide-react';
+import { CircleCheck, UserRound } from 'lucide-react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
 import InputError from '@/components/input-error';
 import { ListPageHeader } from '@/components/list-page-header';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
@@ -100,10 +101,14 @@ export default function Profile({
 
                                         {status ===
                                             'verification-link-sent' && (
-                                            <div className="mt-2 text-sm font-medium text-green-600">
-                                                Abbiamo inviato un nuovo link di
-                                                verifica al tuo indirizzo email.
-                                            </div>
+                                            <Alert className="mt-2">
+                                                <CircleCheck />
+                                                <AlertDescription>
+                                                    Abbiamo inviato un nuovo
+                                                    link di verifica al tuo
+                                                    indirizzo email.
+                                                </AlertDescription>
+                                            </Alert>
                                         )}
                                     </div>
                                 )}

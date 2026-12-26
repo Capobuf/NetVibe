@@ -1,6 +1,7 @@
 import { DataTable } from '@/components/data-table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { UnifiMark } from '@/components/unifi-mark';
 import {
     Sheet,
     SheetContent,
@@ -92,6 +93,7 @@ export function UnifiSitePreview({
                             >
                                 <DataTable
                                     name="unifi-preview-devices"
+                                    icon={UnifiMark}
                                     variant="list"
                                     rows={source.preview.devices}
                                     columns={[
@@ -148,6 +150,7 @@ export function UnifiSitePreview({
                                 ) : (
                                     <DataTable
                                         name="unifi-preview-networks"
+                                        icon={UnifiMark}
                                         variant="list"
                                         rows={source.preview.networks ?? []}
                                         columns={[

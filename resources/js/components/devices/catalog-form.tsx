@@ -3,7 +3,7 @@ import { EditButton } from '@/components/edit-button';
 import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
     Eye,
     EyeOff,
@@ -75,6 +75,7 @@ export function CatalogForm({
     onCreated,
     detail = false,
     embedded = false,
+    trigger,
 }: {
     title: string;
     /** In the item's own page or panel «Modifica» has its text; in a table row only the icon. */
@@ -104,6 +105,8 @@ export function CatalogForm({
     onOpenChange?: (open: boolean) => void;
     initialName?: string;
     onCreated?: (model: CreatedModel) => void;
+    /** Replaces «Nuovo» as the opener, for the empty state. */
+    trigger?: ReactNode;
 }) {
     const id = useId();
     const [manufacturer, setManufacturer] = useState(
@@ -148,34 +151,16 @@ export function CatalogForm({
     }, []);
     const heading = removing ? `Elimina ${item?.name}` : title;
     const Footer = embedded ? SheetFooter : DialogFooter;
-    const body =
-        removing && deletion ? (
-            deletionPreviewUrl ? (
-                <GuidedDeletion
-                    kind="model"
-                    previewUrl={deletionPreviewUrl}
-                    action={deletion}
-                    onCancel={() => setRemoving(false)}
-                    onSuccess={() => setOpen(false)}
-                />
-            ) : (
-                <DeletionConfirmation
-                    action={deletion}
-                    onCancel={() => setRemoving(false)}
-                    onSuccess={() => setOpen(false)}
-                    submitLabel={
-                        kind === 'type'
-                            ? 'Elimina tipo'
-                            : 'Elimina produttore'
-                    }
-                >
-                    <p>
-                        {deletionMessage ??
-                            `Verrà eliminato «${item?.name}». La rimozione è bloccata se ci sono modelli o dispositivi associati.`}
-                    </p>
-                </DeletionConfirmation>
-            )
-        ) : (
+    function cancelRemoving() {
+        setRemoving(false);
+        requestAnimationFrame(focusName);
+    }
+    const form = (
+        // Hidden, not unmounted, during the deletion: «Annulla» goes back to what was already typed.
+        <div
+            hidden={removing}
+            className={embedded ? 'flex flex-1 flex-col' : undefined}
+        >
             <Form
                 {...formAction}
                 onBefore={() => !!formAction && !creating}
@@ -430,6 +415,31 @@ export function CatalogForm({
                     </FieldGroup>
                 )}
             </Form>
+        </div>
+    );
+    const confirmation =
+        !removing || !deletion ? null : deletionPreviewUrl ? (
+            <GuidedDeletion
+                kind="model"
+                previewUrl={deletionPreviewUrl}
+                action={deletion}
+                onCancel={cancelRemoving}
+                onSuccess={() => setOpen(false)}
+            />
+        ) : (
+            <DeletionConfirmation
+                action={deletion}
+                onCancel={cancelRemoving}
+                onSuccess={() => setOpen(false)}
+                submitLabel={
+                    kind === 'type' ? 'Elimina tipo' : 'Elimina produttore'
+                }
+            >
+                <p>
+                    {deletionMessage ??
+                        `Verrà eliminato «${item?.name}». L’eliminazione è bloccata se ci sono modelli o dispositivi associati.`}
+                </p>
+            </DeletionConfirmation>
         );
     if (embedded)
         return (
@@ -444,7 +454,8 @@ export function CatalogForm({
                             : 'flex flex-1 flex-col p-6'
                     }
                 >
-                    {body}
+                    {form}
+                    {confirmation}
                 </div>
             </>
         );
@@ -459,7 +470,7 @@ export function CatalogForm({
                             <Pencil />
                         </IconButton>
                     ) : (
-                        <NewItemButton aria-label={title} />
+                        (trigger ?? <NewItemButton aria-label={title} />)
                     )}
                 </DialogTrigger>
             )}
@@ -474,7 +485,8 @@ export function CatalogForm({
                 <DialogHeader>
                     <DialogTitle>{heading}</DialogTitle>
                 </DialogHeader>
-                {body}
+                {form}
+                {confirmation}
             </DialogContent>
         </Dialog>
     );

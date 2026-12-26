@@ -35,7 +35,7 @@ export function ReleaseIp({
                 onCloseAutoFocus={onCloseAutoFocus}
             >
                 <DialogHeader>
-                    <DialogTitle>Libera IP {ip.ip}</DialogTitle>
+                    <DialogTitle>Elimina IP {ip.ip}</DialogTitle>
                 </DialogHeader>
                 <DeletionConfirmation
                     action={destroy.form({
@@ -44,7 +44,7 @@ export function ReleaseIp({
                         device,
                         ipAddress: ip.id,
                     })}
-                    submitLabel="Scollega e libera IP"
+                    submitLabel="Elimina IP"
                     onCancel={onClose}
                     onSuccess={onClose}
                 >

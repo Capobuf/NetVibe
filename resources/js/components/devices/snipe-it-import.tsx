@@ -1,13 +1,13 @@
 import { Link, router } from '@inertiajs/react';
 import { useState, type ComponentProps } from 'react';
 import { AlertTriangle, Link2, Search } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { SnipeItMark } from '@/components/snipe-it-mark';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import {
     InputGroup,
     InputGroupAddon,
@@ -235,13 +235,10 @@ export function SnipeItImport({
                                 Sincronizzazione in corso…
                             </div>
                         ) : !assets.length ? (
-                            <Empty className="flex-1">
-                                <EmptyHeader>
-                                    <EmptyTitle>
-                                        Nessun asset da importare
-                                    </EmptyTitle>
-                                </EmptyHeader>
-                            </Empty>
+                            <EmptyState
+                                icon={SnipeItMark}
+                                title="Nessun asset da importare"
+                            />
                         ) : (
                             <>
                                 {assets.length > 8 ? (
@@ -297,9 +294,11 @@ export function SnipeItImport({
                                         />
                                     ))}
                                     {!shown.length ? (
-                                        <p className="py-6 text-center text-sm text-muted-foreground">
-                                            Nessun asset trovato
-                                        </p>
+                                        <EmptyState
+                                            compact
+                                            icon={Search}
+                                            title="Nessun risultato"
+                                        />
                                     ) : null}
                                 </ItemGroup>
                             </>

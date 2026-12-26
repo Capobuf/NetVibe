@@ -3,6 +3,7 @@ import { FileText, Pencil, Server } from 'lucide-react';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { DataTable } from '@/components/data-table';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { RackForm, RackDelete } from '@/components/racks/rack-form';
 import { RackThumbnail } from '@/components/racks/rack-thumbnail';
 import { IconButton } from '@/components/icon-button';
@@ -101,7 +102,18 @@ export default function Racks({ company, site, racks }: Props) {
                             <RackDelete {...route} rack={rack} />
                         </>
                     )}
+                    icon={Server}
                     empty="Nessun rack"
+                    emptyAction={
+                        <RackForm
+                            {...route}
+                            trigger={
+                                <NewItemButton variant="outline">
+                                    Nuovo rack
+                                </NewItemButton>
+                            }
+                        />
+                    }
                 />
             </div>
         </>

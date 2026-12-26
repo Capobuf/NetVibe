@@ -3,7 +3,7 @@ import { SaveButton } from '@/components/save-button';
 import { NewItemButton } from '@/components/new-item-button';
 import { Form } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { GuidedDeletion } from '@/components/networks/guided-deletion';
 import { IconButton } from '@/components/icon-button';
 import InputError from '@/components/input-error';
@@ -27,7 +27,14 @@ import {
 } from '@/routes/administration/ip-statuses';
 import type { IpStatus } from '@/types/network';
 
-export default function IpStatusForm({ status }: { status?: IpStatus }) {
+export default function IpStatusForm({
+    status,
+    trigger,
+}: {
+    status?: IpStatus;
+    /** Replaces «Nuovo» as the opener, for the empty state. */
+    trigger?: ReactNode;
+}) {
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const id = useId();
@@ -46,7 +53,7 @@ export default function IpStatusForm({ status }: { status?: IpStatus }) {
                         <Pencil />
                     </IconButton>
                 ) : (
-                    <NewItemButton aria-label="Nuovo: crea stato" />
+                    (trigger ?? <NewItemButton aria-label="Nuovo: crea stato" />)
                 )}
             </DialogTrigger>
             <DialogContent

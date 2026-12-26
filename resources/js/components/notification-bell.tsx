@@ -10,6 +10,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -73,7 +74,7 @@ function NotificationRow({
                     className={cn(
                         'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full',
                         data.failed
-                            ? 'bg-destructive/10 text-destructive'
+                            ? 'bg-destructive/10 text-destructive-foreground'
                             : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
                     )}
                 >
@@ -235,16 +236,15 @@ export function NotificationBell() {
                         ))}
                     </ul>
                 ) : (
-                    <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                        <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                            <Bell className="size-5" />
-                        </span>
-                        <p className="text-sm text-muted-foreground">
-                            {filter === 'unread'
+                    <EmptyState
+                        compact
+                        icon={Bell}
+                        title={
+                            filter === 'unread'
                                 ? 'Nessuna notifica da leggere'
-                                : 'Nessuna notifica'}
-                        </p>
-                    </div>
+                                : 'Nessuna notifica'
+                        }
+                    />
                 )}
                 <div className="flex items-center justify-between gap-2 border-t bg-muted/30 px-2 py-1.5">
                     <Button

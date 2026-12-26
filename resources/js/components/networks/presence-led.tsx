@@ -9,7 +9,7 @@ export type Presence = 'online' | 'offline' | 'unknown';
 
 const states: Record<Presence, { label: string; color: string }> = {
     online: { label: 'Online', color: 'text-emerald-500' },
-    offline: { label: 'Offline', color: 'text-red-500' },
+    offline: { label: 'Offline', color: 'text-destructive-foreground' },
     unknown: { label: 'Stato sconosciuto', color: 'text-muted-foreground/40' },
 };
 

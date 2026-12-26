@@ -276,6 +276,7 @@ export default function GoogleDrive(props: Props) {
                             </h2>
                             <DataTable<DriveSync, Column>
                                 name="google-drive-syncs"
+                                icon={GoogleDriveMark}
                                 searchLabel="Cerca aziende"
                                 rows={syncs}
                                 columns={[
@@ -469,7 +470,7 @@ function SyncCell({ sync, column }: { sync: DriveSync; column: Column }) {
                         {sync.company.name}
                     </Link>
                     {sync.error ? (
-                        <span className="text-xs break-words whitespace-normal text-destructive">
+                        <span className="text-xs break-words whitespace-normal text-destructive-foreground">
                             {sync.error}
                         </span>
                     ) : null}

@@ -2,17 +2,13 @@ import { usePage } from '@inertiajs/react';
 import { NotebookPen, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { CopyValue } from '@/components/copy-value';
+import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
+import { NewItemButton } from '@/components/new-item-button';
 import SubnetSummaryEntryForm, {
     type SummaryRoute,
 } from '@/components/networks/subnet-summary-entry-form';
 import { Button } from '@/components/ui/button';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Separator } from '@/components/ui/separator';
 import type { SubnetSummaryEntry } from '@/types/network';
 
@@ -112,26 +108,22 @@ export default function SubnetSummary({
                     ))}
                 </dl>
             ) : (
-                <Empty className="py-4 md:py-4">
-                    <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                            <NotebookPen />
-                        </EmptyMedia>
-                        <EmptyTitle>Nessuna voce nel riepilogo</EmptyTitle>
-                    </EmptyHeader>
+                <EmptyState
+                    icon={NotebookPen}
+                    title="Nessuna voce nel riepilogo"
+                    className="py-4 md:py-4"
+                >
                     {auth.canEditIpam ? (
-                        <Button
+                        <NewItemButton
                             ref={newTrigger}
-                            type="button"
                             variant="outline"
                             aria-haspopup="dialog"
                             onClick={createEntry}
                         >
-                            <Plus data-icon="inline-start" />
                             Nuova voce
-                        </Button>
+                        </NewItemButton>
                     ) : null}
-                </Empty>
+                </EmptyState>
             )}
             {editing !== null ? (
                 <SubnetSummaryEntryForm

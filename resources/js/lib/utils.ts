@@ -11,6 +11,11 @@ export function toUrl(url: NonNullable<InertiaLinkProps['href']>): string {
     return typeof url === 'string' ? url : url.url;
 }
 
+/** The number with its noun: «1 porta», «2 porte». */
+export function counted(count: number, one: string, many: string): string {
+    return `${count.toLocaleString('it-IT')} ${count === 1 ? one : many}`;
+}
+
 export function formatDateTime(value: string): string {
     return new Date(value).toLocaleString('it-IT', {
         day: '2-digit',

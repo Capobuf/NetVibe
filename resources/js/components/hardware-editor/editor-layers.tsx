@@ -49,7 +49,7 @@ import {
     type LayerOrderAction,
     type LayerState,
 } from '@/lib/hardware-editor/document';
-import { cn } from '@/lib/utils';
+import { cn, counted } from '@/lib/utils';
 import type { Editor, Selection } from './use-editor';
 
 export const orderActions: {
@@ -239,7 +239,7 @@ export function EditorLayers({
             <Collapsible key={layer.id}>
                 <LayerRow
                     editor={e}
-                    name={`Gruppo · ${ports.length} porte`}
+                    name={`Gruppo · ${counted(ports.length, 'porta', 'porte')}`}
                     icon={Group}
                     selection={selection}
                     state={{
@@ -370,7 +370,8 @@ export function EditorLayers({
                     <DialogHeader>
                         <DialogTitle>Raggruppa per categoria</DialogTitle>
                         <DialogDescription>
-                            {categoryPorts.length} porte sul{' '}
+                            {counted(categoryPorts.length, 'porta', 'porte')}{' '}
+                            sul{' '}
                             {e.face === 'front' ? 'frontale' : 'retro'}.
                             {categoryPorts.some((p) => p.group) &&
                                 ' Le porte saranno spostate dai gruppi attuali nel nuovo gruppo.'}
@@ -415,7 +416,8 @@ export function EditorLayers({
                             }}
                         >
                             <Group />
-                            Raggruppa {categoryPorts.length} porte
+                            Raggruppa{' '}
+                            {counted(categoryPorts.length, 'porta', 'porte')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { index as administration } from '@/routes/administration';
+import { EmptyState } from '@/components/empty-state';
 import {
     IntegrationHeader,
     IntegrationStatus,
@@ -32,13 +33,6 @@ import {
 } from '@/components/unifi/types';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import {
-    Empty,
-    EmptyContent,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import {
     InputGroup,
     InputGroupAddon,
@@ -181,7 +175,8 @@ export default function Unifi({ company, connections, companies = [] }: Props) {
                                 actions={add}
                             />
                         )}
-                        {rows.length > 3 ? (
+                        {/* The field stays while its own text narrows the list. */}
+                        {rows.length > 3 || search ? (
                             <InputGroup className="max-w-lg">
                                 <InputGroupAddon>
                                     <Search />
@@ -209,31 +204,16 @@ export default function Unifi({ company, connections, companies = [] }: Props) {
                                 ))}
                             </ItemGroup>
                         ) : company || search ? (
-                            <Empty className="border">
-                                <EmptyHeader>
-                                    <EmptyMedia variant="icon">
-                                        <UnifiMark />
-                                    </EmptyMedia>
-                                    <EmptyTitle>
-                                        {connections.length
-                                            ? 'Nessun risultato'
-                                            : company
-                                              ? 'Nessun sito UniFi collegato'
-                                              : 'Nessun Cloud Connector'}
-                                    </EmptyTitle>
-                                </EmptyHeader>
-                                {/* The header already offers the add action. */}
-                                {search ? (
-                                    <EmptyContent>
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => setSearch('')}
-                                        >
-                                            Azzera ricerca
-                                        </Button>
-                                    </EmptyContent>
-                                ) : null}
-                            </Empty>
+                            // The header already offers the add action.
+                            <EmptyState
+                                icon={search ? Search : UnifiMark}
+                                title={
+                                    search
+                                        ? 'Nessun risultato'
+                                        : 'Nessun sito UniFi collegato'
+                                }
+                                className="border"
+                            />
                         ) : null}
                     </div>
                 </IntegrationTabs>

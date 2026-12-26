@@ -509,8 +509,8 @@ export default function IpAddressForm({
                                     <Alert variant="destructive">
                                         <TriangleAlert />
                                         <AlertTitle>
-                                            La rimozione dell’associazione
-                                            libera l’IP
+                                            Senza associazione l’IP viene
+                                            eliminato
                                         </AlertTitle>
                                         <AlertDescription>
                                             Il record di {ipAddress?.ip} verrà
@@ -571,7 +571,7 @@ export default function IpAddressForm({
                                                     setDeleting(true)
                                                 }
                                             >
-                                                Libera IP…
+                                                Elimina IP…
                                             </DeleteButton>
                                         ) : (
                                             <SaveButton
@@ -606,7 +606,7 @@ export default function IpAddressForm({
                         );
                     }}
                     onSuccess={() => setOpen(false)}
-                    submitLabel="Libera IP"
+                    submitLabel="Elimina IP"
                 >
                     <p>
                         Verrà eliminato il record di{' '}
@@ -670,7 +670,7 @@ export default function IpAddressForm({
                 <SheetHeader>
                     <SheetTitle>
                         {deleting
-                            ? `Libera IP ${ipAddress?.ip}`
+                            ? `Elimina IP ${ipAddress?.ip}`
                             : ipAddress
                               ? `${editing ? 'Modifica IP' : 'IP'} ${ipAddress.ip}`
                               : 'Aggiungi IP'}

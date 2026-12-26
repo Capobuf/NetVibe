@@ -1,7 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BookOpen, Factory, LayoutTemplate, Shapes } from 'lucide-react';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import { Badge } from '@/components/ui/badge';
 import { CatalogForm } from '@/components/devices/catalog-form';
 import { CatalogBulkDelete } from '@/components/devices/catalog-bulk-delete';
@@ -115,6 +116,49 @@ export default function Models({
         if (manufacturerId !== null) visit({ manufacturer: null });
     }
 
+    const newTitle = {
+        models: 'Nuovo modello',
+        manufacturers: 'Nuovo produttore',
+        types: 'Nuovo tipo',
+    }[tab];
+    /** Creation of the open tab, in the header and in its empty state. */
+    function newItem(trigger?: ReactNode) {
+        if (!canManage) return null;
+        if (tab === 'types')
+            return (
+                <CatalogForm
+                    key="type"
+                    kind="type"
+                    title={newTitle}
+                    action={storeType.form()}
+                    trigger={trigger}
+                />
+            );
+        if (tab === 'manufacturers')
+            return (
+                <CatalogForm
+                    key="manufacturer"
+                    title={newTitle}
+                    action={storeManufacturer.form()}
+                    trigger={trigger}
+                />
+            );
+        return (
+            <CatalogForm
+                key="model"
+                title={newTitle}
+                types={types}
+                manufacturers={manufacturers}
+                manufacturerId={manufacturerId}
+                action={(manufacturer) => store.form(manufacturer)}
+                trigger={trigger}
+            />
+        );
+    }
+    const emptyAction = newItem(
+        <NewItemButton variant="outline">{newTitle}</NewItemButton>,
+    );
+
     return (
         <>
             <Head title="Catalogo" />
@@ -122,33 +166,7 @@ export default function Models({
                 <ListPageHeader
                     title="Catalogo"
                     icon={BookOpen}
-                    actions={
-                        !canManage ? null : tab === 'types' ? (
-                            <CatalogForm
-                                key="type"
-                                kind="type"
-                                title="Nuovo tipo"
-                                action={storeType.form()}
-                            />
-                        ) : tab === 'manufacturers' ? (
-                            <CatalogForm
-                                key="manufacturer"
-                                title="Nuovo produttore"
-                                action={storeManufacturer.form()}
-                            />
-                        ) : (
-                            <CatalogForm
-                                key="model"
-                                title="Nuovo modello"
-                                types={types}
-                                manufacturers={manufacturers}
-                                manufacturerId={manufacturerId}
-                                action={(manufacturer) =>
-                                    store.form(manufacturer)
-                                }
-                            />
-                        )
-                    }
+                    actions={newItem()}
                 />
                 <Tabs
                     value={tab}
@@ -411,18 +429,19 @@ export default function Models({
                                     </span>
                                 )
                             }
-                            empty={
-                                models.length
-                                    ? 'Nessun modello trovato'
-                                    : 'Nessun modello'
-                            }
+                            icon={LayoutTemplate}
+                            empty="Nessun modello"
+                            emptyAction={emptyAction}
                         />
                     </TabsContent>
                     <TabsContent value="manufacturers">
-                        <ManufacturerTable manufacturers={manufacturers} />
+                        <ManufacturerTable
+                            manufacturers={manufacturers}
+                            emptyAction={emptyAction}
+                        />
                     </TabsContent>
                     <TabsContent value="types">
-                        <TypeTable types={types} />
+                        <TypeTable types={types} emptyAction={emptyAction} />
                     </TabsContent>
                 </Tabs>
             </div>
@@ -438,7 +457,13 @@ export default function Models({
     );
 }
 
-function TypeTable({ types }: { types: ModelType[] }) {
+function TypeTable({
+    types,
+    emptyAction,
+}: {
+    types: ModelType[];
+    emptyAction: ReactNode;
+}) {
     return (
         <DataTable
             name="model-types"
@@ -472,7 +497,9 @@ function TypeTable({ types }: { types: ModelType[] }) {
                             : 'Nascondi'
                       : (type[column] ?? 0)
             }
+            icon={Shapes}
             empty="Nessun tipo"
+            emptyAction={emptyAction}
             bulkActions={(items, clearSelection) => (
                 <CatalogBulkDelete
                     items={items}
@@ -487,7 +514,7 @@ function TypeTable({ types }: { types: ModelType[] }) {
                     item={type}
                     action={updateType.form(type.id)}
                     deletion={destroyType.form(type.id)}
-                    deletionMessage={`Verrà eliminato «${type.name}». La rimozione è bloccata se il tipo è associato a modelli.`}
+                    deletionMessage={`Verrà eliminato «${type.name}». L’eliminazione è bloccata se il tipo è associato a modelli.`}
                 />
             )}
         />

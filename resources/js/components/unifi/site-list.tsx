@@ -5,11 +5,14 @@ import {
     Eye,
     MoreHorizontal,
     Pencil,
+    Search,
     Server,
     Unlink,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
+import { UnifiMark } from '@/components/unifi-mark';
 import { CatalogCombobox } from '@/components/devices/catalog-combobox';
 import { store as storeCompany } from '@/routes/administration/companies';
 import type { CreatedCompany } from '@/types/company';
@@ -38,12 +41,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
@@ -53,7 +50,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
+import { cn, counted } from '@/lib/utils';
 import { UnifiSitePreview } from './site-preview';
 import {
     unifiAccess,
@@ -326,23 +323,17 @@ export function UnifiSiteList({
                         </TableBody>
                     </Table>
                 ) : (
-                    <Empty>
-                        <EmptyHeader>
-                            <EmptyTitle>
-                                {search
-                                    ? 'Nessun sito corrisponde alla ricerca'
-                                    : connection.discovered_at
-                                      ? 'Nessun sito disponibile'
-                                      : 'Dati non ancora acquisiti'}
-                            </EmptyTitle>
-                            {!search && !connection.discovered_at ? (
-                                <EmptyDescription>
-                                    Usa “Aggiorna siti” per leggerli dalla
-                                    console.
-                                </EmptyDescription>
-                            ) : null}
-                        </EmptyHeader>
-                    </Empty>
+                    <EmptyState
+                        compact
+                        icon={search ? Search : UnifiMark}
+                        title={
+                            search
+                                ? 'Nessun risultato'
+                                : connection.discovered_at
+                                  ? 'Nessun sito disponibile'
+                                  : 'Dati non ancora acquisiti'
+                        }
+                    />
                 )}
             </CardContent>
             {preview ? (
@@ -565,12 +556,20 @@ function SiteRow({
                         {[
                             source.version ? `Network ${source.version}` : null,
                             source.preview
-                                ? `${source.preview.devices.length} dispositivi`
+                                ? counted(
+                                      source.preview.devices.length,
+                                      'dispositivo',
+                                      'dispositivi',
+                                  )
                                 : 'Dati non ancora acquisiti',
                             source.preview
                                 ? source.preview.networks === null
                                     ? 'reti non supportate'
-                                    : `${source.preview.networks.length} reti`
+                                    : counted(
+                                          source.preview.networks.length,
+                                          'rete',
+                                          'reti',
+                                      )
                                 : null,
                         ]
                             .filter(Boolean)

@@ -16,6 +16,7 @@ import {
 import { Fragment, useState } from 'react';
 import { ClickableRow } from '@/components/clickable-row';
 import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 import { ListPageHeader } from '@/components/list-page-header';
 import { type TableColumn } from '@/components/table-columns';
 import TextLink from '@/components/text-link';
@@ -26,12 +27,6 @@ import { TableColumns } from '@/components/table-columns';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
 import { TablePagination } from '@/components/table-pagination';
 import { Button } from '@/components/ui/button';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import {
     Table,
     TableBody,
@@ -713,12 +708,18 @@ export default function SearchIndex({
                                     ) : null}
                                 </div>
                             ) : (
-                                <EmptyResults title="Nessun IP trovato" />
+                                <EmptyState
+                                    icon={Search}
+                                    title="Nessun IP trovato"
+                                    className="border"
+                                />
                             )}
                         </TabsContent>
                     </Tabs>
                 ) : (
-                    <EmptyResults
+                    <EmptyState
+                        icon={Search}
+                        className="border"
                         title={
                             query.search
                                 ? 'Nessun risultato'
@@ -728,19 +729,6 @@ export default function SearchIndex({
                 )}
             </div>
         </>
-    );
-}
-
-function EmptyResults({ title }: { title: string }) {
-    return (
-        <Empty className="border">
-            <EmptyHeader>
-                <EmptyMedia variant="icon">
-                    <Search />
-                </EmptyMedia>
-                <EmptyTitle>{title}</EmptyTitle>
-            </EmptyHeader>
-        </Empty>
     );
 }
 
@@ -763,12 +751,13 @@ function ResultTable<
     value: (row: Row, column: Column) => string | number | null;
     empty: string;
 }) {
-    if (!rows.length) return <EmptyResults title={empty} />;
     return (
         <DataTable
             name={name}
             variant="list"
             searchLabel="Cerca nei risultati"
+            icon={Search}
+            empty={empty}
             rows={rows}
             columns={columns}
             hiddenColumns={hiddenColumns}

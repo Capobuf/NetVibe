@@ -16,7 +16,9 @@ import {
 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
+import { MikrotikMark } from '@/components/mikrotik-mark';
 import { DataTable } from '@/components/data-table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -37,13 +39,6 @@ import {
     DialogFooter,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-    Empty,
-    EmptyContent,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
@@ -222,24 +217,18 @@ function MikrotikPanel({ connection, ...route }: Props) {
                         </DialogTrigger>
                     </div>
                 ) : (
-                    <Empty className="border">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon">
-                                <Cable />
-                            </EmptyMedia>
-                            <EmptyTitle>
-                                Connessione MikroTik non configurata
-                            </EmptyTitle>
-                        </EmptyHeader>
-                        <EmptyContent>
-                            <DialogTrigger asChild>
-                                <Button>
-                                    <Settings2 data-icon="inline-start" />
-                                    Configura connessione
-                                </Button>
-                            </DialogTrigger>
-                        </EmptyContent>
-                    </Empty>
+                    <EmptyState
+                        icon={Cable}
+                        title="Connessione MikroTik non configurata"
+                        className="border"
+                    >
+                        <DialogTrigger asChild>
+                            <Button>
+                                <Settings2 data-icon="inline-start" />
+                                Configura connessione
+                            </Button>
+                        </DialogTrigger>
+                    </EmptyState>
                 )}
                 <MikrotikSyncPanel
                     connection={connection}
@@ -429,6 +418,7 @@ function MikrotikPanel({ connection, ...route }: Props) {
                                         </div>
                                         <DataTable
                                             name="mikrotik-coverage"
+                                            icon={MikrotikMark}
                                             rows={report.coverage.map(
                                                 (menu, id) => ({
                                                     ...menu,
@@ -500,13 +490,12 @@ function MikrotikPanel({ connection, ...route }: Props) {
                                         </Card>
                                     </>
                                 ) : (
-                                    <Empty className="rounded-xl border">
-                                        <EmptyHeader>
-                                            <EmptyTitle>
-                                                Nessuna analisi eseguita
-                                            </EmptyTitle>
-                                        </EmptyHeader>
-                                    </Empty>
+                                    <EmptyState
+                                        compact
+                                        icon={MikrotikMark}
+                                        title="Nessuna analisi eseguita"
+                                        className="border"
+                                    />
                                 )}
                             </section>
                         </CollapsibleContent>

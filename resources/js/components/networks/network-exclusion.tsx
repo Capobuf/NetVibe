@@ -16,6 +16,8 @@ import {
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { errorMessage } from '@/lib/http';
+import { counted } from '@/lib/utils';
 import {
     preview as subnetPreview,
     update as subnetUpdate,
@@ -142,6 +144,8 @@ export function NetworkExclusionAction({
                         company={company}
                         site={site}
                         label={label}
+                        isSource={kind === 'source'}
+                        excluded={excluded}
                         previewUrl={preview.url}
                         action={action}
                         onClose={() => setOpen(false)}
@@ -174,6 +178,8 @@ function ExclusionDialog({
     company,
     site,
     label,
+    isSource,
+    excluded,
     previewUrl,
     action,
     onClose,
@@ -182,6 +188,9 @@ function ExclusionDialog({
     company: number;
     site: number;
     label: string;
+    isSource: boolean;
+    /** State shown until the preview answers. */
+    excluded: boolean;
     previewUrl: string;
     action: { url: string; method: 'put' };
     onClose: () => void;
@@ -208,14 +217,15 @@ function ExclusionDialog({
             .catch((failure: unknown) => {
                 if (!controller.signal.aborted)
                     setError(
-                        failure instanceof Error
-                            ? failure.message
-                            : 'Anteprima non disponibile.',
+                        errorMessage(
+                            failure,
+                            'Impossibile caricare l’anteprima. Controlla la connessione, poi chiudi e riprova.',
+                        ),
                     );
             });
         return () => controller.abort();
     }, [previewUrl]);
-    const restore = Boolean(impact?.excluded_at);
+    const restore = impact ? Boolean(impact.excluded_at) : excluded;
 
     function submit() {
         form.transform(() => ({ excluded: !restore }));
@@ -271,15 +281,13 @@ function ExclusionDialog({
         >
             <DialogHeader>
                 <DialogTitle>
-                    {impact?.source
+                    {isSource
                         ? restore
                             ? 'Riprendere l’acquisizione di'
                             : 'Ignorare'
-                        : impact
-                          ? restore
-                              ? 'Reincludere'
-                              : 'Escludere'
-                          : 'Gestisci'}{' '}
+                        : restore
+                          ? 'Reincludere'
+                          : 'Escludere'}{' '}
                     {impact?.label ?? label}?
                 </DialogTitle>
                 <DialogDescription>
@@ -304,12 +312,15 @@ function ExclusionDialog({
                 <div className="flex flex-col gap-3 text-sm">
                     <p>
                         {impact.subnets.length} subnet ·{' '}
-                        {impact.subnets.reduce(
-                            (total, subnet) =>
-                                total + subnet.ip_addresses_count,
-                            0,
-                        )}{' '}
-                        IP documentati conservati
+                        {counted(
+                            impact.subnets.reduce(
+                                (total, subnet) =>
+                                    total + subnet.ip_addresses_count,
+                                0,
+                            ),
+                            'IP documentato conservato',
+                            'IP documentati conservati',
+                        )}
                     </p>
                     <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
                         {impact.subnets.map((subnet) => (
@@ -369,7 +380,7 @@ function ExclusionDialog({
                         ) : (
                             <EyeOff />
                         )}
-                        {impact?.source
+                        {isSource
                             ? restore
                                 ? 'Riprendi acquisizione'
                                 : 'Ignora rete'

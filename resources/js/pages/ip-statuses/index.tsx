@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { CircleDot } from 'lucide-react';
 import { DataTable } from '@/components/data-table';
 import { ListPageHeader } from '@/components/list-page-header';
+import { NewItemButton } from '@/components/new-item-button';
 import IpStatusForm from '@/components/networks/ip-status-form';
 import { index } from '@/routes/administration/ip-statuses';
 import { index as administration } from '@/routes/administration';
@@ -34,7 +35,17 @@ export default function IpStatusIndex({ statuses }: Props) {
                     ]}
                     value={(status, column) => status[column]}
                     actions={(status) => <IpStatusForm status={status} />}
+                    icon={CircleDot}
                     empty="Nessuno stato"
+                    emptyAction={
+                        <IpStatusForm
+                            trigger={
+                                <NewItemButton variant="outline">
+                                    Nuovo stato
+                                </NewItemButton>
+                            }
+                        />
+                    }
                 />
             </div>
         </>

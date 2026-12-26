@@ -1,4 +1,4 @@
-import { formatDateTime } from '@/lib/utils';
+import { counted, formatDateTime } from '@/lib/utils';
 import {
     NetworkExclusionAction,
     NetworkVisibilityFilter,
@@ -197,11 +197,28 @@ export function MikrotikSyncPanel({
                         </dl>
                         {connection?.sync_summary ? (
                             <p className="text-sm text-muted-foreground">
-                                {connection.sync_summary.read} elementi letti ·{' '}
-                                {connection.sync_summary.updated} aggiornati ·{' '}
-                                {connection.sync_summary.created} creati ·{' '}
-                                {connection.sync_summary.associated} nuove
-                                associazioni
+                                {[
+                                    counted(
+                                        connection.sync_summary.read,
+                                        'elemento letto',
+                                        'elementi letti',
+                                    ),
+                                    counted(
+                                        connection.sync_summary.updated,
+                                        'aggiornato',
+                                        'aggiornati',
+                                    ),
+                                    counted(
+                                        connection.sync_summary.created,
+                                        'creato',
+                                        'creati',
+                                    ),
+                                    counted(
+                                        connection.sync_summary.associated,
+                                        'nuova associazione',
+                                        'nuove associazioni',
+                                    ),
+                                ].join(' · ')}
                             </p>
                         ) : null}
                         {!active && connection ? (
@@ -503,6 +520,7 @@ function SourceTable({
             <DataTable
                 name={name}
                 variant="list"
+                icon={MikrotikMark}
                 rows={
                     catalog
                         ? sectionSources.filter(
@@ -562,11 +580,7 @@ function SourceTable({
                         ? 'Cerca in tutti i dati MikroTik'
                         : 'Cerca nei dati MikroTik'
                 }
-                empty={
-                    visibility === 'excluded'
-                        ? 'Nessun dato escluso in questa categoria'
-                        : 'Nessun dato in questa categoria'
-                }
+                empty="Nessun dato in questa categoria"
                 columns={[
                     { id: 'value', label: 'Valore', visible: true },
                     { id: 'kind', label: 'Tipo', visible: true },

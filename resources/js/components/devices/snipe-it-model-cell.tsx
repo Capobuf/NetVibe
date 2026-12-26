@@ -60,7 +60,7 @@ export function SnipeItModelCell({
             </span>
             {row.model_problem ? (
                 <div className="flex flex-col gap-1 text-xs">
-                    <p className="text-destructive">{row.model_problem}</p>
+                    <p className="text-destructive-foreground">{row.model_problem}</p>
                     <span>
                         Snipe-IT · {row.model?.category || 'Senza categoria'}
                     </span>

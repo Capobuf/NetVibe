@@ -38,6 +38,7 @@ import {
     type CableEnd,
     type PortAnchor,
 } from '@/lib/rack-cabling';
+import { counted } from '@/lib/utils';
 import type { RackDevice, RackItem } from '@/types/rack';
 
 // Rack frame drawn above and below the units.
@@ -705,10 +706,14 @@ export function RackCables({
                     const x = (corridor.left + corridor.right) / 2;
                     const ys = ends.map((end) => end.y);
                     const middle = (Math.min(...ys) + Math.max(...ys)) / 2;
-                    const label = `${localTrunks.reduce(
-                        (sum, trunk) => sum + trunk.segments.length,
-                        0,
-                    )} cavi`;
+                    const label = counted(
+                        localTrunks.reduce(
+                            (sum, trunk) => sum + trunk.segments.length,
+                            0,
+                        ),
+                        'cavo',
+                        'cavi',
+                    );
                     const labelWidth = textWidth(label, font, true) + font;
                     const open = () => setTunnelOpen(true);
                     return (

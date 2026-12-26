@@ -8,13 +8,16 @@ import {
     Link2,
     MoreHorizontal,
     RotateCcw,
+    Search,
 } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { IntegrationTabs } from '@/components/integration-tabs';
 import {
     SnipeItCompanyHeader,
     SnipeItSections,
     type SnipeItCompanyState,
 } from '@/components/snipe-it-company';
+import { SnipeItMark } from '@/components/snipe-it-mark';
 import { SnipeItModelCell } from '@/components/devices/snipe-it-model-cell';
 import {
     SnipeItPicker,
@@ -54,11 +57,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
     Select,
@@ -93,6 +91,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { counted } from '@/lib/utils';
 import { show as companySettings } from '@/routes/companies/settings';
 import { show as companyIntegrations } from '@/routes/companies/settings/integrations';
 import {
@@ -669,8 +668,8 @@ function Records({
     }
 
     const bulkLabels = {
-        create: `Importare ${bulkCount} asset come apparati?`,
-        link: `Collegare ${linkable.length} asset ai dispositivi proposti?`,
+        create: `Importare ${counted(bulkCount, 'asset come apparato', 'asset come apparati')}?`,
+        link: `Collegare ${counted(linkable.length, 'asset al dispositivo proposto', 'asset ai dispositivi proposti')}?`,
         exclude: `Escludere ${bulkCount} asset?`,
         restore: `Riammettere ${bulkCount} asset?`,
     };
@@ -839,7 +838,11 @@ function Records({
                                     >
                                         {allMatching
                                             ? `Tutti i ${rows.total} asset selezionati`
-                                            : `${selected.length} selezionati`}
+                                            : counted(
+                                                  selected.length,
+                                                  'selezionato',
+                                                  'selezionati',
+                                              )}
                                     </span>
                                     {pageSelected &&
                                     !allMatching &&
@@ -1060,24 +1063,27 @@ function Records({
                                                 colSpan={visible.length + 2}
                                                 className="h-40 text-center whitespace-normal"
                                             >
-                                                <Empty>
-                                                    <EmptyHeader>
-                                                        <EmptyTitle>
-                                                            {!sync
-                                                                ? 'Snipe-IT non configurato per questa azienda'
-                                                                : !sync.synced_at
-                                                                  ? 'Sincronizza per caricare gli asset'
-                                                                  : search ||
-                                                                      filters.category ||
-                                                                      problemOnly
-                                                                    ? 'Nessun asset trovato'
-                                                                    : view ===
-                                                                        'pending'
-                                                                      ? 'Nessun asset da decidere'
-                                                                      : 'Nessun asset in questa vista'}
-                                                        </EmptyTitle>
-                                                    </EmptyHeader>
-                                                </Empty>
+                                                <EmptyState
+                                                    icon={
+                                                        search
+                                                            ? Search
+                                                            : SnipeItMark
+                                                    }
+                                                    title={
+                                                        !sync
+                                                            ? 'Snipe-IT non configurato per questa azienda'
+                                                            : !sync.synced_at
+                                                              ? 'Sincronizza per caricare gli asset'
+                                                              : search ||
+                                                                  filters.category ||
+                                                                  problemOnly
+                                                                ? 'Nessun risultato'
+                                                                : view ===
+                                                                    'pending'
+                                                                  ? 'Nessun asset da decidere'
+                                                                  : 'Nessun asset in questa vista'
+                                                    }
+                                                />
                                             </TableCell>
                                         </TableRow>
                                     ) : null}

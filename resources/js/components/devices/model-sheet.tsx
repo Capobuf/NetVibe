@@ -4,6 +4,7 @@ import { Monitor, PanelsTopLeft } from 'lucide-react';
 import { CatalogForm } from '@/components/devices/catalog-form';
 import { PanelViewer } from '@/components/devices/panel-viewer';
 import { EditButton } from '@/components/edit-button';
+import { EmptyState } from '@/components/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -130,9 +131,12 @@ export function ModelSheet({
                                     assetUrls={model.assetUrls ?? {}}
                                 />
                             ) : (
-                                <p className="text-sm text-muted-foreground">
-                                    Senza pannello
-                                </p>
+                                <EmptyState
+                                    compact
+                                    icon={PanelsTopLeft}
+                                    title="Nessun pannello"
+                                    className="border"
+                                />
                             )}
                             <section
                                 aria-labelledby="model-devices"
@@ -194,9 +198,12 @@ export function ModelSheet({
                                         ))}
                                     </ItemGroup>
                                 ) : (
-                                    <p className="text-sm text-muted-foreground">
-                                        Nessun dispositivo
-                                    </p>
+                                    <EmptyState
+                                        compact
+                                        icon={Monitor}
+                                        title="Nessun dispositivo"
+                                        className="border"
+                                    />
                                 )}
                             </section>
                         </div>

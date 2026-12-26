@@ -1,6 +1,12 @@
-import { ListFilter } from 'lucide-react';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { ListFilter, Search } from 'lucide-react';
+import {
+    useState,
+    type ComponentProps,
+    type ComponentType,
+    type ReactNode,
+} from 'react';
 import { ClickableRow } from '@/components/clickable-row';
+import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
 import { TableColumns, type TableColumn } from '@/components/table-columns';
 import { TableActionsHead, TableSortHead } from '@/components/table-sort-head';
@@ -24,7 +30,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { cn } from '@/lib/utils';
 
 export function DataTable<
@@ -45,7 +50,9 @@ export function DataTable<
     activeFilters = 0,
     headerActions,
     bulkActions,
+    icon,
     empty = 'Nessun risultato',
+    emptyAction,
     variant = 'default',
     total = rows.length,
     filterKey = '',
@@ -67,7 +74,12 @@ export function DataTable<
     activeFilters?: number;
     headerActions?: ReactNode;
     bulkActions?: (rows: Row[], clearSelection: () => void) => ReactNode;
+    /** Icon of the listed object, for the empty state. */
+    icon: ComponentType<{ className?: string }>;
+    /** Title when the list has nothing yet; under a search or a filter it is «Nessun risultato». */
     empty?: string;
+    /** Creation button of the empty state. */
+    emptyAction?: ReactNode;
     variant?: 'default' | 'list';
     total?: number;
     filterKey?: string;
@@ -80,6 +92,11 @@ export function DataTable<
         onSearch: (search: string) => void;
         sort: TableSort<Column>;
         onSort: (sort: TableSort<Column>) => void;
+        /**
+         * Nothing listed for an empty search, as answered by the server: `rows` alone still holds the old
+         * results while the search is being cleared.
+         */
+        isEmpty: boolean;
         /** Null while a single page is enough. */
         pagination: ComponentProps<typeof TablePagination> | null;
     };
@@ -136,6 +153,14 @@ export function DataTable<
         (server?.onSearch ?? setLocalSearch)(value);
         clearSelection();
     }
+    const narrowed = search !== '' || activeFilters > 0;
+    // With nothing to search, sort or filter the table would only frame a void.
+    if (server ? server.isEmpty : !rows.length && !narrowed && !filters)
+        return (
+            <EmptyState icon={icon} title={empty} className="border">
+                {emptyAction}
+            </EmptyState>
+        );
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-center gap-3">
@@ -340,23 +365,16 @@ export function DataTable<
                                         (bulkActions ? 1 : 0)
                                     }
                                 >
-                                    <Empty>
-                                        <EmptyHeader>
-                                            <EmptyTitle>
-                                                {search
-                                                    ? 'Nessun risultato'
-                                                    : empty}
-                                            </EmptyTitle>
-                                        </EmptyHeader>
-                                        {isList && search ? (
-                                            <Button
-                                                variant="outline"
-                                                onClick={() => changeSearch('')}
-                                            >
-                                                Azzera ricerca
-                                            </Button>
-                                        ) : null}
-                                    </Empty>
+                                    <EmptyState
+                                        icon={search ? Search : icon}
+                                        title={
+                                            narrowed
+                                                ? 'Nessun risultato'
+                                                : empty
+                                        }
+                                    >
+                                        {narrowed ? null : emptyAction}
+                                    </EmptyState>
                                 </TableCell>
                             </TableRow>
                         )}

@@ -8,6 +8,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { counted } from '@/lib/utils';
 import type { RouteFormDefinition } from '@/wayfinder';
 
 export function CatalogBulkDelete({
@@ -29,7 +30,12 @@ export function CatalogBulkDelete({
             <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                     <DialogTitle>
-                        Elimina {items.length} voci selezionate
+                        Elimina{' '}
+                        {counted(
+                            items.length,
+                            'voce selezionata',
+                            'voci selezionate',
+                        )}
                     </DialogTitle>
                 </DialogHeader>
                 <DeletionConfirmation

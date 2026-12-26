@@ -141,7 +141,7 @@ export function CablePreview({
                                                 y={-16}
                                                 fontSize={11}
                                                 fill={
-                                                    dark ? '#94a3b8' : '#64748b'
+                                                    dark ? '#a3a3a3' : '#64748b'
                                                 }
                                             />
                                             <DeviceDrawing

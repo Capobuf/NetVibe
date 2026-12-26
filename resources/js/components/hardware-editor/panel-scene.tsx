@@ -46,7 +46,7 @@ export function PanelScene({
                 width={shell.width}
                 height={shell.height}
                 cornerRadius={shell.radius}
-                stroke={dark ? '#64748b' : '#9ba7b6'}
+                stroke={dark ? '#737373' : '#9ba7b6'}
                 strokeWidth={shell.border}
                 fill="transparent"
             />

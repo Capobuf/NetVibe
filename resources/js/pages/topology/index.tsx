@@ -945,7 +945,8 @@ function TopologyView({
                                                                           `C-${id}`,
                                                                   )
                                                                   .join(', ')
-                                                            : linkKinds[
+                                                            : !logical &&
+                                                              linkKinds[
                                                                   edge.kind
                                                               ],
                                                         edge.stale &&
@@ -1074,7 +1075,7 @@ function TopologyView({
                                                                 node?.label
                                                             )}
                                                         </p>
-                                                        <p className="mt-1 text-sm text-muted-foreground">
+                                                        <p className="mt-1 text-sm text-muted-foreground empty:hidden">
                                                             {!node ? (
                                                                 'Dispositivo non disponibile'
                                                             ) : port &&
@@ -1098,11 +1099,15 @@ function TopologyView({
                                                                     {port}
                                                                 </TextLink>
                                                             ) : (
+                                                                // An uplink has no ports to describe: the badge above names it.
                                                                 (port ??
-                                                                topologyPortMessage(
-                                                                    selectedEdge,
-                                                                    node,
-                                                                ))
+                                                                (selectedEdge.kind ===
+                                                                'logical'
+                                                                    ? null
+                                                                    : topologyPortMessage(
+                                                                          selectedEdge,
+                                                                          node,
+                                                                      )))
                                                             )}
                                                             {end?.stale
                                                                 ? ' · Non aggiornata'

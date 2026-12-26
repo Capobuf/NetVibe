@@ -67,6 +67,7 @@ function VisibilityToggle({
 }) {
     return (
         <Toggle
+            tone="quiet"
             aria-label={`Mostra ${label.toLowerCase()}`}
             title={`${visible ? 'Nascondi' : 'Mostra'} ${label.toLowerCase()}`}
             pressed={visible}

@@ -110,7 +110,7 @@ export const linkKinds = {
     documented: 'Documentati',
     discovered: 'Porte riconosciute',
     partial: 'Parziali',
-    logical: 'Logici UniFi',
+    logical: 'Uplink UniFi',
 } as const;
 
 export function topologyPortLabel(
@@ -140,7 +140,7 @@ export function topologyPortMessage(
     edge: TopologyEdge,
     node: TopologyNode,
 ): string {
-    if (edge.kind === 'logical') return 'Uplink logico';
+    if (edge.kind === 'logical') return linkKinds.logical;
     if (node.device_id === null)
         return 'Dispositivo rilevato, non associato all’inventario';
     if (!topologyPortLabel(edge, node)) {

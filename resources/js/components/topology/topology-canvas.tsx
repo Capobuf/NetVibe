@@ -625,11 +625,15 @@ export function TopologyCanvas({
                                     zoom={view.scale}
                                     physicalSize={physicalSize}
                                     known={node.device_id !== null}
+                                    label={node.label}
                                     selectedPortId={
                                         endpoint?.connector_id ?? undefined
                                     }
                                 />
                                 {physicalSize ? (
+                                    // Without a drawing the plate already carries the name.
+                                    node.model_id &&
+                                    models[node.model_id] &&
                                     (hovered === node.id ||
                                         selected ||
                                         connected) && (

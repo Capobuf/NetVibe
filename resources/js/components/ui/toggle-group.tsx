@@ -10,6 +10,7 @@ const ToggleGroupContext = React.createContext<
 >({
   size: "default",
   variant: "default",
+  tone: "strong",
 })
 
 function ToggleGroup({
@@ -20,6 +21,9 @@ function ToggleGroup({
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
   VariantProps<typeof toggleVariants>) {
+  // Where several options can be on together, on is the normal state.
+  const tone = props.type === "multiple" ? "quiet" : "strong"
+
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
@@ -32,7 +36,7 @@ function ToggleGroup({
       )}
       {...props}
     >
-      <ToggleGroupContext.Provider value={{ variant, size }}>
+      <ToggleGroupContext.Provider value={{ variant, size, tone }}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive.Root>
@@ -58,6 +62,7 @@ function ToggleGroupItem({
         toggleVariants({
           variant: context.variant || variant,
           size: context.size || size,
+          tone: context.tone,
         }),
         "min-w-0 shrink-0 rounded-none first:rounded-l-md last:rounded-r-md focus:z-10 focus-visible:z-10 data-[variant=outline]:border-l-0 data-[variant=outline]:first:border-l",
         className

@@ -9,6 +9,7 @@ import {
     type Ref,
 } from 'react';
 import { Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
+import { DevicePlate } from '@/components/devices/device-placeholder';
 import { RackCables } from './rack-cables';
 import {
     panelTransform,
@@ -88,15 +89,11 @@ export function DeviceDrawing({
     const panel = device.model?.panel;
     if (!panel)
         return (
-            <Text
-                text={device.model?.name ?? device.name}
-                x={12}
-                y={height / 2 - 7}
-                width={width - 24}
-                height={16}
-                ellipsis
-                fontSize={13}
-                fill={dark ? '#e2e8f0' : '#334155'}
+            <DevicePlate
+                width={width}
+                height={height}
+                label={device.name}
+                dark={dark}
             />
         );
     const side = panel.faces[face];
@@ -132,13 +129,13 @@ function ItemDrawing({
     const width = (WIDTH * item.width) / 100;
     const height = U * item.height;
     const device = devices.find((candidate) => candidate.id === item.device_id);
-    const rackBackground = dark ? '#111827' : '#f8fafc';
-    const text = dark ? '#e2e8f0' : '#334155';
+    const rackBackground = dark ? '#101010' : '#f8fafc';
+    const text = dark ? '#e5e5e5' : '#334155';
     if (item.kind === 'shelf')
         return (
             <Line
                 points={[0, 0, 0, U, width, U, width, 0]}
-                stroke={dark ? '#94a3b8' : '#64748b'}
+                stroke={dark ? '#a3a3a3' : '#64748b'}
                 strokeWidth={3}
                 hitStrokeWidth={12}
                 lineJoin="round"
@@ -150,8 +147,8 @@ function ItemDrawing({
             <Rect
                 width={width}
                 height={height}
-                fill={device ? rackBackground : dark ? '#1e293b' : '#eef2f6'}
-                stroke={device ? rackBackground : dark ? '#64748b' : '#94a3b8'}
+                fill={device ? rackBackground : dark ? '#262626' : '#eef2f6'}
+                stroke={device ? rackBackground : dark ? '#525252' : '#94a3b8'}
                 strokeWidth={device ? 2 : 1}
                 cornerRadius={device ? 0 : item.shelf_key ? 5 : 2}
             />
@@ -327,6 +324,9 @@ export function RackCanvas({
             ? displayedX(item, face) - displayedX(support, face)
             : LEFT;
         const visualHeight = item.kind === 'shelf' ? 1 : item.height;
+        const device = devices.find(({ id }) => id === item.device_id);
+        // Without a drawing the plate already carries the name.
+        const named = !!device && !device.model?.panel;
         const y = support
             ? ((support.kind === 'shelf' ? 1 : 0) - visualHeight) * U
             : TOP + (rack.height_u - item.position - visualHeight) * U;
@@ -490,7 +490,7 @@ export function RackCanvas({
                             width={(WIDTH * item.width) / 100 + 6 / scale}
                             height={visualHeight * U + 6 / scale}
                             cornerRadius={4 / scale}
-                            stroke={dark ? '#0f172a' : '#ffffff'}
+                            stroke={dark ? '#0a0a0a' : '#ffffff'}
                             strokeWidth={4 / scale}
                         />
                         <Rect
@@ -507,7 +507,7 @@ export function RackCanvas({
                         />
                     </Group>
                 )}
-                {selected === item.key && !support && (
+                {selected === item.key && !support && !named && (
                     <Text
                         listening={false}
                         text={itemName(item, devices)}
@@ -621,7 +621,7 @@ export function RackCanvas({
                                 align="center"
                                 fontSize={16}
                                 fontStyle="bold"
-                                fill={dark ? '#cbd5e1' : '#475569'}
+                                fill={dark ? '#d4d4d4' : '#475569'}
                                 listening={false}
                             />
                             <Group listening={false}>
@@ -630,8 +630,8 @@ export function RackCanvas({
                                     y={TOP - 14}
                                     width={WIDTH + 58}
                                     height={rack.height_u * U + 28}
-                                    fill={dark ? '#0f172a' : '#dbe1e8'}
-                                    stroke={dark ? '#475569' : '#94a3b8'}
+                                    fill={dark ? '#262626' : '#dbe1e8'}
+                                    stroke={dark ? '#404040' : '#94a3b8'}
                                     strokeWidth={2}
                                     cornerRadius={6}
                                 />
@@ -640,7 +640,7 @@ export function RackCanvas({
                                     y={TOP}
                                     width={WIDTH}
                                     height={rack.height_u * U}
-                                    fill={dark ? '#111827' : '#f8fafc'}
+                                    fill={dark ? '#101010' : '#f8fafc'}
                                 />
                                 {Array.from(
                                     { length: rack.height_u },
@@ -657,7 +657,7 @@ export function RackCanvas({
                                                     ]}
                                                     stroke={
                                                         dark
-                                                            ? '#334155'
+                                                            ? '#404040'
                                                             : '#cbd5e1'
                                                     }
                                                     dash={[4, 4]}
@@ -741,7 +741,7 @@ export function RackCanvas({
                                         // The halo lets cables pass behind the numbers instead of striking them.
                                         const halo = {
                                             stroke: dark
-                                                ? '#0f172a'
+                                                ? '#121212'
                                                 : '#ffffff',
                                             strokeWidth: 5 / scale,
                                             lineJoin: 'round' as const,
@@ -763,7 +763,7 @@ export function RackCanvas({
                                                     fontSize={labelSize}
                                                     fill={
                                                         dark
-                                                            ? '#cbd5e1'
+                                                            ? '#d4d4d4'
                                                             : '#475569'
                                                     }
                                                 />
@@ -781,7 +781,7 @@ export function RackCanvas({
                                                     fontSize={labelSize}
                                                     fill={
                                                         dark
-                                                            ? '#cbd5e1'
+                                                            ? '#d4d4d4'
                                                             : '#475569'
                                                     }
                                                 />

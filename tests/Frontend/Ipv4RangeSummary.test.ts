@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ipv4IsHost, ipv4RangeSummary } from '../../resources/js/lib/ipv4.ts';
+import {
+    ipv4IsHost,
+    ipv4RangeLabel,
+    ipv4RangeSummary,
+} from '../../resources/js/lib/ipv4.ts';
 
 test('range preview counts inclusive addresses and locates them within the subnet', () => {
     assert.deepEqual(
@@ -54,5 +58,15 @@ test('usable hosts leave out network and broadcast only where the subnet has the
         ['10.0.0.0/24', '10.0.0.', false],
     ] as const) {
         assert.equal(ipv4IsHost(cidr, ip), usable, `${ip} in ${cidr}`);
+    }
+});
+
+test('a range is shortened only while the last octet alone changes', () => {
+    for (const [first, last, label] of [
+        ['10.0.0.1', '10.0.0.254', '10.0.0.1 – 254'],
+        ['10.0.0.1', '10.0.1.254', '10.0.0.1 – 10.0.1.254'],
+        ['10.0.0.7', '10.0.0.7', '10.0.0.7'],
+    ] as const) {
+        assert.equal(ipv4RangeLabel(first, last), label);
     }
 });

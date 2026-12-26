@@ -119,6 +119,7 @@ export function ProjectSheet({
                     <SheetTitle>Progetto Google Cloud</SheetTitle>
                 </SheetHeader>
                 <form
+                    noValidate
                     className="flex flex-1 flex-col"
                     onSubmit={(event) => {
                         event.preventDefault();

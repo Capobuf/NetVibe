@@ -102,6 +102,7 @@ export default function CableLabels({ cable, ends, templates }: Props) {
                 />
                 <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
                     <form
+                        noValidate
                         className="flex flex-col gap-6"
                         onSubmit={async (event) => {
                             event.preventDefault();

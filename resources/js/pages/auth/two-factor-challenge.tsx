@@ -55,6 +55,7 @@ export default function TwoFactorChallenge() {
 
             <div className="space-y-6">
                 <Form
+                    noValidate
                     {...store.form()}
                     className="space-y-4"
                     resetOnError
@@ -70,6 +71,7 @@ export default function TwoFactorChallenge() {
                                         placeholder="Inserisci il codice di recupero"
                                         autoFocus={showRecoveryInput}
                                         required
+                                        aria-invalid={!!errors.recovery_code}
                                     />
                                     <InputError
                                         message={errors.recovery_code}
@@ -86,6 +88,7 @@ export default function TwoFactorChallenge() {
                                             disabled={processing}
                                             pattern={REGEXP_ONLY_DIGITS}
                                             autoFocus
+                                            aria-invalid={!!errors.code}
                                         >
                                             <InputOTPGroup>
                                                 {Array.from(

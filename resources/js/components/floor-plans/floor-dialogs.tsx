@@ -28,6 +28,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { openPdf, renderPdfPage } from '@/lib/floor-plan-pdf';
+import { focusFirstInvalid } from '@/lib/focus';
 import { cn, counted } from '@/lib/utils';
 import { destroy, plans, store, update } from '@/routes/companies/sites/floors';
 import type { Floor, FloorListItem } from '@/types/floor';
@@ -78,6 +79,7 @@ export function FloorDialog({
                     </DialogTitle>
                 </DialogHeader>
                 <Form
+                    noValidate
                     {...(floor
                         ? update.form({ company, site, floor: floor.id })
                         : store.form({ company, site }))}
@@ -270,6 +272,7 @@ export function FloorPlansDialog({
                   : null;
         if (problem) {
             setErrors(problem);
+            focusFirstInvalid();
             return;
         }
         setProcessing(true);
@@ -315,7 +318,7 @@ export function FloorPlansDialog({
             setErrors({ pages: 'Impossibile preparare le pagine del PDF.' });
         }
     }
-    const generalError = [errors.file, errors.pages, errors.positions]
+    const generalError = [errors.pages, errors.positions]
         .filter(Boolean)
         .join(' ');
     return (
@@ -335,7 +338,7 @@ export function FloorPlansDialog({
                               : 'Carica planimetrie'}
                     </DialogTitle>
                 </DialogHeader>
-                <form onSubmit={submit}>
+                <form noValidate onSubmit={submit}>
                     <FieldGroup>
                         <Field data-invalid={!!errors.file}>
                             <FieldTitle>File *</FieldTitle>
@@ -353,7 +356,8 @@ export function FloorPlansDialog({
                                     type="button"
                                     variant="outline"
                                     disabled={processing || !!reading}
-                                    aria-describedby={`${id}-name ${id}-formats`}
+                                    aria-invalid={!!errors.file}
+                                    aria-describedby={`${id}-name ${id}-formats ${id}-file-error`}
                                     onClick={() => fileInput.current?.click()}
                                 >
                                     <FileUp data-icon="inline-start" />
@@ -374,6 +378,10 @@ export function FloorPlansDialog({
                                 PNG, JPG o PDF · immagini fino a 20 MB e 8192 ×
                                 8192 px
                             </p>
+                            <InputError
+                                id={`${id}-file-error`}
+                                message={errors.file}
+                            />
                         </Field>
                         {reading && (
                             <p

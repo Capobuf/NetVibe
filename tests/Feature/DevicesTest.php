@@ -654,6 +654,21 @@ class DevicesTest extends TestCase
         $this->assertSame('AA:BB:CC:DD:EE:03', $interface->fresh()->mac_address);
     }
 
+    public function test_device_ips_follow_the_numeric_address_order(): void
+    {
+        $this->actingAs(User::factory()->create(['is_superadmin' => true]));
+        $company = Company::create(['name' => 'Alfa']);
+        $site = $company->sites()->create(['name' => 'Torino']);
+        $device = $site->devices()->create(['name' => 'Switch', 'manufacturer_id' => Manufacturer::create(['name' => 'Vendor'])->id]);
+        $subnet = $site->subnets()->create(Ipv4Cidr::parse('10.0.0.0/24'));
+        foreach (['10.0.0.100', '10.0.0.9', '10.0.0.20'] as $ip) {
+            $subnet->ipAddresses()->create(['address' => ip2long($ip), 'device_id' => $device->id]);
+        }
+
+        $this->get(route('companies.sites.devices.show', [$company, $site, $device]))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('ips.0.ip', '10.0.0.9')->where('ips.1.ip', '10.0.0.20')->where('ips.2.ip', '10.0.0.100'));
+    }
+
     public function test_link_conflicts_reject_stale_confirmation_and_never_rewrite_other_interfaces(): void
     {
         $company = Company::create(['name' => 'Alfa']);

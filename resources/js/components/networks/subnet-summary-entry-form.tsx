@@ -74,6 +74,7 @@ export default function SubnetSummaryEntryForm({
                     </DialogTitle>
                 </DialogHeader>
                 <Form
+                    noValidate
                     {...(entry
                         ? update.form({ ...route, summaryEntry: entry.id })
                         : store.form(route))}

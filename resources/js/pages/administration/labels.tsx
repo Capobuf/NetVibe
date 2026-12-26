@@ -50,7 +50,12 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import {
+    Field,
+    FieldError,
+    FieldGroup,
+    FieldLabel,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
     defaultLabelSettings,
@@ -65,6 +70,7 @@ import {
     type LabelTemplate,
     type LabelWidth,
 } from '@/lib/cable-labels';
+import { focusFirstInvalid } from '@/lib/focus';
 import { cableTypes } from '@/lib/rack-cabling';
 import { destroy, index, store, update } from '@/routes/administration/labels';
 import { index as administration } from '@/routes/administration';
@@ -108,6 +114,7 @@ export default function Labels({
         LabelTemplate,
         'name' | 'width' | 'cable_type'
     > | null>(null);
+    const [missingName, setMissingName] = useState(false);
     const [editingSample, setEditingSample] = useState(false);
     const { leave, setLeave } = useLeaveGuard(form.isDirty, {
         ignore: (visit) => visit.method !== 'get',
@@ -152,6 +159,7 @@ export default function Labels({
         layoutLabel(form.data.settings, form.data.width, sample, side, measure),
     );
     function editMetadata() {
+        setMissingName(false);
         setMetadata({
             name: form.data.name,
             width: form.data.width,
@@ -319,10 +327,20 @@ export default function Labels({
                 </div>
                 {active ? (
                     <form
+                        noValidate
                         id="label-template"
                         className="min-w-0"
                         onSubmit={(event) => {
                             event.preventDefault();
+                            // The field already shows its limits: the profile still holds its last valid value.
+                            const invalid =
+                                event.currentTarget.querySelector<HTMLElement>(
+                                    '[type="number"][aria-invalid="true"]',
+                                );
+                            if (invalid) {
+                                invalid.focus();
+                                return;
+                            }
                             form.submit(
                                 form.data.id ? update(form.data.id) : store(),
                                 {
@@ -415,15 +433,21 @@ export default function Labels({
                     </DialogHeader>
                     {metadata && (
                         <form
+                            noValidate
                             className="flex flex-col gap-5"
                             onSubmit={(event) => {
                                 event.preventDefault();
+                                if (!metadata.name.trim()) {
+                                    setMissingName(true);
+                                    focusFirstInvalid();
+                                    return;
+                                }
                                 form.setData({ ...form.data, ...metadata });
                                 setMetadata(null);
                             }}
                         >
                             <FieldGroup className="gap-4">
-                                <Field>
+                                <Field data-invalid={missingName}>
                                     <FieldLabel htmlFor="profile-name">
                                         Nome del profilo *
                                     </FieldLabel>
@@ -432,13 +456,21 @@ export default function Labels({
                                         value={metadata.name}
                                         required
                                         maxLength={255}
-                                        onChange={(event) =>
+                                        aria-invalid={missingName}
+                                        aria-describedby="profile-name-error"
+                                        onChange={(event) => {
+                                            setMissingName(false);
                                             setMetadata({
                                                 ...metadata,
                                                 name: event.target.value,
-                                            })
-                                        }
+                                            });
+                                        }}
                                     />
+                                    <FieldError id="profile-name-error">
+                                        {missingName
+                                            ? 'Il campo nome del profilo è obbligatorio.'
+                                            : null}
+                                    </FieldError>
                                 </Field>
                                 <Choice
                                     label="Nastro di riferimento"
@@ -674,12 +706,11 @@ export default function Labels({
                                         if (next) load(next);
                                         else {
                                             setActive(false);
-                                            form.setDefaults(
-                                                emptyProfile(form.data.width),
-                                            );
                                             form.setData(
                                                 emptyProfile(form.data.width),
                                             );
+                                            // Without values it replaces the defaults; with values it would keep the dates of the deleted profile.
+                                            form.setDefaults();
                                             form.clearErrors();
                                         }
                                     },

@@ -71,6 +71,7 @@ export default function IpStatusForm({
                 </DialogHeader>
                 <div hidden={deleting}>
                     <Form
+                        noValidate
                         {...(status
                             ? update.form({ ipStatus: status.id })
                             : store.form())}

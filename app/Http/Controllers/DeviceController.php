@@ -91,7 +91,7 @@ class DeviceController extends Controller
             'manage' => ['sometimes', 'in:general,mikrotik,snipe-it'],
         ]);
         $selectedInterface = isset($options['interface']) ? $device->interfaces()->findOrFail($options['interface']) : null;
-        $device->load(['manufacturer', 'model.modelType', 'interfaces', 'ipAddresses.subnet.vlan']);
+        $device->load(['manufacturer', 'model.modelType', 'interfaces', 'ipAddresses' => fn ($query) => $query->orderBy('address')->with('subnet.vlan')]);
         $asset = $device->snipeItAsset()->with('sync.connection', 'externalModel.model')->first();
         $device->setRelation('snipeItAsset', $asset)->makeHidden('snipeItAsset');
         $device->setAttribute('is_infrastructure', $device->isInfrastructure());
@@ -283,12 +283,16 @@ class DeviceController extends Controller
 
     public function destroy(ConfirmDeletionRequest $request, Company $company, Site $site, Device $device): RedirectResponse
     {
-        DB::transaction(function () use ($request, $company, $site, $device) {
+        $ips = DB::transaction(function () use ($request, $company, $site, $device) {
             $impact = DeletionImpact::device($company, $site, $device);
             $request->ensureUnchanged($impact);
             DeletionImpact::deleteDevices([$device->id]);
+
+            return count($impact['ips']);
         }, 3);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Dispositivo e documentazione degli IP collegati eliminati. Le esclusioni delle subnet restano valide.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $ips
+            ? 'Dispositivo e documentazione degli IP collegati eliminati. Le esclusioni delle subnet restano valide.'
+            : 'Dispositivo eliminato.']);
 
         return to_route('companies.sites.devices.index', [$company, $site]);
     }

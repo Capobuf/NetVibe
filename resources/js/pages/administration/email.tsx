@@ -52,6 +52,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { focusFirstInvalid } from '@/lib/focus';
 import { index as administration } from '@/routes/administration';
 import { edit, update, test as sendTest } from '@/routes/administration/email';
 
@@ -143,6 +144,7 @@ export default function Email({
                 />
                 <SettingsColumn>
                     <form
+                        noValidate
                         onSubmit={(event) => {
                             event.preventDefault();
                             form.submit(update(), {
@@ -484,16 +486,33 @@ export default function Email({
                                                 </DialogTitle>
                                             </DialogHeader>
                                             <form
+                                                noValidate
                                                 className="flex flex-col gap-5"
                                                 onSubmit={(event) => {
                                                     event.preventDefault();
                                                     // The dialog is portaled, but React still bubbles submit to the SMTP form.
                                                     event.stopPropagation();
+                                                    // Checked here because the request starts after the dialog has closed.
+                                                    if (
+                                                        !event.currentTarget.checkValidity()
+                                                    ) {
+                                                        testForm.setError(
+                                                            'recipient',
+                                                            'Il campo destinatario deve contenere un indirizzo email valido.',
+                                                        );
+                                                        focusFirstInvalid();
+                                                        return;
+                                                    }
                                                     sendOnClose.current = true;
                                                     setTesting(false);
                                                 }}
                                             >
-                                                <Field>
+                                                <Field
+                                                    data-invalid={
+                                                        !!testForm.errors
+                                                            .recipient
+                                                    }
+                                                >
                                                     <FieldLabel htmlFor="recipient">
                                                         Destinatario *
                                                     </FieldLabel>
@@ -512,7 +531,18 @@ export default function Email({
                                                         }
                                                         required
                                                         maxLength={255}
+                                                        aria-invalid={
+                                                            !!testForm.errors
+                                                                .recipient
+                                                        }
+                                                        aria-describedby="recipient-error"
                                                     />
+                                                    <FieldError id="recipient-error">
+                                                        {
+                                                            testForm.errors
+                                                                .recipient
+                                                        }
+                                                    </FieldError>
                                                 </Field>
                                                 <DialogFooter>
                                                     <DialogClose asChild>

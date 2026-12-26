@@ -119,10 +119,17 @@ function TwoFactorSetupStep({
                                     <input
                                         type="text"
                                         readOnly
+                                        aria-label="Chiave di configurazione"
                                         value={manualSetupKey}
                                         className="h-full w-full bg-background p-3 text-foreground outline-none"
                                     />
                                     <button
+                                        type="button"
+                                        aria-label={
+                                            copiedText === manualSetupKey
+                                                ? 'Chiave copiata'
+                                                : 'Copia chiave'
+                                        }
                                         onClick={() => copy(manualSetupKey)}
                                         className="border-l border-border px-3 hover:bg-muted"
                                     >
@@ -155,6 +162,7 @@ function TwoFactorVerificationStep({
 
     return (
         <Form
+            noValidate
             {...confirm.form()}
             onSuccess={() => onClose()}
             resetOnError
@@ -180,6 +188,10 @@ function TwoFactorVerificationStep({
                                 disabled={processing}
                                 pattern={REGEXP_ONLY_DIGITS}
                                 autoFocus
+                                aria-invalid={
+                                    !!errors?.confirmTwoFactorAuthentication
+                                        ?.code
+                                }
                             >
                                 <InputOTPGroup>
                                     {Array.from(

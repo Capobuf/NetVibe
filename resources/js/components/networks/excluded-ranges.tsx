@@ -244,6 +244,7 @@ export default function ExcludedRanges({
                     </>
                 ) : (
                     <Form
+                        noValidate
                         {...(mode === 'add'
                             ? store.form(route)
                             : mode === 'edit'

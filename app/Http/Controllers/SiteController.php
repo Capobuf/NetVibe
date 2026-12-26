@@ -38,6 +38,8 @@ class SiteController extends Controller
             if ($sites->count() === 1) {
                 $sites->first()->update(['name' => $data['existing_site_name']]);
             }
+            // After the rename above, which can take the new name or free it; a refusal rolls it back.
+            $this->ensureUniqueName($company, $data['name']);
 
             return $company->sites()->create(['name' => $data['name']]);
         });
@@ -53,6 +55,7 @@ class SiteController extends Controller
 
         DB::transaction(function () use ($data, $company, $site) {
             $company = Company::query()->lockForUpdate()->findOrFail($company->id);
+            $this->ensureUniqueName($company, $data['name'], $site);
             $company->sites()->findOrFail($site->id)->update($data);
         });
 
@@ -88,5 +91,13 @@ class SiteController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Sede eliminata.']);
 
         return to_route('companies.settings.show', $company);
+    }
+
+    /** Runs with the company locked. */
+    private function ensureUniqueName(Company $company, string $name, ?Site $except = null): void
+    {
+        if ($company->sites()->where('name', $name)->when($except, fn ($query) => $query->whereKeyNot($except->id))->exists()) {
+            throw ValidationException::withMessages(['name' => 'Esiste già una sede con questo nome in questa azienda.']);
+        }
     }
 }

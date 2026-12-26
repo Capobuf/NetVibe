@@ -25,8 +25,14 @@ class Device extends Model
 
     public function imageUrl(int $companyId): ?string
     {
-        if ($this->snipeItAsset) {
-            return $this->snipeItAsset->snapshot['image'] ?? null;
+        if ($asset = $this->snipeItAsset) {
+            $image = $asset->snapshot['image'] ?? null;
+            // Snipe-IT writes its own configured address in front of its uploads, which can be an old one:
+            // the saved connection has the current one. Images kept on an external storage stay as they are.
+            $upload = strstr($image ?? '', '/uploads/');
+
+            // Inside a model «->connection» is the database one, not the relation.
+            return $upload ? $asset->sync->getRelationValue('connection')->server_url.$upload : $image;
         }
 
         return $this->image_path ? route('companies.sites.devices.image', [$companyId, $this->site_id, $this]) : null;

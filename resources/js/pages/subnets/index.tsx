@@ -10,7 +10,7 @@ import {
 } from '@/components/networks/network-exclusion';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Filter, Layers3, Network, Search, X } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { ClickableRow } from '@/components/clickable-row';
 import { EmptyState } from '@/components/empty-state';
 import { ListPageHeader } from '@/components/list-page-header';
@@ -43,14 +43,27 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useTablePreferences } from '@/hooks/use-table-preferences';
+import { ipv4RangeLabel } from '@/lib/ipv4';
 import { groupSubnetsByVlan } from '@/lib/subnet-list';
 import { sortTableRows, type TableSort } from '@/lib/table-sort';
 import { index, show } from '@/routes/companies/sites/subnets';
 import type { Company, Site } from '@/types/company';
 import { vlanLabel, type Subnet, type Vlan } from '@/types/network';
 
-type SubnetColumn = 'cidr' | 'vlan' | 'range' | 'documented' | 'excluded_at';
+type SubnetColumn =
+    | 'name'
+    | 'cidr'
+    | 'range'
+    | 'vlan'
+    | 'description'
+    | 'documented'
+    | 'excluded_at';
 
 type SubnetListItem = Subnet & {
     first_ip: string;
@@ -93,25 +106,18 @@ function SubnetList({
     const [grouped, setGrouped] = useState(false);
     const [sort, setSort] = useState<TableSort<SubnetColumn>>(null);
     const vlanIds = new Set(subnets.map((subnet) => subnet.vlan_id));
-    const hasVlans = subnets.some((subnet) => subnet.vlan_id !== null);
     const canFilter = vlanIds.size > 1;
+    // Not «subnets»: the choices saved there belong to the old columns, where «Subnet» also held name and description.
     const { columns, setColumns, separators, setSeparators } =
-        useTablePreferences<SubnetColumn>(
-            'subnets',
-            [
-                { id: 'cidr', label: 'Subnet', visible: true },
-                { id: 'vlan', label: 'VLAN', visible: true },
-                {
-                    id: 'range',
-                    label: 'Intervallo utilizzabile',
-                    visible: true,
-                },
-                { id: 'documented', label: 'IP documentati', visible: true },
-                { id: 'excluded_at', label: 'Data esclusione', visible: false },
-            ],
-            false,
-            hasVlans ? [] : ['vlan'],
-        );
+        useTablePreferences<SubnetColumn>('subnet-list', [
+            { id: 'name', label: 'Nome', visible: true },
+            { id: 'cidr', label: 'Subnet', visible: true },
+            { id: 'range', label: 'Intervallo utilizzabile', visible: false },
+            { id: 'vlan', label: 'ID VLAN', visible: true },
+            { id: 'description', label: 'Descrizione', visible: true },
+            { id: 'documented', label: 'IP documentati', visible: true },
+            { id: 'excluded_at', label: 'Data esclusione', visible: false },
+        ]);
     const visibleColumns = columns.filter((column) => column.visible);
     const context = useSiteContext(company, site);
     const formContext = {
@@ -143,7 +149,12 @@ function SubnetList({
         filteredSubnets,
         sort,
         (subnet, column) => {
-            if (column === 'cidr') return subnet.cidr;
+            if (
+                column === 'name' ||
+                column === 'cidr' ||
+                column === 'description'
+            )
+                return subnet[column];
             if (column === 'range') return subnet.first_ip;
             if (column === 'documented') return subnet.ip_addresses_count;
             if (column === 'excluded_at')
@@ -407,54 +418,54 @@ function SubnetList({
                                                 onOpen={() =>
                                                     router.visit(href)
                                                 }
-                                                className="even:bg-muted/20 focus-within:bg-muted/50"
+                                                className="h-12 even:bg-muted/20 focus-within:bg-muted/50"
                                             >
                                                 {visibleColumns.map(
                                                     (column) => (
                                                         <TableCell
                                                             key={column.id}
-                                                            className="max-w-lg min-w-40 py-3 whitespace-normal"
+                                                            className={cn(
+                                                                'py-1 tabular-nums',
+                                                                // Takes the width left by the other columns, so a long text does not push the actions out of view.
+                                                                column.id ===
+                                                                    'description'
+                                                                    ? 'w-full max-w-0 min-w-48'
+                                                                    : column.id !==
+                                                                          'cidr' &&
+                                                                          'max-w-xs',
+                                                            )}
                                                         >
                                                             {column.id ===
                                                             'cidr' ? (
-                                                                <div className="flex flex-col items-start gap-1 break-words">
-                                                                    {subnet.name ? (
-                                                                        <span className="max-w-full text-xs text-muted-foreground">
-                                                                            {
-                                                                                subnet.name
-                                                                            }
-                                                                        </span>
-                                                                    ) : null}
-                                                                    <div className="flex items-center gap-2">
-                                                                        <Link
-                                                                            href={
-                                                                                href
-                                                                            }
-                                                                            className="rounded-sm text-sm font-medium whitespace-nowrap tabular-nums transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                                                                        >
-                                                                            {
-                                                                                subnet.cidr
-                                                                            }
-                                                                        </Link>
-                                                                        <UnifiObservationIndicator
-                                                                            observations={unifiNetworks.filter(
-                                                                                (
-                                                                                    source,
-                                                                                ) =>
-                                                                                    source.subnet_id ===
-                                                                                    subnet.id,
-                                                                            )}
-                                                                            company={
-                                                                                company.id
-                                                                            }
-                                                                            site={
-                                                                                site.id
-                                                                            }
-                                                                            documented={vlanLabel(
-                                                                                vlan,
-                                                                            )}
-                                                                        />
-                                                                    </div>
+                                                                <div className="flex items-center gap-2">
+                                                                    <Link
+                                                                        href={
+                                                                            href
+                                                                        }
+                                                                        className="rounded-sm font-medium transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                                                                    >
+                                                                        {
+                                                                            subnet.cidr
+                                                                        }
+                                                                    </Link>
+                                                                    <UnifiObservationIndicator
+                                                                        observations={unifiNetworks.filter(
+                                                                            (
+                                                                                source,
+                                                                            ) =>
+                                                                                source.subnet_id ===
+                                                                                subnet.id,
+                                                                        )}
+                                                                        company={
+                                                                            company.id
+                                                                        }
+                                                                        site={
+                                                                            site.id
+                                                                        }
+                                                                        documented={vlanLabel(
+                                                                            vlan,
+                                                                        )}
+                                                                    />
                                                                     {isExcluded(
                                                                         subnet,
                                                                     ) ? (
@@ -464,55 +475,10 @@ function SubnetList({
                                                                                 : 'Esclusa'}
                                                                         </Badge>
                                                                     ) : null}
-                                                                    {subnet.description ? (
-                                                                        <span className="max-w-full text-xs text-muted-foreground">
-                                                                            {
-                                                                                subnet.description
-                                                                            }
-                                                                        </span>
-                                                                    ) : null}
-                                                                </div>
-                                                            ) : column.id ===
-                                                              'excluded_at' ? (
-                                                                (subnet.excluded_at ??
-                                                                vlan?.excluded_at) ? (
-                                                                    formatDateTime(
-                                                                        (subnet.excluded_at ??
-                                                                            vlan?.excluded_at)!,
-                                                                    )
-                                                                ) : (
-                                                                    '—'
-                                                                )
-                                                            ) : column.id ===
-                                                              'range' ? (
-                                                                <div className="flex flex-col gap-1 text-sm tabular-nums">
-                                                                    <span>
-                                                                        {
-                                                                            subnet.first_ip
-                                                                        }
-                                                                    </span>
-                                                                    <span className="text-muted-foreground">
-                                                                        {
-                                                                            subnet.last_ip
-                                                                        }
-                                                                    </span>
                                                                 </div>
                                                             ) : column.id ===
                                                               'documented' ? (
-                                                                <div className="flex w-40 max-w-full flex-col gap-2">
-                                                                    <div className="flex items-baseline gap-1.5 tabular-nums">
-                                                                        <span className="text-sm font-medium">
-                                                                            {subnet.ip_addresses_count.toLocaleString(
-                                                                                'it-IT',
-                                                                            )}
-                                                                        </span>
-                                                                        <span className="text-xs text-muted-foreground">
-                                                                            su{' '}
-                                                                            {subnet.usable_addresses.toLocaleString(
-                                                                                'it-IT',
-                                                                            )}
-                                                                        </span>
-                                                                    </div>
+                                                                <div className="flex items-center gap-3">
                                                                     <Progress
                                                                         value={
                                                                             (subnet.ip_addresses_count /
@@ -527,26 +493,35 @@ function SubnetList({
                                                                             backgroundColor:
                                                                                 'var(--chart-2)',
                                                                         }}
-                                                                        className="h-1.5 bg-muted"
+                                                                        className="h-1.5 w-24 shrink-0 bg-muted"
                                                                     />
+                                                                    <div className="flex items-baseline gap-1.5">
+                                                                        <span className="font-medium">
+                                                                            {subnet.ip_addresses_count.toLocaleString(
+                                                                                'it-IT',
+                                                                            )}
+                                                                        </span>
+                                                                        <span className="text-xs text-muted-foreground">
+                                                                            su{' '}
+                                                                            {subnet.usable_addresses.toLocaleString(
+                                                                                'it-IT',
+                                                                            )}
+                                                                        </span>
+                                                                    </div>
                                                                 </div>
                                                             ) : (
-                                                                <span
-                                                                    className={cn(
-                                                                        'text-sm break-words tabular-nums',
-                                                                        !vlan &&
-                                                                            'text-muted-foreground',
-                                                                    )}
-                                                                >
-                                                                    {vlanLabel(
+                                                                <CellText
+                                                                    text={cellText(
+                                                                        column.id,
+                                                                        subnet,
                                                                         vlan,
                                                                     )}
-                                                                </span>
+                                                                />
                                                             )}
                                                         </TableCell>
                                                     ),
                                                 )}
-                                                <TableCell className="text-right">
+                                                <TableCell className="py-1 text-right">
                                                     {auth.canEditIpam ? (
                                                         <div className="flex items-center justify-end gap-2">
                                                             {isExcluded(
@@ -640,6 +615,47 @@ function SubnetList({
                 </section>
             </div>
         </>
+    );
+}
+
+function cellText(
+    column: Exclude<SubnetColumn, 'cidr' | 'documented'>,
+    subnet: SubnetListItem,
+    vlan?: Vlan,
+) {
+    if (column === 'range')
+        return ipv4RangeLabel(subnet.first_ip, subnet.last_ip);
+    if (column === 'vlan')
+        return vlan && [vlan.tag, vlan.name].filter(Boolean).join(' · ');
+    if (column === 'excluded_at') {
+        const date = subnet.excluded_at ?? vlan?.excluded_at;
+        return date && formatDateTime(date);
+    }
+    return subnet[column];
+}
+
+/** One line, so every row keeps the same height: only a text that is cut has the tooltip with all of it. */
+function CellText({ text }: { text?: string | null }) {
+    const ref = useRef<HTMLSpanElement>(null);
+    const [open, setOpen] = useState(false);
+    if (!text) return <span className="text-muted-foreground">—</span>;
+    return (
+        <Tooltip
+            open={open}
+            onOpenChange={(value) =>
+                setOpen(
+                    value &&
+                        ref.current!.scrollWidth > ref.current!.clientWidth,
+                )
+            }
+        >
+            <TooltipTrigger asChild>
+                <span ref={ref} className="block truncate">
+                    {text}
+                </span>
+            </TooltipTrigger>
+            <TooltipContent>{text}</TooltipContent>
+        </Tooltip>
     );
 }
 

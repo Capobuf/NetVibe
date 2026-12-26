@@ -102,6 +102,14 @@ class SnipeItSyncTest extends TestCase
         $this->assertNull($device->fresh()->image_path);
         $this->assertSame([], Storage::disk('local')->allFiles('devices'));
 
+        // The images follow the address of the connection, even while Snipe-IT still declares the old one.
+        $this->connection->update(['server_url' => 'https://192.168.10.30/inventory']);
+        $this->get($index)->assertInertia(fn (Assert $page) => $page->where('devices.0.image_url', 'https://192.168.10.30/inventory/uploads/models/switch.png'));
+        $external = 'https://storage.example.com/models/switch.png';
+        $this->server([$this->asset(1, ['image' => $external])]);
+        $this->post($this->url('sync'))->assertSessionHasNoErrors();
+        $this->get($index)->assertInertia(fn (Assert $page) => $page->where('devices.0.image_url', $external));
+
         $this->server([$this->asset(1, ['image' => 'javascript:alert(1)'])]);
         $this->post($this->url('sync'))->assertSessionHasNoErrors();
         $this->get($index)->assertInertia(fn (Assert $page) => $page->where('devices.0.image_url', null));

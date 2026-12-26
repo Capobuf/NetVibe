@@ -18,6 +18,13 @@ export function ipv4IsHost(cidr: string, ip: string): boolean {
     );
 }
 
+/** «10.0.0.1 – 254» while only the last octet changes; both whole addresses in a wider range. */
+export function ipv4RangeLabel(first: string, last: string): string {
+    if (first === last) return first;
+    const prefix = first.slice(0, first.lastIndexOf('.') + 1);
+    return `${first} – ${last.startsWith(prefix) ? last.slice(prefix.length) : last}`;
+}
+
 export function ipv4RangeSummary(cidr: string, startIp: string, endIp: string) {
     const [network, prefix] = cidr.split('/');
     const networkStart = ipv4Number(network)!;

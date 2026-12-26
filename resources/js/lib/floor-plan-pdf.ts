@@ -4,7 +4,8 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 export async function openPdf(file: File): Promise<PDFDocumentProxy> {
     const [pdfjs, worker] = await Promise.all([
         import('pdfjs-dist'),
-        import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+        // «?worker» builds it as a .js file: many servers send .mjs with a type that browsers refuse to run.
+        import('pdfjs-dist/build/pdf.worker.min.mjs?worker&url'),
     ]);
     pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
     return pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;

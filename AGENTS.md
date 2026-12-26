@@ -77,16 +77,16 @@ Valgono per ogni schermata, nuova o modificata.
 
 ## 4. Branch, implementation and owner acceptance
 
-1. **Every GitHub issue uses a dedicated branch** named `issue/<number>-<short-name>` from `main`, including small issues unless the owner explicitly instructs otherwise.
+1. **Every GitHub issue uses a dedicated branch** named `issue/<number>-<short-name>` from `develop`, including small issues unless the owner explicitly instructs otherwise.
 2. Requests without an issue, including trivial ones, use `task/<short-name>` and their own PR.
 3. Make only changes necessary for the issue. Do not run repeated tests, linters or audit scripts before/during development.
 4. After implementing or applying feedback, **refresh the actual Docker development instance**, including only required source/asset/dependency/container/migration updates. Preserve its development database and test data. Perform the minimum runtime check needed to know that the preview is accessible.
 5. Explain in Italian what changed, especially in UI, identify the branch, give only verified working page links, and list concrete steps A/B/C (with expected results) for the Product Owner to try. If unavailable, state the limitation; invent no links.
 6. **Owner reviews manually first.** Address feedback in the same branch, refresh Docker, and ask for review again where UI/UX changed.
 7. **Only after owner approval**, execute minimal issue-relevant automated tests on a dedicated MariaDB testing database. If fixes change UI/UX, notify the owner and obtain renewed review. Fixes that leave the approved UI/UX unchanged do not require renewed approval; complete relevant checks and continue the already authorized workflow.
-8. After approval and successful relevant checks, push and create the PR; once its CI is green it is merged automatically (merge right away if already green, otherwise enable GitHub auto-merge), then close the linked issue. **Do not push/open PR/merge/close before approval** unless the Product Owner explicitly asks for GitHub publication as the task's outcome; in that case publish the branch only and do not infer merge approval.
-9. `main` accepts changes only through PRs with green CI (enforced by a GitHub ruleset). Never force-push or rewrite `main`.
-10. Keep branches clean: once a PR is merged, switch any checkout using its branch back to `main`, verify the branch is contained in `origin/main` (`git branch --merged origin/main`), then delete it locally and on `origin`. Never delete a branch that is not in `main`, has an open PR, or is checked out in another worktree; report it instead.
+8. After approval and successful relevant checks, push and create the PR towards `develop`; once its CI is green it is merged automatically (merge right away if already green, otherwise enable GitHub auto-merge), then close the linked issue. **Do not push/open PR/merge/close before approval** unless the Product Owner explicitly asks for GitHub publication as the task's outcome; in that case publish the branch only and do not infer merge approval.
+9. `main` accepts changes only through PRs with green CI (enforced by a GitHub ruleset). `develop` reaches `main` only through a PR opened when the Product Owner asks for it or confirms that `develop` is ready; never open or merge that PR on your own initiative. Never force-push or rewrite `main` or `develop`.
+10. Keep branches clean: once a PR is merged, switch any checkout using its branch back to `develop`, verify the branch is contained in `origin/develop` (`git branch --merged origin/develop`), then delete it locally and on `origin`. Never delete `develop`, nor a branch that is not in `develop`, has an open PR, or is checked out in another worktree; report it instead.
 
 ## 5. Proportional testing and minimal CI
 

@@ -357,7 +357,7 @@ export function FloorPlanCanvas({
         <div
             ref={container}
             tabIndex={0}
-            aria-label="Planimetria. Frecce per spostare la vista o, in modifica, l’elemento selezionato; più e meno per lo zoom; zero per adattare; Canc per rimuovere la posizione; Ctrl o Cmd con C, X e V per copiare, tagliare e incollare."
+            aria-label="Planimetria. Frecce per spostare la vista o, in modifica, l’elemento selezionato; più e meno per lo zoom; zero per adattare. In modifica, Canc per rimuovere la posizione e Ctrl o Cmd con C, X e V per copiare, tagliare e incollare."
             className="relative h-full w-full touch-none bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             onDragOver={(event) => {
                 if (

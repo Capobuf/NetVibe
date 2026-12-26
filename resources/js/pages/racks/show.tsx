@@ -1,6 +1,8 @@
 import { ZoomControls } from '@/components/zoom-controls';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSiteContext } from '@/hooks/use-site-context';
+import { CanvasToolbar, EditModeActions } from '@/components/canvas-toolbar';
+import { DeleteButton } from '@/components/delete-button';
 import { SaveButton } from '@/components/save-button';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
@@ -15,11 +17,7 @@ import {
     Server,
     Settings2,
     Trash2,
-    Undo2,
     Cable as CableIcon,
-    Eye,
-    Hand,
-    Pencil,
     FileText,
 } from 'lucide-react';
 import { RackCableTable } from '@/components/racks/rack-cable-table';
@@ -60,6 +58,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
     Dialog,
@@ -234,7 +233,6 @@ function RackEditor({
         (c) => bundleKey(c) === focusedBundle,
     );
     const [face, setFace] = useState<Face | 'both'>('both');
-    const [pan, setPan] = useState(false);
     const [zoom, setZoom] = useState(1);
     const canvas = useRef<RackCanvasApi>(null);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -555,7 +553,6 @@ function RackEditor({
             applyCable(draft);
             return;
         }
-        setPan(false);
         setCableDraft(draft);
         setSelectedCableId(null);
         setSelectedPort(null);
@@ -764,42 +761,13 @@ function RackEditor({
                                     },
                                 ]}
                             />
-                            <ToggleGroup
-                                type="single"
-                                variant="outline"
-                                value={editing ? 'edit' : 'view'}
-                                onValueChange={changeMode}
-                                disabled={processing}
-                                aria-label="Modalità workspace"
-                            >
-                                <ToggleGroupItem value="view">
-                                    <Eye />
-                                    Visualizza
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="edit">
-                                    <Pencil />
-                                    Modifica
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                            {editing && (
-                                <>
-                                    <Button
-                                        variant="outline"
-                                        disabled={processing}
-                                        onClick={() => changeMode('view')}
-                                    >
-                                        <Undo2 />
-                                        Annulla
-                                    </Button>
-                                    <SaveButton
-                                        type="button"
-                                        processing={form.processing}
-                                        saved={!isDirty}
-                                        disabled={processing}
-                                        onClick={() => save()}
-                                    />
-                                </>
-                            )}
+                            <EditModeActions
+                                editing={editing}
+                                dirty={isDirty && !cableDraft}
+                                processing={processing}
+                                onModeChange={changeMode}
+                                onSave={() => save()}
+                            />
                         </>
                     }
                 />
@@ -808,59 +776,61 @@ function RackEditor({
                         <AlertDescription>{feedback}</AlertDescription>
                     </Alert>
                 )}
-                <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+                <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <section className="min-w-0 overflow-hidden rounded-xl border">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background p-2">
-                            <ToggleGroup
-                                type="multiple"
-                                variant="outline"
-                                value={
-                                    face === 'both' ? ['front', 'rear'] : [face]
-                                }
-                                onValueChange={(values) =>
-                                    setFace(
-                                        values.length === 1
-                                            ? (values[0] as Face)
-                                            : 'both',
-                                    )
-                                }
-                                aria-label="Vista rack"
-                            >
-                                <ToggleGroupItem value="front">
-                                    Frontale
-                                </ToggleGroupItem>
-                                <ToggleGroupItem value="rear">
-                                    Retro
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                            {editing && (
-                                <Button
+                        <CanvasToolbar
+                            views={
+                                <ToggleGroup
+                                    type="single"
+                                    variant="outline"
                                     size="sm"
-                                    variant={
-                                        cableDraft ? 'secondary' : 'outline'
-                                    }
-                                    disabled={processing}
-                                    onClick={() =>
-                                        cableDraft
-                                            ? cancelCable()
-                                            : startCable()
-                                    }
+                                    value={face}
+                                    onValueChange={(value) => {
+                                        if (value)
+                                            setFace(value as Face | 'both');
+                                    }}
+                                    aria-label="Vista rack"
                                 >
-                                    <CableIcon />
-                                    {cableDraft
-                                        ? 'Annulla collegamento'
-                                        : 'Collega'}
-                                </Button>
-                            )}
-                            <div className="flex items-center gap-1">
-                                <IconButton
-                                    label="Sposta vista"
-                                    aria-pressed={pan}
-                                    variant={pan ? 'secondary' : 'ghost'}
-                                    onClick={() => setPan(!pan)}
-                                >
-                                    <Hand />
-                                </IconButton>
+                                    <ToggleGroupItem
+                                        value="both"
+                                        className="px-3"
+                                    >
+                                        Entrambi
+                                    </ToggleGroupItem>
+                                    <ToggleGroupItem
+                                        value="front"
+                                        className="px-3"
+                                    >
+                                        Fronte
+                                    </ToggleGroupItem>
+                                    <ToggleGroupItem
+                                        value="rear"
+                                        className="px-3"
+                                    >
+                                        Retro
+                                    </ToggleGroupItem>
+                                </ToggleGroup>
+                            }
+                            tools={
+                                editing && (
+                                    <Toggle
+                                        variant="outline"
+                                        size="sm"
+                                        className="px-2.5"
+                                        pressed={!!cableDraft}
+                                        onPressedChange={(linking) =>
+                                            linking
+                                                ? startCable()
+                                                : cancelCable()
+                                        }
+                                        disabled={processing}
+                                    >
+                                        <CableIcon />
+                                        Collega
+                                    </Toggle>
+                                )
+                            }
+                            zoom={
                                 <ZoomControls
                                     zoom={zoom}
                                     onZoom={(factor) =>
@@ -869,8 +839,8 @@ function RackEditor({
                                     onFit={() => canvas.current?.fit()}
                                     fitLabel="Adatta rack"
                                 />
-                            </div>
-                        </div>
+                            }
+                        />
                         <ContextMenu>
                             <ContextMenuTrigger
                                 render={<div />}
@@ -927,7 +897,6 @@ function RackEditor({
                             >
                                 <RackCanvas
                                     rack={data}
-                                    pan={pan}
                                     items={data.items}
                                     devices={cableDevices}
                                     face={face}
@@ -1003,21 +972,18 @@ function RackEditor({
                             className="shrink-0 gap-0"
                         >
                             <TabsList
-                                className="m-3 max-w-[calc(100%-1.5rem)]"
+                                className="m-3 w-[calc(100%-1.5rem)] *:flex-auto"
                                 aria-label="Strumenti rack"
                             >
                                 {editing && (
                                     <TabsTrigger value="add">
-                                        <Plus />
                                         Aggiungi
                                     </TabsTrigger>
                                 )}
                                 <TabsTrigger value="properties">
-                                    <Settings2 />
                                     Proprietà
                                 </TabsTrigger>
                                 <TabsTrigger value="cables">
-                                    <CableIcon />
                                     Porte / cavi
                                 </TabsTrigger>
                             </TabsList>
@@ -1532,14 +1498,13 @@ function RackEditor({
                                                             )}
                                                         </>
                                                     )}
-                                                    <Button
-                                                        variant="outline"
+                                                    <DeleteButton
+                                                        className="sm:mr-0"
                                                         onClick={remove}
                                                         disabled={processing}
                                                     >
-                                                        <Trash2 />
                                                         Rimuovi dal rack
-                                                    </Button>
+                                                    </DeleteButton>
                                                     <Button
                                                         variant="ghost"
                                                         onClick={() =>

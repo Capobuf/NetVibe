@@ -7,14 +7,15 @@ import {
     CircleAlert,
     Clock3,
     LayoutGrid,
-    GitFork,
     Monitor,
     RefreshCw,
     Search,
-    Server,
+    Unplug,
     Workflow,
     X,
 } from 'lucide-react';
+import { CanvasToolbar } from '@/components/canvas-toolbar';
+import { EmptyState } from '@/components/empty-state';
 import { ZoomControls } from '@/components/zoom-controls';
 import { useSiteContext } from '@/hooks/use-site-context';
 import { IconButton } from '@/components/icon-button';
@@ -33,12 +34,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
-import {
     InputGroup,
     InputGroupAddon,
     InputGroupInput,
@@ -51,7 +46,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
     PanelViewer,
@@ -365,7 +359,7 @@ function TopologyView({
                 </span>
                 {edge.issues.length > 0 && (
                     <CircleAlert
-                        className="text-destructive"
+                        className="text-destructive-foreground"
                         aria-label="Discrepanza"
                     />
                 )}
@@ -380,38 +374,55 @@ function TopologyView({
                     title="Topologia"
                     icon={Workflow}
                     actions={
-                        <Button
-                            variant="outline"
-                            disabled={refreshing}
-                            onClick={() => {
-                                setRefreshing(true);
-                                setRefreshError('');
-                                router.reload({
-                                    only: ['topology', 'racks'],
-                                    onError: () =>
-                                        setRefreshError(
-                                            'Impossibile aggiornare la vista. Riprova.',
-                                        ),
-                                    onNetworkError: () => {
-                                        setRefreshError(
-                                            'Connessione interrotta. Riprova.',
-                                        );
-                                        return false;
-                                    },
-                                    onFinish: () => setRefreshing(false),
-                                });
-                            }}
-                        >
-                            <RefreshCw
-                                data-icon="inline-start"
-                                className={
-                                    refreshing
-                                        ? 'animate-spin motion-reduce:animate-none'
-                                        : ''
-                                }
-                            />
-                            Aggiorna vista
-                        </Button>
+                        <>
+                            <p
+                                className="mr-1 flex items-center gap-2 text-sm text-muted-foreground"
+                                role="status"
+                            >
+                                <Clock3 className="size-4" />
+                                {latest
+                                    ? `Ultima acquisizione ${formatDateTime(latest)}`
+                                    : 'Nessuna acquisizione'}
+                                {stale && (
+                                    <CircleAlert
+                                        className="size-4 text-destructive-foreground"
+                                        aria-label="Sono presenti dati non aggiornati"
+                                    />
+                                )}
+                            </p>
+                            <Button
+                                variant="outline"
+                                disabled={refreshing}
+                                onClick={() => {
+                                    setRefreshing(true);
+                                    setRefreshError('');
+                                    router.reload({
+                                        only: ['topology', 'racks'],
+                                        onError: () =>
+                                            setRefreshError(
+                                                'Impossibile aggiornare la vista. Riprova.',
+                                            ),
+                                        onNetworkError: () => {
+                                            setRefreshError(
+                                                'Connessione interrotta. Riprova.',
+                                            );
+                                            return false;
+                                        },
+                                        onFinish: () => setRefreshing(false),
+                                    });
+                                }}
+                            >
+                                <RefreshCw
+                                    data-icon="inline-start"
+                                    className={
+                                        refreshing
+                                            ? 'animate-spin motion-reduce:animate-none'
+                                            : ''
+                                    }
+                                />
+                                Aggiorna vista
+                            </Button>
+                        </>
                     }
                 />
                 {refreshError && (
@@ -489,19 +500,11 @@ function TopologyView({
                         </SelectContent>
                     </Select>
                     <p
-                        className="ml-auto flex items-center gap-2 text-xs text-muted-foreground"
+                        className="text-sm text-muted-foreground sm:ml-auto"
                         role="status"
                     >
-                        <Clock3 className="size-4" />
-                        {latest
-                            ? `Ultima acquisizione ${formatDateTime(latest)}`
-                            : 'Nessuna acquisizione'}
-                        {stale && (
-                            <CircleAlert
-                                className="size-4 text-destructive"
-                                aria-label="Sono presenti dati non aggiornati"
-                            />
-                        )}
+                        {counted(nodes.length, 'dispositivo', 'dispositivi')} ·{' '}
+                        {counted(edges.length, 'collegamento', 'collegamenti')}
                     </p>
                 </div>
                 <Popover
@@ -519,113 +522,90 @@ function TopologyView({
                         className="relative min-w-0 overflow-hidden rounded-xl border bg-background"
                         aria-label="Topologia della sede"
                     >
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
-                            <p className="text-sm text-muted-foreground">
-                                {counted(
-                                    nodes.length,
-                                    'dispositivo',
-                                    'dispositivi',
-                                )}{' '}
-                                <span className="mx-2 text-border">/</span>{' '}
-                                {counted(
-                                    edges.length,
-                                    'collegamento',
-                                    'collegamenti',
-                                )}
-                            </p>
-                            <Button
-                                className="sr-only focus:not-sr-only"
-                                variant="ghost"
-                                onClick={(event) => {
-                                    const element = event.currentTarget;
-                                    const bounds =
-                                        element.getBoundingClientRect();
-                                    popupAnchor.current = {
-                                        contextElement: element,
-                                        getBoundingClientRect: () => bounds,
-                                    };
-                                    setPanelOpen(true);
-                                }}
-                            >
-                                Esplora la topologia da tastiera
-                            </Button>
-                            <div className="absolute bottom-16 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1 rounded-xl border bg-background/95 p-1.5 shadow-lg">
-                                <ToggleGroup
-                                    type="single"
-                                    value={orientation}
-                                    onValueChange={(value) => {
-                                        if (
-                                            value === 'horizontal' ||
-                                            value === 'vertical' ||
-                                            value === 'racks'
-                                        ) {
+                        <CanvasToolbar
+                            views={
+                                <>
+                                    <ToggleGroup
+                                        type="single"
+                                        variant="outline"
+                                        size="sm"
+                                        value={orientation}
+                                        onValueChange={(value) => {
+                                            if (!value) return;
                                             setSelection(null);
                                             setPanelOpen(false);
-                                            setOrientation(value);
+                                            setOrientation(
+                                                value as typeof orientation,
+                                            );
+                                        }}
+                                        aria-label="Vista topologia"
+                                    >
+                                        <ToggleGroupItem
+                                            value="vertical"
+                                            className="px-3"
+                                        >
+                                            Verticale
+                                        </ToggleGroupItem>
+                                        <ToggleGroupItem
+                                            value="horizontal"
+                                            className="px-3"
+                                        >
+                                            Orizzontale
+                                        </ToggleGroupItem>
+                                        <ToggleGroupItem
+                                            value="racks"
+                                            className="px-3"
+                                        >
+                                            Rack
+                                        </ToggleGroupItem>
+                                    </ToggleGroup>
+                                    <Button
+                                        className="sr-only focus:not-sr-only focus:px-3"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={(event) => {
+                                            const element = event.currentTarget;
+                                            const bounds =
+                                                element.getBoundingClientRect();
+                                            popupAnchor.current = {
+                                                contextElement: element,
+                                                getBoundingClientRect: () =>
+                                                    bounds,
+                                            };
+                                            setPanelOpen(true);
+                                        }}
+                                    >
+                                        Esplora la topologia da tastiera
+                                    </Button>
+                                </>
+                            }
+                            tools={
+                                // Racks draw their devices in place: only the diagrams can be rearranged.
+                                orientation !== 'racks' && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            canvas.current?.arrange()
                                         }
-                                    }}
-                                    aria-label="Vista topologia"
-                                >
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <ToggleGroupItem
-                                                value="horizontal"
-                                                aria-label="Disposizione orizzontale"
-                                            >
-                                                <GitFork className="-rotate-90" />
-                                            </ToggleGroupItem>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            Disposizione orizzontale
-                                        </TooltipContent>
-                                    </Tooltip>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <ToggleGroupItem
-                                                value="vertical"
-                                                aria-label="Disposizione verticale"
-                                            >
-                                                <GitFork />
-                                            </ToggleGroupItem>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            Disposizione verticale
-                                        </TooltipContent>
-                                    </Tooltip>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <ToggleGroupItem
-                                                value="racks"
-                                                aria-label="Vista rack"
-                                            >
-                                                <Server />
-                                            </ToggleGroupItem>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            Vista rack
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </ToggleGroup>
-                                <Separator
-                                    orientation="vertical"
-                                    className="h-6"
-                                />
-                                <IconButton
-                                    label="Riordina dispositivi"
-                                    variant="ghost"
-                                    onClick={() => canvas.current?.arrange()}
-                                >
-                                    <LayoutGrid />
-                                </IconButton>
+                                    >
+                                        <LayoutGrid data-icon="inline-start" />
+                                        Riordina
+                                    </Button>
+                                )
+                            }
+                            zoom={
                                 <ZoomControls
                                     zoom={zoom}
-                                    onZoom={(factor) => canvas.current?.zoom(factor)}
+                                    onZoom={(factor) =>
+                                        canvas.current?.zoom(factor)
+                                    }
                                     onFit={() => canvas.current?.fit()}
                                     fitLabel="Adatta diagramma"
                                 />
-                            </div>
-                        </div>
-                        <div className="h-[72vh] min-h-[32rem] pb-16">
+                            }
+                        />
+                        <div className="h-[72vh] min-h-[32rem]">
                             {nodes.length ||
                             (orientation === 'racks' && visibleRacks.length) ? (
                                 <TopologyCanvas
@@ -671,30 +651,15 @@ function TopologyView({
                                     }
                                 />
                             ) : (
-                                <Empty className="h-full min-h-96">
-                                    <EmptyHeader>
-                                        <EmptyMedia variant="icon">
-                                            <Workflow />
-                                        </EmptyMedia>
-                                        <EmptyTitle>
-                                            {topology.nodes.length
-                                                ? 'Nessun dispositivo trovato'
-                                                : 'Nessun dispositivo nella sede'}
-                                        </EmptyTitle>
-                                    </EmptyHeader>
-                                    {topology.nodes.length > 0 && (
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => {
-                                                setSearch('');
-                                                setRack('all');
-                                                setKind('all');
-                                            }}
-                                        >
-                                            Azzera filtri
-                                        </Button>
-                                    )}
-                                </Empty>
+                                <EmptyState
+                                    className="h-full"
+                                    icon={term ? Search : Workflow}
+                                    title={
+                                        topology.nodes.length
+                                            ? 'Nessun risultato'
+                                            : 'Nessun dispositivo nella sede'
+                                    }
+                                />
                             )}
                         </div>
                         <div className="flex flex-wrap gap-x-5 gap-y-2 border-t px-4 py-3 text-xs text-muted-foreground">
@@ -1050,7 +1015,7 @@ function TopologyView({
                                                                     .length >
                                                                     0 && (
                                                                     <CircleAlert
-                                                                        className="text-destructive"
+                                                                        className="text-destructive-foreground"
                                                                         aria-label="Discrepanza"
                                                                     />
                                                                 )}
@@ -1317,9 +1282,11 @@ function TopologyView({
                                 <TabsContent value="edges" className="m-0 p-2">
                                     {edges.map(edgeButton)}
                                     {!edges.length && (
-                                        <p className="p-3 text-sm text-muted-foreground">
-                                            Nessun collegamento noto
-                                        </p>
+                                        <EmptyState
+                                            compact
+                                            icon={Cable}
+                                            title="Nessun collegamento noto"
+                                        />
                                     )}
                                 </TabsContent>
                                 <TabsContent
@@ -1377,9 +1344,11 @@ function TopologyView({
                                         </div>
                                     ))}
                                     {!topology.integrations.length && (
-                                        <p className="text-sm text-muted-foreground">
-                                            Nessuna integrazione configurata
-                                        </p>
+                                        <EmptyState
+                                            compact
+                                            icon={Unplug}
+                                            title="Nessuna integrazione configurata"
+                                        />
                                     )}
                                 </TabsContent>
                             </Tabs>

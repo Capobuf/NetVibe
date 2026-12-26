@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/context-menu';
 import type { LayerOrderAction } from '@/lib/hardware-editor/document';
 
-/** The element under the pointer; editing actions switch the plan to edit mode. */
+/** The element under the pointer. */
 export type FloorContextItem = {
     label: string;
     locked: boolean;
@@ -41,6 +41,7 @@ export type FloorContextItem = {
 
 export function FloorContextMenu({
     item,
+    editing,
     canPaste,
     pasteLabel,
     showLinks,
@@ -63,6 +64,8 @@ export function FloorContextMenu({
     onFit,
 }: {
     item: FloorContextItem | null;
+    /** Outside the edit mode only the view and the links to other pages remain. */
+    editing: boolean;
     canPaste: boolean;
     pasteLabel: string;
     showLinks: boolean;
@@ -94,31 +97,35 @@ export function FloorContextMenu({
     if (!item)
         return (
             <ContextMenuContent className="w-64">
-                <ContextMenuGroup>
-                    {paste}
-                    <ContextMenuItem onClick={onNewDevice}>
-                        <Plus />
-                        Nuovo dispositivo qui
-                    </ContextMenuItem>
-                </ContextMenuGroup>
-                <ContextMenuSeparator />
-                <ContextMenuGroup>
-                    <ContextMenuItem onClick={onCrop}>
-                        <Crop />
-                        Ritaglia planimetria
-                    </ContextMenuItem>
-                    {cropped && (
-                        <ContextMenuItem onClick={onResetCrop}>
-                            <Undo2 />
-                            Ripristina planimetria intera
-                        </ContextMenuItem>
-                    )}
-                    <ContextMenuItem onClick={onScale}>
-                        <Ruler />
-                        Imposta scala
-                    </ContextMenuItem>
-                </ContextMenuGroup>
-                <ContextMenuSeparator />
+                {editing && (
+                    <>
+                        <ContextMenuGroup>
+                            {paste}
+                            <ContextMenuItem onClick={onNewDevice}>
+                                <Plus />
+                                Nuovo dispositivo qui
+                            </ContextMenuItem>
+                        </ContextMenuGroup>
+                        <ContextMenuSeparator />
+                        <ContextMenuGroup>
+                            <ContextMenuItem onClick={onCrop}>
+                                <Crop />
+                                Ritaglia planimetria
+                            </ContextMenuItem>
+                            {cropped && (
+                                <ContextMenuItem onClick={onResetCrop}>
+                                    <Undo2 />
+                                    Ripristina planimetria intera
+                                </ContextMenuItem>
+                            )}
+                            <ContextMenuItem onClick={onScale}>
+                                <Ruler />
+                                Imposta scala
+                            </ContextMenuItem>
+                        </ContextMenuGroup>
+                        <ContextMenuSeparator />
+                    </>
+                )}
                 <ContextMenuItem onClick={onFit}>
                     <Maximize />
                     Adatta alla vista
@@ -137,70 +144,90 @@ export function FloorContextMenu({
                         ? 'Nascondi collegamenti'
                         : 'Mostra collegamenti'}
                 </ContextMenuItem>
+                <ContextMenuItem onClick={onHide}>
+                    <EyeOff />
+                    Nascondi
+                </ContextMenuItem>
                 <ContextMenuItem onClick={onOpen}>
                     <ExternalLink />
                     Apri scheda
                 </ContextMenuItem>
             </ContextMenuGroup>
-            <ContextMenuSeparator />
-            <ContextMenuGroup>
-                <ContextMenuItem disabled={!item.copyable} onClick={onCopy}>
-                    <Copy />
-                    Copia
-                    <ContextMenuShortcut>⌘/Ctrl C</ContextMenuShortcut>
-                </ContextMenuItem>
-                <ContextMenuItem disabled={item.locked} onClick={onCut}>
-                    <Scissors />
-                    Taglia
-                    <ContextMenuShortcut>⌘/Ctrl X</ContextMenuShortcut>
-                </ContextMenuItem>
-                {paste}
-            </ContextMenuGroup>
-            <ContextMenuSeparator />
-            <ContextMenuGroup>
-                <ContextMenuSub>
-                    <ContextMenuSubTrigger>
-                        <Layers />
-                        Ordine di sovrapposizione
-                    </ContextMenuSubTrigger>
-                    <ContextMenuSubContent>
-                        <ContextMenuGroup>
-                            {orderActions.map((action) => (
-                                <ContextMenuItem
-                                    key={action.value}
-                                    disabled={!canRestack(action.value)}
-                                    onClick={() => onRestack(action.value)}
-                                >
-                                    <action.icon />
-                                    {action.label}
-                                </ContextMenuItem>
-                            ))}
-                        </ContextMenuGroup>
-                    </ContextMenuSubContent>
-                </ContextMenuSub>
-                <ContextMenuItem disabled={item.locked} onClick={onFootprint}>
-                    <RectangleHorizontal />
-                    {item.footprint ? 'Rimuovi ingombro' : 'Disegna ingombro'}
-                </ContextMenuItem>
-                <ContextMenuItem onClick={onHide}>
-                    <EyeOff />
-                    Nascondi
-                </ContextMenuItem>
-                <ContextMenuItem onClick={onLock}>
-                    {item.locked ? <Unlock /> : <Lock />}
-                    {item.locked ? 'Sblocca' : 'Blocca'}
-                </ContextMenuItem>
-            </ContextMenuGroup>
-            <ContextMenuSeparator />
-            <ContextMenuItem
-                variant="destructive"
-                disabled={item.locked}
-                onClick={onRemove}
-            >
-                <MapPinOff />
-                Rimuovi dal piano
-                <ContextMenuShortcut>Canc</ContextMenuShortcut>
-            </ContextMenuItem>
+            {editing && (
+                <>
+                    <ContextMenuSeparator />
+                    <ContextMenuGroup>
+                        <ContextMenuItem
+                            disabled={!item.copyable}
+                            onClick={onCopy}
+                        >
+                            <Copy />
+                            Copia
+                            <ContextMenuShortcut>⌘/Ctrl C</ContextMenuShortcut>
+                        </ContextMenuItem>
+                        <ContextMenuItem disabled={item.locked} onClick={onCut}>
+                            <Scissors />
+                            Taglia
+                            <ContextMenuShortcut>⌘/Ctrl X</ContextMenuShortcut>
+                        </ContextMenuItem>
+                        {paste}
+                    </ContextMenuGroup>
+                    <ContextMenuSeparator />
+                    <ContextMenuGroup>
+                        {orderActions.some(({ value }) =>
+                            canRestack(value),
+                        ) && (
+                            <ContextMenuSub>
+                                <ContextMenuSubTrigger>
+                                    <Layers />
+                                    Ordine di sovrapposizione
+                                </ContextMenuSubTrigger>
+                                <ContextMenuSubContent>
+                                    <ContextMenuGroup>
+                                        {orderActions.map((action) => (
+                                            <ContextMenuItem
+                                                key={action.value}
+                                                disabled={
+                                                    !canRestack(action.value)
+                                                }
+                                                onClick={() =>
+                                                    onRestack(action.value)
+                                                }
+                                            >
+                                                <action.icon />
+                                                {action.label}
+                                            </ContextMenuItem>
+                                        ))}
+                                    </ContextMenuGroup>
+                                </ContextMenuSubContent>
+                            </ContextMenuSub>
+                        )}
+                        <ContextMenuItem
+                            disabled={item.locked}
+                            onClick={onFootprint}
+                        >
+                            <RectangleHorizontal />
+                            {item.footprint
+                                ? 'Rimuovi ingombro'
+                                : 'Disegna ingombro'}
+                        </ContextMenuItem>
+                        <ContextMenuItem onClick={onLock}>
+                            {item.locked ? <Unlock /> : <Lock />}
+                            {item.locked ? 'Sblocca' : 'Blocca'}
+                        </ContextMenuItem>
+                    </ContextMenuGroup>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                        variant="destructive"
+                        disabled={item.locked}
+                        onClick={onRemove}
+                    >
+                        <MapPinOff />
+                        Rimuovi dal piano
+                        <ContextMenuShortcut>Canc</ContextMenuShortcut>
+                    </ContextMenuItem>
+                </>
+            )}
         </ContextMenuContent>
     );
 }
